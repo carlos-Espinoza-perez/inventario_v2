@@ -178,7 +178,7 @@ class _CashRegisterDetailScreenState
                   tone: DsTone.warning,
                 ),
                 b: DsKpiCard(
-                  label: 'Ganancia estimada',
+                  label: 'Ganancia',
                   value: Money.format(report.gananciaEstimada),
                   icon: Icons.trending_up_rounded,
                   tone: DsTone.success,
@@ -309,16 +309,19 @@ class _MathRow extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
+            child: Align(
               alignment: Alignment.centerRight,
-              child: Text(
-                '$prefix${Money.format(amount)}',
-                style:
-                    (strong
-                            ? AppTypography.titleMedium
-                            : AppTypography.titleSmall)
-                        .copyWith(color: valueColor),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  '$prefix${Money.format(amount)}',
+                  style:
+                      (strong
+                              ? AppTypography.titleMedium
+                              : AppTypography.titleSmall)
+                          .copyWith(color: valueColor),
+                ),
               ),
             ),
           ),

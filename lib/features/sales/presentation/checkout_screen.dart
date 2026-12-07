@@ -306,12 +306,15 @@ class _CartLine extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
+            child: Align(
               alignment: Alignment.centerRight,
-              child: Text(
-                Money.format(price * qty),
-                style: AppTypography.titleSmall,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  Money.format(price * qty),
+                  style: AppTypography.titleSmall,
+                ),
               ),
             ),
           ),
@@ -350,12 +353,15 @@ class _SummaryRow extends StatelessWidget {
         Expanded(child: Text(label, style: labelStyle)),
         const SizedBox(width: 12),
         Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
+          child: Align(
             alignment: Alignment.centerRight,
-            child: Text(
-              '${isNegative ? '− ' : ''}${Money.format(value)}',
-              style: valueStyle,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                '${isNegative ? '− ' : ''}${Money.format(value)}',
+                style: valueStyle,
+              ),
             ),
           ),
         ),

@@ -316,12 +316,15 @@ class _ItemLine extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
+            child: Align(
               alignment: Alignment.centerRight,
-              child: Text(
-                Money.format(item.cantidad * item.precioUnitario),
-                style: AppTypography.titleSmall,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  Money.format(item.cantidad * item.precioUnitario),
+                  style: AppTypography.titleSmall,
+                ),
               ),
             ),
           ),
@@ -486,13 +489,17 @@ class _SummaryRow extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
+          child: Align(
             alignment: Alignment.centerRight,
-            child: Text(
-              value,
-              style: (emphasized ? AppTypography.h3 : AppTypography.titleSmall)
-                  .copyWith(color: textColor ?? AppColors.textPrimary),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                value,
+                style:
+                    (emphasized ? AppTypography.h3 : AppTypography.titleSmall)
+                        .copyWith(color: textColor ?? AppColors.textPrimary),
+              ),
             ),
           ),
         ),

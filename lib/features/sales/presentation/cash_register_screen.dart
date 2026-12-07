@@ -520,12 +520,15 @@ class _Line extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
+          child: Align(
             alignment: Alignment.centerRight,
-            child: Text(
-              '${sign == null ? '' : '$sign '}${Money.format(value)}',
-              style: AppTypography.titleSmall.copyWith(color: color),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                '${sign == null ? '' : '$sign '}${Money.format(value)}',
+                style: AppTypography.titleSmall.copyWith(color: color),
+              ),
             ),
           ),
         ),
