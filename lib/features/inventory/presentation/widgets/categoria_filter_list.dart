@@ -102,11 +102,11 @@ class _FilterChip extends StatelessWidget {
           onTap();
         },
         backgroundColor: Colors.white,
-        selectedColor: isAlert ? AppColors.red100 : AppColors.blue100,
-        checkmarkColor: isAlert ? AppColors.textDanger : AppColors.textInfo,
+        selectedColor: isAlert ? AppColors.red100 : AppColors.bgBrandSubtle,
+        checkmarkColor: isAlert ? AppColors.textDanger : AppColors.textBrand,
         labelStyle: TextStyle(
           color: isSelected
-              ? (isAlert ? AppColors.textDanger : AppColors.textInfo)
+              ? (isAlert ? AppColors.textDanger : AppColors.textBrand)
               : AppColors.gray700,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           fontSize: 13,

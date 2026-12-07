@@ -14,8 +14,9 @@ import 'package:inventario_v2/core/utils/es_date.dart';
 import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 
-final salesListProvider =
-    FutureProvider.autoDispose<List<SalesListItemDrift>>((ref) async {
+final salesListProvider = FutureProvider.autoDispose<List<SalesListItemDrift>>((
+  ref,
+) async {
   // Se re-ejecuta cuando termina una sincronización exitosa con el servidor
   ref.watch(autoSyncProvider.select((s) => s.value?.lastSync));
 
@@ -27,11 +28,11 @@ final salesListProvider =
 const _statuses = ['Todos', 'Pagado', 'Pendiente', 'Anulado'];
 
 DsTone _toneFor(String status) => switch (status) {
-      'Pagado' => DsTone.success,
-      'Pendiente' => DsTone.warning,
-      'Anulado' => DsTone.danger,
-      _ => DsTone.neutral,
-    };
+  'Pagado' => DsTone.success,
+  'Pendiente' => DsTone.warning,
+  'Anulado' => DsTone.danger,
+  _ => DsTone.neutral,
+};
 
 class SalesDashboardScreen extends ConsumerStatefulWidget {
   const SalesDashboardScreen({super.key});
@@ -48,7 +49,9 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
 
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(
           title: 'Ventas',
           showBackButton: false,
           actions: [
@@ -73,7 +76,8 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
   List<SalesListItemDrift> _filter(List<SalesListItemDrift> all) {
     final q = _searchQuery.trim().toLowerCase();
     return all.where((s) {
-      final matchesSearch = q.isEmpty ||
+      final matchesSearch =
+          q.isEmpty ||
           s.client.toLowerCase().contains(q) ||
           s.id.toLowerCase().contains(q);
       final matchesStatus =
@@ -101,12 +105,12 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
                 children: [
                   FilledButton.icon(
                     key: const Key('sales_nueva_venta'),
-                    onPressed: () => context
-                        .push(isCajaAbierta ? '/pos' : '/cash-register'),
+                    onPressed: () =>
+                        context.push(isCajaAbierta ? '/pos' : '/cash-register'),
                     icon: const Icon(Icons.add_shopping_cart_rounded),
-                    label: Text(isCajaAbierta
-                        ? 'Nueva venta'
-                        : 'Abrir caja para vender'),
+                    label: Text(
+                      isCajaAbierta ? 'Nueva venta' : 'Abrir caja para vender',
+                    ),
                   ),
                   const SizedBox(height: 12),
                   _TodaySummary(
@@ -137,8 +141,10 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
                       ),
                     ],
                   ),
-                  const DsSectionHeader('Historial',
-                      padding: EdgeInsets.only(top: 24, bottom: 8)),
+                  const DsSectionHeader(
+                    'Historial',
+                    padding: EdgeInsets.only(top: 24, bottom: 8),
+                  ),
                   TextField(
                     key: const Key('sales_search'),
                     onChanged: (v) => setState(() => _searchQuery = v),
@@ -217,7 +223,9 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
   }
 
   List<Widget> _groupedSlivers(
-      List<SalesListItemDrift> sales, NumberFormat money) {
+    List<SalesListItemDrift> sales,
+    NumberFormat money,
+  ) {
     final groups = <DateTime, List<SalesListItemDrift>>{};
     for (final s in sales) {
       final day = DateTime(s.date.year, s.date.month, s.date.day);
@@ -244,20 +252,18 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
                   padding: const EdgeInsets.only(bottom: 8, top: 4),
                   child: Text(
                     label(entry.key).toUpperCase(),
-                    style: AppTypography.overline
-                        .copyWith(color: AppColors.textSecondary),
+                    style: AppTypography.overline.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ),
-                DsCard(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < entry.value.length; i++) ...[
-                        if (i > 0) const Divider(height: 1, indent: 68),
-                        _SaleRow(sale: entry.value[i], money: money),
-                      ],
+                Column(
+                  children: [
+                    for (var i = 0; i < entry.value.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      _SaleRow(sale: entry.value[i], money: money),
                     ],
-                  ),
+                  ],
                 ),
               ],
             ),
@@ -281,48 +287,52 @@ class _TodaySummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final today = sales.where((s) =>
-        s.status != 'Anulado' &&
-        s.date.year == now.year &&
-        s.date.month == now.month &&
-        s.date.day == now.day);
+    final today = sales.where(
+      (s) =>
+          s.status != 'Anulado' &&
+          s.date.year == now.year &&
+          s.date.month == now.month &&
+          s.date.day == now.day,
+    );
     final total = today.fold<double>(0, (a, s) => a + s.total);
     final pendientes = sales.where((s) => s.status == 'Pendiente').length;
 
-    return LayoutBuilder(builder: (context, c) {
-      final scale = MediaQuery.textScalerOf(context).scale(1);
-      final stack = c.maxWidth < 340 || scale > 1.6;
-      final a = DsKpiCard(
-        key: const Key('sales_kpi_hoy'),
-        label: 'Vendido hoy',
-        value: money.format(total),
-        caption: '${today.length} ${today.length == 1 ? 'venta' : 'ventas'}',
-        icon: Icons.trending_up_rounded,
-        tone: DsTone.brand,
-        highlighted: true,
-      );
-      final b = DsKpiCard(
-        key: const Key('sales_kpi_pendientes'),
-        label: 'Por cobrar',
-        value: '$pendientes',
-        caption: cajaAbierta ? 'Caja abierta' : 'Caja cerrada',
-        icon: Icons.schedule_rounded,
-        tone: pendientes > 0 ? DsTone.warning : DsTone.neutral,
-      );
-      if (stack) {
-        return Column(children: [a, const SizedBox(height: 12), b]);
-      }
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: a),
-            const SizedBox(width: 12),
-            Expanded(child: b),
-          ],
-        ),
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, c) {
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        final stack = c.maxWidth < 340 || scale > 1.6;
+        final a = DsKpiCard(
+          key: const Key('sales_kpi_hoy'),
+          label: 'Vendido hoy',
+          value: money.format(total),
+          caption: '${today.length} ${today.length == 1 ? 'venta' : 'ventas'}',
+          icon: Icons.trending_up_rounded,
+          tone: DsTone.brand,
+          highlighted: true,
+        );
+        final b = DsKpiCard(
+          key: const Key('sales_kpi_pendientes'),
+          label: 'Por cobrar',
+          value: '$pendientes',
+          caption: cajaAbierta ? 'Caja abierta' : 'Caja cerrada',
+          icon: Icons.schedule_rounded,
+          tone: pendientes > 0 ? DsTone.warning : DsTone.neutral,
+        );
+        if (stack) {
+          return Column(children: [a, const SizedBox(height: 12), b]);
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: a),
+              const SizedBox(width: 12),
+              Expanded(child: b),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -338,8 +348,10 @@ class _SaleRow extends StatelessWidget {
     final anulada = sale.status == 'Anulado';
     return DsListRow(
       key: Key('sale_${sale.fullId}'),
-      leading: const DsIconTile(Icons.receipt_long_rounded,
-          tone: DsTone.neutral),
+      leading: const DsIconTile(
+        Icons.receipt_long_rounded,
+        tone: DsTone.neutral,
+      ),
       title: sale.client,
       subtitle:
           '${sale.id} · ${EsDate.hora(sale.date)} · ${sale.itemsCount} ${sale.itemsCount == 1 ? 'producto' : 'productos'}',

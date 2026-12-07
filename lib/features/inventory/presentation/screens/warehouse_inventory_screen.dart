@@ -10,6 +10,8 @@ import 'package:inventario_v2/features/inventory/presentation/providers/warehous
 import 'package:inventario_v2/core/global_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/categoria_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 
 class WarehouseInventoryScreen extends ConsumerStatefulWidget {
   final String warehouseId;
@@ -134,90 +136,54 @@ class _WarehouseInventoryScreenState
     final categories = categoriesAsync.value ?? const [];
 
     return Scaffold(
+      backgroundColor: AppColors.bgCanvas,
       body: Column(
         children: [
-          // 1. ZONA DE BÚSQUEDA Y FILTROS
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.textPrimary.withValues(alpha: 0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-              borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(20),
-              ),
-            ),
-            child: Column(
-              children: [
-                // Campo de Texto Buscador
-                TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: "Buscar producto, SKU...",
-                    hintStyle: TextStyle(color: AppColors.gray400, fontSize: 14),
-                    prefixIcon: const Icon(Icons.search, color: AppColors.gray500),
-                    suffixIcon: IconButton(
-                      icon: const Icon(
-                        Icons.qr_code_scanner_rounded,
-                        color: AppColors.textPrimary,
-                      ),
-                      onPressed: () {
-                        context.push(
-                          '/barcode-scanner?bodegaId=${widget.warehouseId}',
-                        );
-                      },
-                    ),
-                    filled: true,
-                    fillColor: AppColors.gray100,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: TextField(
+              key: const Key('wi_search'),
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Buscar producto, SKU o talla',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: IconButton(
+                  tooltip: 'Escanear código',
+                  icon: const Icon(Icons.qr_code_scanner_rounded),
+                  onPressed: () => context.push(
+                    '/barcode-scanner?bodegaId=${widget.warehouseId}',
                   ),
                 ),
-                const SizedBox(height: 12),
-
-                // Chips de Filtros (Scroll Horizontal)
-                const CategoriaFilterList(),
-              ],
+              ),
             ),
           ),
-
-          // 2. LISTA DE PRODUCTOS (CON ESTADOS)
+          const Padding(
+            padding: EdgeInsets.only(top: 8, bottom: 4),
+            child: CategoriaFilterList(),
+          ),
           Expanded(
             child: inventoryAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      color: AppColors.iconDanger,
-                      size: 48,
+              error: (err, stack) => Padding(
+                padding: const EdgeInsets.all(16),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: DsBanner(
+                    tone: DsTone.danger,
+                    icon: Icons.error_outline_rounded,
+                    title: 'No pudimos cargar el inventario',
+                    message: '$err',
+                    actionLabel: 'Reintentar',
+                    onAction: () => ref.invalidate(
+                      warehouseInventoryProvider(widget.warehouseId),
                     ),
-                    const SizedBox(height: 16),
-                    Text('Error al cargar inventario: $err'),
-                    const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: () => ref.refresh(
-                        warehouseInventoryProvider(widget.warehouseId),
-                      ),
-                      child: const Text("Reintentar"),
-                    ),
-                  ],
+                  ),
                 ),
               ),
               data: (products) {
                 final groupedProducts = _groupProducts(products);
 
-                // Determinar categorías dependientes (subcategorías) si hay filtro activo
+                // Categorías dependientes (subcategorías) si hay filtro activo
                 final Set<String> targetCategoryIds = {};
                 if (selectedFilter != null && selectedFilter != kFiltroBajoStock) {
                   targetCategoryIds.add(selectedFilter);
@@ -228,51 +194,48 @@ class _WarehouseInventoryScreenState
                   }
                 }
 
-                // Filtrado local
                 final filteredProducts = groupedProducts.where((p) {
-                  // A. Filtro por término de búsqueda
                   final matchesSearch =
                       p.nombre.toLowerCase().contains(_searchQuery) ||
                       p.sku.toLowerCase().contains(_searchQuery) ||
                       p.tallasDisponibles.any(
                         (size) => size.toLowerCase().contains(_searchQuery),
                       );
-
                   if (!matchesSearch) return false;
-
-                  // B. Filtro de Categoría / Bajo Stock
                   if (selectedFilter == kFiltroBajoStock) {
                     return p.stock <= 3.0 && p.stock >= 1.0;
                   } else if (selectedFilter != null) {
                     return targetCategoryIds.contains(p.categoria) && p.stock >= 1.0;
                   }
-
-                  // Default (Todos)
                   return p.stock >= 1.0;
                 }).toList();
 
                 if (filteredProducts.isEmpty) {
-                  return Center(
-                    child: Text(
-                      _searchQuery.isEmpty
-                          ? (selectedFilter == kFiltroBajoStock
-                              ? "No hay productos con bajo stock en esta bodega"
-                              : selectedFilter != null
-                                  ? "No hay productos en esta categoría"
-                                  : "No hay productos en esta bodega")
-                          : "No se encontraron coincidencias",
-                      style: TextStyle(color: AppColors.gray500),
-                    ),
+                  return DsEmptyState(
+                    icon: _searchQuery.isEmpty
+                        ? Icons.inventory_2_outlined
+                        : Icons.search_off_rounded,
+                    title: _searchQuery.isEmpty
+                        ? (selectedFilter == kFiltroBajoStock
+                            ? 'Nada con stock bajo'
+                            : selectedFilter != null
+                                ? 'Sin productos en esta categoría'
+                                : 'Esta bodega está vacía')
+                        : 'Sin coincidencias',
+                    description: _searchQuery.isEmpty
+                        ? 'Registra una entrada para agregar productos.'
+                        : 'Prueba con otro nombre, SKU o talla.',
                   );
                 }
 
-                return ListView.builder(
-                  padding: const EdgeInsets.all(16),
+                return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                   itemCount: filteredProducts.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final prod = filteredProducts[index];
                     return _ProductCard(
-                      productId: prod.productoId, // Pasar ID
+                      productId: prod.productoId,
                       nombre: prod.nombre,
                       sku: prod.sku,
                       stock: prod.stock,
@@ -291,62 +254,37 @@ class _WarehouseInventoryScreenState
           ),
         ],
       ),
-
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showActionModal(context),
-        backgroundColor: AppColors.bgBrand,
-        elevation: 4,
-        icon: const Icon(Icons.bolt_rounded, color: Colors.white),
-        label: const Text(
-          "Acciones",
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-      ),
-    );
-  }
-
-  void _showActionModal(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              "Operaciones de Inventario",
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ),
-            const SizedBox(height: 30),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _ActionButton(
-                  icon: Icons.download_rounded,
-                  color: AppColors.iconSuccess,
-                  label: "Entrada",
-                  onTap: () {
-                    context.pop();
-                    context.push('/batch-entry/${widget.warehouseId}');
-                  },
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: const BoxDecoration(
+            color: AppColors.bgSurface,
+            border: Border(top: BorderSide(color: AppColors.borderDefault)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('wi_traslado'),
+                  onPressed: () => context
+                      .push('/warehouse-transfer/${widget.warehouseId}'),
+                  icon: const Icon(Icons.swap_horiz_rounded),
+                  label: const Text('Traslado'),
                 ),
-                _ActionButton(
-                  icon: Icons.upload_rounded,
-                  color: AppColors.iconWarning,
-                  label: "Salida",
-                  onTap: () {
-                    context.pop();
-                    context.push('/warehouse-transfer/${widget.warehouseId}');
-                  },
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  key: const Key('wi_entrada'),
+                  onPressed: () =>
+                      context.push('/batch-entry/${widget.warehouseId}'),
+                  icon: const Icon(Icons.download_rounded),
+                  label: const Text('Entrada'),
                 ),
-              ],
-            ),
-            const SizedBox(height: 20),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -458,7 +396,7 @@ class _GroupedInventoryProduct {
 // ------------------------------------------------------------------
 
 class _ProductCard extends StatelessWidget {
-  final String productId; // ID del producto
+  final String productId;
   final String nombre;
   final String sku;
   final double stock;
@@ -484,213 +422,97 @@ class _ProductCard extends StatelessWidget {
     required this.tallasDisponibles,
   });
 
-  String _formatTallas(List<String> tallas) {
-    if (tallas.length <= 3) {
-      return tallas.join(' · ');
-    } else {
-      return '${tallas.take(3).join(' · ')} · ...';
-    }
-  }
+  String _formatTallas(List<String> tallas) => tallas.length <= 3
+      ? tallas.join(' · ')
+      : '${tallas.take(3).join(' · ')} +${tallas.length - 3}';
 
   @override
   Widget build(BuildContext context) {
-    final bool isLowStock = stock <= 3;
+    final isLowStock = stock <= 3;
     final stockLabel = stock.truncateToDouble() == stock
         ? stock.toStringAsFixed(0)
         : stock.toStringAsFixed(1);
+    final meta = [
+      sku,
+      if (tallasDisponibles.isNotEmpty)
+        'Tallas ${_formatTallas(tallasDisponibles)}',
+    ].join(' · ');
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.textPrimary.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            context.push('/product-detail/$productId?bodegaId=$warehouseId');
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
+    return DsCard(
+      key: Key('wi_product_$productId'),
+      padding: const EdgeInsets.all(12),
+      semanticLabel: '$nombre, $stockLabel unidades, $precioLabel',
+      onTap: () =>
+          context.push('/product-detail/$productId?bodegaId=$warehouseId'),
+      child: Row(
+        children: [
+          _ProductImage(imageUrl: imageUrl, categoria: categoria),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. IMAGEN INTELIGENTE
-                _ProductImage(imageUrl: imageUrl, categoria: categoria),
-
-                const SizedBox(width: 14),
-
-                // 2. INFO DEL PRODUCTO
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // SKU y Talla
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.gray100,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                sku,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: AppColors.gray700,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                          if (tallaActual != 'General') ...[
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.bgInfoSubtle,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  tallaActual,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: AppColors.textInfo,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-
-                      // Nombre Principal
-                      Text(
-                        nombre,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                          color: AppColors.textPrimary,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-
-                      if (tallasDisponibles.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          "Tallas: ${_formatTallas(tallasDisponibles)}",
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.gray600,
-                          ),
-                        ),
-                      ],
-
-                      const SizedBox(height: 8),
-
-                      // Precios
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            precioLabel,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
-                              color: AppColors.textInfo,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          // Costo (Discreto)
-                          Flexible(
-                            child: Text(
-                              "Costo: ${costo.toStringAsFixed(0)}",
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: AppColors.gray400,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                Text(
+                  nombre,
+                  style: AppTypography.titleSmall
+                      .copyWith(color: AppColors.textPrimary),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-
-                // 3. INDICADOR DE STOCK LATERAL
-                Column(
+                const SizedBox(height: 2),
+                Text(
+                  meta,
+                  style: AppTypography.bodySmall
+                      .copyWith(color: AppColors.textSecondary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Container(
-                      width: 50,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(
-                        color: isLowStock ? AppColors.bgDangerSubtle : AppColors.bgSuccessSubtle,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            stockLabel,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
-                              color: isLowStock
-                                  ? AppColors.textDanger
-                                  : AppColors.textSuccess,
-                            ),
-                          ),
-                          Text(
-                            "unds",
-                            style: TextStyle(
-                              fontSize: 9,
-                              color: isLowStock
-                                  ? AppColors.red100
-                                  : AppColors.green100,
-                            ),
-                          ),
-                        ],
-                      ),
+                    Text(
+                      precioLabel,
+                      style: AppTypography.titleSmall
+                          .copyWith(color: AppColors.textBrand),
+                    ),
+                    Text(
+                      'Costo ${costo.toStringAsFixed(2)}',
+                      style: AppTypography.bodySmall
+                          .copyWith(color: AppColors.textSecondary),
                     ),
                   ],
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(width: 8),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                stockLabel,
+                style: AppTypography.titleLarge.copyWith(
+                  color: isLowStock
+                      ? AppColors.textDanger
+                      : AppColors.textPrimary,
+                ),
+              ),
+              DsBadge(
+                isLowStock ? 'Bajo' : 'uds',
+                tone: isLowStock ? DsTone.danger : DsTone.neutral,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
 
-// Widget que decide si mostrar foto o icono
 class _ProductImage extends StatelessWidget {
   final String? imageUrl;
   final String categoria;
@@ -699,26 +521,24 @@ class _ProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 70,
-      height: 70,
-      decoration: BoxDecoration(
-        color: AppColors.gray50,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.gray200),
-        image: imageUrl != null && imageUrl!.isNotEmpty
-            ? DecorationImage(image: NetworkImage(imageUrl!), fit: BoxFit.cover)
-            : null,
+    final hasImage = imageUrl != null && imageUrl!.isNotEmpty;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: 56,
+        height: 56,
+        color: AppColors.bgSurfaceMuted,
+        child: hasImage
+            ? Image.network(
+                imageUrl!,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Icon(
+                  _getCategoryIcon(categoria),
+                  color: AppColors.iconMuted,
+                ),
+              )
+            : Icon(_getCategoryIcon(categoria), color: AppColors.iconMuted),
       ),
-      child: (imageUrl == null || imageUrl!.isEmpty)
-          ? Center(
-              child: Icon(
-                _getCategoryIcon(categoria),
-                color: AppColors.gray400,
-                size: 32,
-              ),
-            )
-          : null,
     );
   }
 
@@ -736,51 +556,5 @@ class _ProductImage extends StatelessWidget {
       return Icons.backpack_outlined;
     }
     return Icons.inventory_2_outlined;
-  }
-}
-
-class _ActionButton extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String label;
-  final VoidCallback onTap;
-
-  const _ActionButton({
-    required this.icon,
-    required this.color,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: color, size: 30),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              label,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-                color: AppColors.gray800,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
