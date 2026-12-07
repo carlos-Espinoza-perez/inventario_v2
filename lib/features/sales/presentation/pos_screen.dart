@@ -31,18 +31,20 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
 
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
-      title: 'Nueva venta',
-      showBackButton: true,
-      actions: [
-        IconButton(
-          key: const Key('pos_vaciar'),
-          onPressed: _clearCart,
-          tooltip: 'Vaciar carrito',
-          icon: const Icon(Icons.remove_shopping_cart_outlined),
-        ),
-      ],
-    );
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(
+          title: 'Nueva venta',
+          showBackButton: true,
+          actions: [
+            IconButton(
+              key: const Key('pos_vaciar'),
+              onPressed: _clearCart,
+              tooltip: 'Vaciar carrito',
+              icon: const Icon(Icons.remove_shopping_cart_outlined),
+            ),
+          ],
+        );
   }
 
   @override
@@ -74,10 +76,8 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
 
   double get _total => _subtotal;
 
-  int get _units => _cart.fold(
-    0,
-    (sum, item) => sum + ((item['qty'] as num?)?.toInt() ?? 0),
-  );
+  int get _units =>
+      _cart.fold(0, (sum, item) => sum + ((item['qty'] as num?)?.toInt() ?? 0));
 
   @override
   Widget build(BuildContext context) {
@@ -139,19 +139,20 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
           ),
           data: (items) {
             final groupedProducts = _buildGroupedProducts(items);
-            final filteredProducts = groupedProducts.where((item) {
-              if (_searchQuery.isEmpty) return true;
-              return item.nombre.toLowerCase().contains(_searchQuery) ||
-                  item.skus.any(
-                    (sku) => sku.toLowerCase().contains(_searchQuery),
-                  );
-            }).toList()
-              // Primero lo que se puede vender; lo agotado queda al final.
-              ..sort((a, b) {
-                final aOut = a.stock <= 0 ? 1 : 0;
-                final bOut = b.stock <= 0 ? 1 : 0;
-                return aOut - bOut;
-              });
+            final filteredProducts =
+                groupedProducts.where((item) {
+                    if (_searchQuery.isEmpty) return true;
+                    return item.nombre.toLowerCase().contains(_searchQuery) ||
+                        item.skus.any(
+                          (sku) => sku.toLowerCase().contains(_searchQuery),
+                        );
+                  }).toList()
+                  // Primero lo que se puede vender; lo agotado queda al final.
+                  ..sort((a, b) {
+                    final aOut = a.stock <= 0 ? 1 : 0;
+                    final bOut = b.stock <= 0 ? 1 : 0;
+                    return aOut - bOut;
+                  });
 
             return Scaffold(
               backgroundColor: AppColors.bgCanvas,
@@ -164,7 +165,8 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
                       children: [
                         Semantics(
                           button: true,
-                          label: 'Cambiar bodega, actual ${selectedBodega.nombre}',
+                          label:
+                              'Cambiar bodega, actual ${selectedBodega.nombre}',
                           child: InkWell(
                             key: const Key('pos_cambiar_bodega'),
                             borderRadius: BorderRadius.circular(8),
@@ -178,8 +180,11 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.warehouse_outlined,
-                                      size: 18, color: AppColors.iconBrand),
+                                  const Icon(
+                                    Icons.warehouse_outlined,
+                                    size: 18,
+                                    color: AppColors.iconBrand,
+                                  ),
                                   const SizedBox(width: 6),
                                   Flexible(
                                     child: Text(
@@ -190,8 +195,11 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                  const Icon(Icons.expand_more_rounded,
-                                      size: 20, color: AppColors.iconBrand),
+                                  const Icon(
+                                    Icons.expand_more_rounded,
+                                    size: 20,
+                                    color: AppColors.iconBrand,
+                                  ),
                                 ],
                               ),
                             ),
@@ -233,21 +241,26 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
                           )
                         : LayoutBuilder(
                             builder: (context, c) {
-                              final scale =
-                                  MediaQuery.textScalerOf(context).scale(1);
+                              final scale = MediaQuery.textScalerOf(
+                                context,
+                              ).scale(1);
                               final columns = c.maxWidth >= 600
                                   ? 3
                                   : (c.maxWidth < 340 || scale > 1.5 ? 1 : 2);
                               return GridView.builder(
-                                padding:
-                                    const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  8,
+                                  16,
+                                  16,
+                                ),
                                 gridDelegate:
                                     SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: columns,
-                                  mainAxisExtent: 96 + 64 * scale,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                ),
+                                      crossAxisCount: columns,
+                                      mainAxisExtent: 96 + 64 * scale,
+                                      crossAxisSpacing: 12,
+                                      mainAxisSpacing: 12,
+                                    ),
                                 itemCount: filteredProducts.length,
                                 itemBuilder: (context, index) {
                                   final product = filteredProducts[index];
@@ -834,7 +847,9 @@ class _ProductDetailModalState extends State<_ProductDetailModal> {
     final canInc = _qty < currentStock.toInt();
 
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
@@ -878,8 +893,9 @@ class _ProductDetailModalState extends State<_ProductDetailModal> {
                       key: Key('pos_variant_$index'),
                       label: Text(hasStock ? label : '$label · agotado'),
                       selected: index == _selectedIndex,
-                      onSelected:
-                          hasStock ? (_) => _onVariantChanged(index) : null,
+                      onSelected: hasStock
+                          ? (_) => _onVariantChanged(index)
+                          : null,
                     );
                   }),
                 ),

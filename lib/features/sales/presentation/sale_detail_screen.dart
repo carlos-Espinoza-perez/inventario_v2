@@ -1,23 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:inventario_v2/core/db/models/report_models.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:inventario_v2/features/sales/presentation/sales_dashboard_screen.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/utils/es_date.dart';
 import 'package:inventario_v2/core/utils/money.dart';
 
-final saleDetailProvider =
-    FutureProvider.autoDispose.family<SaleDetailDrift, String>((
-      ref,
-      saleId,
-    ) async {
-  final db = ref.watch(driftDatabaseProvider);
-  return db.salesDao.getSaleDetail(saleId);
-});
+final saleDetailProvider = FutureProvider.autoDispose
+    .family<SaleDetailDrift, String>((ref, saleId) async {
+      final db = ref.watch(driftDatabaseProvider);
+      return db.salesDao.getSaleDetail(saleId);
+    });
+
+String _qty(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 2);
 
 class SaleDetailScreen extends ConsumerStatefulWidget {
   final String saleId;
@@ -32,22 +33,15 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
     with AppBarConfigMixin {
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
-      title: 'Detalle de Venta',
-      showBackButton: true,
-      actions: [
-        IconButton(
-          onPressed: () {},
-          icon: const Icon(Icons.share_outlined),
-          tooltip: 'Compartir Ticket',
-        ),
-        IconButton(
-          onPressed: () {},
-          icon: const Icon(Icons.print_outlined),
-          tooltip: 'Imprimir',
-        ),
-      ],
-    );
+    // Compartir e imprimir no estaban implementados (botones sin acción);
+    // se retiran hasta que exista esa funcionalidad.
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(
+          title: 'Detalle de venta',
+          showBackButton: true,
+          actions: [],
+        );
   }
 
   @override
@@ -63,345 +57,186 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
     return saleAsync.when(
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (err, _) => Scaffold(body: Center(child: Text('Error: $err'))),
+      error: (err, _) => Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: DsBanner(
+            tone: DsTone.danger,
+            icon: Icons.error_outline_rounded,
+            title: 'No pudimos cargar la venta',
+            message: '$err',
+            actionLabel: 'Reintentar',
+            onAction: () => ref.invalidate(saleDetailProvider(widget.saleId)),
+          ),
+        ),
+      ),
       data: (sale) {
         final balance = sale.balancePendiente;
         final isCredit = sale.venta.tipoVenta == 'credito';
         final isPaid = sale.estaPagada;
+        final ticket = sale.venta.id.substring(0, 8).toUpperCase();
 
         return Scaffold(
-          backgroundColor: AppColors.gray100,
+          backgroundColor: AppColors.bgCanvas,
           bottomNavigationBar: (isCredit && !isPaid)
-              ? Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black12,
-                        blurRadius: 10,
-                        offset: Offset(0, -5),
+              ? SafeArea(
+                  top: false,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    decoration: const BoxDecoration(
+                      color: AppColors.bgSurface,
+                      border: Border(
+                        top: BorderSide(color: AppColors.borderDefault),
                       ),
-                    ],
-                  ),
-                  child: SafeArea(
-                    child: ElevatedButton.icon(
+                    ),
+                    child: FilledButton.icon(
+                      key: const Key('sale_abonar'),
                       onPressed: () => _showAddPaymentModal(context, balance),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.textSuccess,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      icon: const Icon(Icons.attach_money, color: Colors.white),
-                      label: const Text(
-                        'REGISTRAR ABONO',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      icon: const Icon(Icons.add_card_rounded),
+                      label: const Text('Registrar abono'),
                     ),
                   ),
                 )
               : null,
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.textPrimary.withValues(alpha: 0.05),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isPaid
-                              ? AppColors.bgSuccessSubtle
-                              : AppColors.bgWarningSubtle,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: isPaid
-                                ? AppColors.green100
-                                : AppColors.amber100,
-                          ),
-                        ),
-                        child: Text(
-                          isPaid ? 'COMPLETADO' : 'PENDIENTE DE PAGO',
-                          style: TextStyle(
-                            color: isPaid
-                                ? AppColors.textSuccess
-                                : AppColors.textWarning,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Valor Total Venta',
-                        style: TextStyle(color: AppColors.gray500, fontSize: 12),
-                      ),
-                      Text(
-                        Money.full.format(sale.venta.totalVenta),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 32,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        DateFormat(
-                          'dd MMMM yyyy, hh:mm a',
-                        ).format(sale.venta.fechaVenta),
-                        style: TextStyle(color: AppColors.gray400, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _SectionTitle(title: 'Informacion del Cliente'),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        backgroundColor: AppColors.bgInfoSubtle,
-                        child: Icon(Icons.person, color: AppColors.textInfo),
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            sale.cliente?.nombre ?? 'Cliente Desconocido',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                          Text(
-                            'Ticket: ${sale.venta.id.substring(0, 8).toUpperCase()}',
-                            style: const TextStyle(
-                              color: AppColors.gray500,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.gray100,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          sale.venta.tipoVenta.toUpperCase(),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _SectionTitle(title: 'Productos'),
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: sale.items.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (context, index) {
-                      final item = sale.items[index];
-                      return ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 4,
-                        ),
-                        leading: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: AppColors.gray50,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            children: [
+              DsCard(
+                key: const Key('sale_header'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
                           child: Text(
-                            '${item.cantidad.toStringAsFixed(item.cantidad % 1 == 0 ? 0 : 2)}x',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                        title: Text(
-                          item.nombre,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: item.sku.isEmpty
-                            ? null
-                            : Text(
-                                'SKU: ${item.sku}',
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                        trailing: Text(
-                          Money.full.format(item.precioUnitario),
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _SectionTitle(title: 'Resumen Financiero'),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      _SummaryRow(
-                        label: 'Subtotal',
-                        value: Money.full.format(
-                          sale.venta.totalVenta,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      _SummaryRow(
-                        label: 'Impuestos',
-                        value: Money.full.format(0),
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Divider(),
-                      ),
-                      _SummaryRow(
-                        label: 'TOTAL A PAGAR',
-                        value: Money.full.format(
-                          sale.venta.totalVenta,
-                        ),
-                        isBold: true,
-                        fontSize: 18,
-                      ),
-                      if (isCredit) ...[
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: isPaid
-                                ? AppColors.bgSuccessSubtle
-                                : AppColors.bgDangerSubtle,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: isPaid
-                                  ? AppColors.green100
-                                  : AppColors.red100,
+                            'Ticket $ticket',
+                            style: AppTypography.labelMedium.copyWith(
+                              color: AppColors.textSecondary,
                             ),
                           ),
-                          child: Column(
-                            children: [
-                              _SummaryRow(
-                                label: 'Total Abonado (-)',
-                                value: Money.full.format(
-                                  sale.venta.totalPagado,
-                                ),
-                                textColor: AppColors.textSuccess,
-                              ),
-                              const Divider(),
-                              _SummaryRow(
-                                label: 'SALDO PENDIENTE',
-                                value: Money.full.format(
-                                  balance,
-                                ),
-                                isBold: true,
-                                textColor: isPaid
-                                    ? AppColors.textSuccess
-                                    : AppColors.textDanger,
-                              ),
-                            ],
+                        ),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: DsBadge(
+                              isPaid ? 'Pagada' : 'Saldo pendiente',
+                              tone: isPaid ? DsTone.success : DsTone.warning,
+                            ),
                           ),
                         ),
                       ],
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 6),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        Money.format(sale.venta.totalVenta),
+                        style: AppTypography.displayAmount,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${EsDate.completa(sale.venta.fechaVenta)}, ${EsDate.hora(sale.venta.fechaVenta)} · ${isCredit ? 'Fiado' : 'Contado'}',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const Divider(height: 28),
+                    Row(
+                      children: [
+                        const DsIconTile(
+                          Icons.person_outline_rounded,
+                          tone: DsTone.neutral,
+                          size: 36,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            sale.cliente?.nombre ?? 'Consumidor final',
+                            style: AppTypography.titleSmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                if (isCredit) ...[
-                  const SizedBox(height: 20),
-                  _SectionTitle(title: 'Historial de Abonos'),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
+              ),
+              DsSectionHeader(
+                'Productos (${sale.items.length})',
+                padding: const EdgeInsets.only(top: 24, bottom: 8),
+              ),
+              DsCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < sale.items.length; i++) ...[
+                      if (i > 0)
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                      _ItemLine(item: sale.items[i]),
+                    ],
+                  ],
+                ),
+              ),
+              const DsSectionHeader(
+                'Resumen',
+                padding: EdgeInsets.only(top: 24, bottom: 8),
+              ),
+              DsCard(
+                child: Column(
+                  children: [
+                    _SummaryRow(
+                      label: 'Total',
+                      value: Money.format(sale.venta.totalVenta),
+                      emphasized: !isCredit,
                     ),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: sale.pagos.length,
-                      separatorBuilder: (_, _) =>
-                          const Divider(height: 1, indent: 50),
-                      itemBuilder: (context, index) {
-                        final payment = sale.pagos[index];
-                        return ListTile(
-                          leading: const Icon(
-                            Icons.check_circle,
-                            color: AppColors.iconSuccess,
-                            size: 20,
-                          ),
-                          title: Text(
-                            Money.full.format(payment.monto),
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: Text(
-                            DateFormat('dd/MM/yyyy').format(payment.fecha),
-                          ),
-                          trailing: Text(
-                            payment.metodoPago,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.gray500,
-                            ),
-                          ),
-                        );
-                      },
+                    if (isCredit) ...[
+                      const SizedBox(height: 8),
+                      _SummaryRow(
+                        label: 'Abonado',
+                        value: '− ${Money.format(sale.venta.totalPagado)}',
+                        textColor: AppColors.textSuccess,
+                      ),
+                      const Divider(height: 24),
+                      _SummaryRow(
+                        key: const Key('sale_saldo'),
+                        label: 'Saldo pendiente',
+                        value: Money.format(balance < 0 ? 0 : balance),
+                        emphasized: true,
+                        textColor: isPaid
+                            ? AppColors.textSuccess
+                            : AppColors.textDanger,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (isCredit) ...[
+                DsSectionHeader(
+                  'Abonos (${sale.pagos.length})',
+                  padding: const EdgeInsets.only(top: 24, bottom: 8),
+                ),
+                if (sale.pagos.isEmpty)
+                  const DsCard(
+                    child: Text('Todavía no hay abonos para esta venta.'),
+                  )
+                else
+                  for (final payment in sale.pagos) ...[
+                    DsListRow(
+                      leading: const DsIconTile(
+                        Icons.check_rounded,
+                        tone: DsTone.success,
+                      ),
+                      title: Money.format(payment.monto),
+                      subtitle:
+                          '${EsDate.completa(payment.fecha)} · ${payment.metodoPago}',
                     ),
-                  ),
-                ],
-                const SizedBox(height: 40),
+                    const SizedBox(height: 8),
+                  ],
               ],
-            ),
+            ],
           ),
         );
       },
@@ -412,9 +247,6 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (ctx) => _AddPaymentModalContent(
         currentBalance: currentBalance,
         onSave: (amount) async {
@@ -428,22 +260,71 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
           ref.invalidate(saleDetailProvider(widget.saleId));
           ref.invalidate(salesListProvider);
           ref.invalidate(dashboardProvider);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Abono registrado con exito'),
-              backgroundColor: AppColors.textSuccess,
-            ),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Abono registrado')));
         },
         onError: (e) {
           if (!context.mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Error al registrar: $e'),
-              backgroundColor: AppColors.iconDanger,
+              content: Text('No se pudo registrar el abono: $e'),
+              backgroundColor: AppColors.bgDanger,
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _ItemLine extends StatelessWidget {
+  const _ItemLine({required this.item});
+
+  final SaleDetailItemDrift item;
+
+  @override
+  Widget build(BuildContext context) {
+    final meta = [
+      '${_qty(item.cantidad)} × ${Money.format(item.precioUnitario)}',
+      if (item.sku.isNotEmpty) 'SKU ${item.sku}',
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.nombre,
+                  style: AppTypography.titleSmall,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  meta,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                Money.format(item.cantidad * item.precioUnitario),
+                style: AppTypography.titleSmall,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -467,6 +348,8 @@ class _AddPaymentModalContent extends StatefulWidget {
 
 class _AddPaymentModalContentState extends State<_AddPaymentModalContent> {
   late final TextEditingController _amountCtrl;
+  String? _error;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -480,96 +363,92 @@ class _AddPaymentModalContentState extends State<_AddPaymentModalContent> {
     super.dispose();
   }
 
+  Future<void> _save() async {
+    if (_saving) return;
+    final amount =
+        double.tryParse(_amountCtrl.text.replaceAll(',', '.')) ?? 0.0;
+    if (amount <= 0 || amount > widget.currentBalance) {
+      setState(
+        () => _error =
+            'Escribe un monto mayor a 0 y hasta ${Money.format(widget.currentBalance)}',
+      );
+      return;
+    }
+    setState(() {
+      _error = null;
+      _saving = true;
+    });
+    try {
+      await widget.onSave(amount);
+    } catch (e) {
+      widget.onError(e);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
-        left: 20,
-        right: 20,
-        top: 20,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Registrar Nuevo Abono',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Saldo actual: ${Money.full.format(widget.currentBalance)}',
-            style: TextStyle(color: AppColors.gray600),
-          ),
-          const SizedBox(height: 20),
-          TextField(
-            controller: _amountCtrl,
-            keyboardType: TextInputType.number,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Monto a abonar',
-              prefixIcon: Icon(Icons.attach_money),
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: ElevatedButton(
-              onPressed: () async {
-                final amount = double.tryParse(
-                      _amountCtrl.text.replaceAll(',', '.'),
-                    ) ??
-                    0.0;
-                if (amount <= 0 || amount > widget.currentBalance) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Monto invalido. Debe ser mayor a 0 y menor o igual a ${Money.full.format(widget.currentBalance)}',
-                      ),
-                      backgroundColor: AppColors.iconDanger,
-                    ),
-                  );
-                  return;
-                }
-                try {
-                  await widget.onSave(amount);
-                } catch (e) {
-                  widget.onError(e);
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.textSuccess,
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Registrar abono', style: AppTypography.h3),
+              const SizedBox(height: 4),
+              Text(
+                'Saldo actual: ${Money.format(widget.currentBalance)}',
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
-              child: const Text(
-                'GUARDAR ABONO',
-                style: TextStyle(color: Colors.white),
+              const SizedBox(height: 20),
+              TextField(
+                key: const Key('abono_monto'),
+                controller: _amountCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                autofocus: true,
+                onSubmitted: (_) => _save(),
+                decoration: InputDecoration(
+                  labelText: 'Monto a abonar',
+                  prefixText: Money.symbol,
+                  errorText: _error,
+                  errorMaxLines: 2,
+                ),
               ),
-            ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  key: const Key('abono_todo'),
+                  onPressed: () => _amountCtrl.text = widget.currentBalance
+                      .toStringAsFixed(2),
+                  child: const Text('Pagar todo el saldo'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                key: const Key('abono_guardar'),
+                onPressed: _saving ? null : _save,
+                child: _saving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Guardar abono'),
+              ),
+            ],
           ),
-          const SizedBox(height: 20),
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  final String title;
-  const _SectionTitle({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8, left: 4),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 14,
-          color: AppColors.gray500,
         ),
       ),
     );
@@ -579,33 +458,41 @@ class _SectionTitle extends StatelessWidget {
 class _SummaryRow extends StatelessWidget {
   final String label;
   final String value;
-  final bool isBold;
+  final bool emphasized;
   final Color? textColor;
-  final double fontSize;
 
   const _SummaryRow({
+    super.key,
     required this.label,
     required this.value,
-    this.isBold = false,
+    this.emphasized = false,
     this.textColor,
-    this.fontSize = 14,
   });
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: TextStyle(color: AppColors.gray600, fontSize: fontSize),
+        Expanded(
+          child: Text(
+            label,
+            style: emphasized
+                ? AppTypography.titleMedium
+                : AppTypography.bodyMedium.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+          ),
         ),
-        Text(
-          value,
-          style: TextStyle(
-            fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-            fontSize: fontSize,
-            color: textColor ?? AppColors.textPrimary,
+        const SizedBox(width: 12),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              value,
+              style: (emphasized ? AppTypography.h3 : AppTypography.titleSmall)
+                  .copyWith(color: textColor ?? AppColors.textPrimary),
+            ),
           ),
         ),
       ],

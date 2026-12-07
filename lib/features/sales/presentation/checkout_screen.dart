@@ -38,10 +38,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
 
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
-      title: 'Cobrar',
-      showBackButton: true,
-    );
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(title: 'Cobrar', showBackButton: true);
   }
 
   @override
@@ -88,7 +87,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
             child: Column(
               children: [
                 for (var i = 0; i < widget.cartItems.length; i++) ...[
-                  if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+                  if (i > 0)
+                    const Divider(height: 1, indent: 16, endIndent: 16),
                   _CartLine(item: widget.cartItems[i]),
                 ],
               ],
@@ -104,7 +104,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
             textCapitalization: TextCapitalization.words,
             decoration: InputDecoration(
               hintText: _isFiado ? 'Nombre del cliente' : 'Consumidor final',
-              helperText: _isFiado ? 'Necesario para darle seguimiento al saldo' : 'Opcional',
+              helperText: _isFiado
+                  ? 'Necesario para darle seguimiento al saldo'
+                  : 'Opcional',
               prefixIcon: const Icon(Icons.person_outline_rounded),
             ),
           ),
@@ -138,7 +140,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
             TextField(
               key: const Key('checkout_abono'),
               controller: _depositCtrl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(
                 labelText: 'Abono inicial (opcional)',
@@ -284,11 +288,18 @@ class _CartLine extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: AppTypography.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(
+                  name,
+                  style: AppTypography.titleSmall,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(height: 2),
                 Text(
                   '${size == 'General' ? '' : 'Talla $size · '}$qty × ${Money.format(price)}',
-                  style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -298,7 +309,10 @@ class _CartLine extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,
-              child: Text(Money.format(price * qty), style: AppTypography.titleSmall),
+              child: Text(
+                Money.format(price * qty),
+                style: AppTypography.titleSmall,
+              ),
             ),
           ),
         ],

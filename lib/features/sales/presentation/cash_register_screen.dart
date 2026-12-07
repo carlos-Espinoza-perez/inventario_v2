@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:inventario_v2/core/db/app_database.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
@@ -11,6 +10,9 @@ import 'package:inventario_v2/features/dashboard/presentation/providers/dashboar
 import 'package:inventario_v2/features/sales/data/repositories/caja_repository.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
 import 'package:inventario_v2/core/utils/money.dart';
+import 'package:inventario_v2/core/utils/es_date.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 
 final gastosActivosProvider = FutureProvider.autoDispose
     .family<List<CajaMovimientosExtra>, String>((ref, cajaSesionId) async {
@@ -31,12 +33,13 @@ final ventasCreditoProvider = FutureProvider.autoDispose.family<double, String>(
   },
 );
 
-final costoVentasProvider = FutureProvider.autoDispose.family<double, String>(
-  (ref, cajaSesionId) async {
-    final db = ref.read(driftDatabaseProvider);
-    return db.salesDao.getCostoSesion(cajaSesionId);
-  },
-);
+final costoVentasProvider = FutureProvider.autoDispose.family<double, String>((
+  ref,
+  cajaSesionId,
+) async {
+  final db = ref.read(driftDatabaseProvider);
+  return db.salesDao.getCostoSesion(cajaSesionId);
+});
 
 class CashRegisterScreen extends ConsumerStatefulWidget {
   const CashRegisterScreen({super.key});
@@ -50,41 +53,28 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
   final TextEditingController _expenseAmountCtrl = TextEditingController();
   final TextEditingController _expenseReasonCtrl = TextEditingController();
   bool _isSubmitting = false;
-  bool _isRegisterOpen = false;
 
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
-      title: _isRegisterOpen ? 'Monitor de Caja' : 'Caja Cerrada',
-      showBackButton: true,
-      actions: [
-        if (_isRegisterOpen)
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.bgSuccessSubtle,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppColors.iconSuccess),
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(
+          title: 'Caja',
+          showBackButton: true,
+          actions: [
+            IconButton(
+              tooltip: 'Cortes anteriores',
+              onPressed: () => context.push('/cash-register-history'),
+              icon: const Icon(Icons.history_rounded),
             ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.fiber_manual_record, size: 10, color: AppColors.iconSuccess),
-                SizedBox(width: 4),
-                Text(
-                  'EN CURSO',
-                  style: TextStyle(
-                    color: AppColors.iconSuccess,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 10,
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
+          ],
+        );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(configureAppBar);
   }
 
   @override
@@ -101,52 +91,45 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
     return dashboardAsync.when(
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (e, st) => Scaffold(body: Center(child: Text('Error: $e'))),
+      error: (e, st) => Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: DsBanner(
+            tone: DsTone.danger,
+            icon: Icons.error_outline_rounded,
+            title: 'No pudimos cargar la caja',
+            message: '$e',
+          ),
+        ),
+      ),
       data: (dashboardState) {
         final isRegisterOpen = dashboardState.cajaAbierta != null;
         final cajaSesionId = dashboardState.cajaAbierta?.id ?? '';
         final openingDate = dashboardState.cajaAbierta?.fechaApertura;
         final initialCash = dashboardState.cajaAbierta?.montoInicial ?? 0.0;
 
-        Future.microtask(() {
-          _isRegisterOpen = isRegisterOpen;
-          configureAppBar();
-        });
-
         return Scaffold(
-          backgroundColor: AppColors.gray50,
+          backgroundColor: AppColors.bgCanvas,
           bottomNavigationBar: isRegisterOpen
-              ? Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black12,
-                        blurRadius: 10,
-                        offset: Offset(0, -5),
+              ? SafeArea(
+                  top: false,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    decoration: const BoxDecoration(
+                      color: AppColors.bgSurface,
+                      border: Border(
+                        top: BorderSide(color: AppColors.borderDefault),
                       ),
-                    ],
-                  ),
-                  child: SafeArea(
-                    child: ElevatedButton.icon(
+                    ),
+                    child: OutlinedButton.icon(
+                      key: const Key('cash_corte'),
                       onPressed: _showCloseRegisterDialog,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.textDanger,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.textDanger,
+                        side: const BorderSide(color: AppColors.borderDanger),
                       ),
-                      icon: const Icon(Icons.lock_outline, color: Colors.white),
-                      label: const Text(
-                        'REALIZAR CORTE',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
+                      icon: const Icon(Icons.lock_outline_rounded),
+                      label: const Text('Hacer corte y cerrar caja'),
                     ),
                   ),
                 )
@@ -161,83 +144,45 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
 
   Widget _buildClosedRegisterView() {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(30),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.textPrimary.withValues(alpha: 0.05),
-                  blurRadius: 20,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Icon(
-              Icons.point_of_sale,
-              size: 80,
-              color: AppColors.gray400,
-            ),
-          ),
-          const SizedBox(height: 30),
-          const Text(
-            'Turno Cerrado',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 10),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 40),
-            child: Text(
-              'Inicia un nuevo periodo para comenzar a registrar ventas y movimientos.',
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const DsIconTile(Icons.point_of_sale_rounded, size: 72),
+            const SizedBox(height: 20),
+            Text(
+              'La caja está cerrada',
+              style: AppTypography.h2,
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.gray500),
             ),
-          ),
-          const SizedBox(height: 40),
-          SizedBox(
-            width: 200,
-            height: 55,
-            child: ElevatedButton(
-              onPressed: _openRegister,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.bgBrand,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                elevation: 5,
-              ),
-              child: const Text(
-                'ABRIR CAJA AHORA',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
+            const SizedBox(height: 8),
+            Text(
+              'Abre un turno para registrar ventas, gastos y hacer el corte al final del día.',
+              textAlign: TextAlign.center,
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
               ),
             ),
-          ),
-          const SizedBox(height: 15),
-          TextButton.icon(
-            onPressed: () => context.push('/cash-register-history'),
-            icon: const Icon(Icons.history, color: AppColors.gray600),
-            label: const Text(
-              'VER HISTORIAL DE CAJAS',
-              style: TextStyle(
-                color: AppColors.gray600,
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
+            const SizedBox(height: 28),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                key: const Key('cash_abrir'),
+                onPressed: _isSubmitting ? null : _openRegister,
+                icon: const Icon(Icons.lock_open_rounded),
+                label: const Text('Abrir caja'),
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            TextButton.icon(
+              key: const Key('cash_historial'),
+              onPressed: () => context.push('/cash-register-history'),
+              icon: const Icon(Icons.history_rounded),
+              label: const Text('Ver cortes anteriores'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -254,361 +199,162 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
     final gananciasEsperadas =
         ref.watch(dashboardProvider).value?.gananciasEsperadas ?? 0.0;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          gastosAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Text('Error gastos: $e'),
-            data: (gastos) {
-              final totalGastos = gastos.fold(0.0, (sum, g) => sum + g.monto);
+    final gastos = gastosAsync.value ?? const <CajaMovimientosExtra>[];
+    final totalGastos = gastos.fold(0.0, (sum, g) => sum + g.monto);
+    final salesCash = ventasEfectivoAsync.value ?? 0.0;
+    final balance = (initialCash + salesCash) - totalGastos;
+    final ready = gastosAsync.hasValue && ventasEfectivoAsync.hasValue;
 
-              return ventasEfectivoAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => Text('Error ventas: $e'),
-                data: (salesCash) {
-                  final balance = (initialCash + salesCash) - totalGastos;
-
-                  return Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [AppColors.teal900, AppColors.textInfo],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        DsCard(
+          key: const Key('cash_balance'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Efectivo esperado en caja',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: AppColors.textSecondary,
                       ),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.bgBrand.withValues(alpha: 0.4),
-                          blurRadius: 10,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'EFECTIVO EN CAJA (TEORICO)',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          Money.full.format(balance),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 40,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.white12),
-                          ),
-                          child: Column(
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  _BalanceDetailItem(
-                                    label: 'Ventas Efec. (+)',
-                                    value: salesCash,
-                                    icon: Icons.arrow_upward,
-                                    color: AppColors.green100,
-                                  ),
-                                  _BalanceDetailItem(
-                                    label: 'Gastos (-)',
-                                    value: totalGastos,
-                                    icon: Icons.arrow_downward,
-                                    color: AppColors.amber100,
-                                  ),
-                                ],
-                              ),
-                              const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 8),
-                                child: Divider(
-                                  color: Colors.white12,
-                                  height: 1,
-                                ),
-                              ),
-                              ventasCreditoAsync.when(
-                                data: (credit) => Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    _BalanceDetailItem(
-                                      label: 'Fiado / Credito',
-                                      value: credit,
-                                      icon: Icons.receipt_long,
-                                      color: AppColors.blue100,
-                                    ),
-                                    _BalanceDetailItem(
-                                      label: 'Ganancia Bruta',
-                                      value: gananciasEsperadas,
-                                      icon: Icons.trending_up,
-                                      color: AppColors.amber100,
-                                    ),
-                                  ],
-                                ),
-                                loading: () => const SizedBox.shrink(),
-                                error: (e, _) => const SizedBox.shrink(),
-                              ),
-                              const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 8),
-                                child: Divider(
-                                  color: Colors.white12,
-                                  height: 1,
-                                ),
-                              ),
-                              costoVentasAsync.when(
-                                data: (costoTotal) {
-                                  final gananciaNeta = gananciasEsperadas - totalGastos;
-                                  return Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      _BalanceDetailItem(
-                                        label: 'Costo Total (-)',
-                                        value: costoTotal,
-                                        icon: Icons.inventory_2,
-                                        color: AppColors.blue100,
-                                      ),
-                                      _BalanceDetailItem(
-                                        label: 'Ganancia Neta',
-                                        value: gananciaNeta,
-                                        icon: Icons.account_balance_wallet,
-                                        color: AppColors.green100,
-                                      ),
-                                    ],
-                                  );
-                                },
-                                loading: () => const SizedBox.shrink(),
-                                error: (e, _) => const SizedBox.shrink(),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              );
-            },
-          ),
-          const SizedBox(height: 25),
-          const Text(
-            'Registrar Salida / Gasto',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.gray200),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: TextField(
-                        controller: _expenseAmountCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: 'Monto',
-                          prefixIcon: const Icon(Icons.attach_money, size: 18),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 14,
-                            horizontal: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      flex: 3,
-                      child: TextField(
-                        controller: _expenseReasonCtrl,
-                        decoration: InputDecoration(
-                          labelText: 'Motivo',
-                          hintText: 'Ej. Almuerzo',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 14,
-                            horizontal: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  height: 45,
-                  child: ElevatedButton.icon(
-                    onPressed: _isSubmitting
-                        ? null
-                        : () => _addExpense(cajaSesionId),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.textWarning,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    icon: _isSubmitting
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.output, size: 20),
-                    label: const Text(
-                      'REGISTRAR SALIDA',
-                      style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 25),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Gastos del Turno',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: AppColors.textPrimary,
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: const DsBadge('Abierta', tone: DsTone.success),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  ready ? Money.format(balance) : '—',
+                  style: AppTypography.displayAmount,
                 ),
               ),
               if (openingDate != null)
                 Text(
-                  DateFormat('dd MMM - HH:mm').format(openingDate),
-                  style: TextStyle(fontSize: 12, color: AppColors.gray600),
+                  'Desde ${EsDate.cortaHora(openingDate)}',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
+              const Divider(height: 28),
+              _Line(label: 'Monto inicial', value: initialCash),
+              const SizedBox(height: 8),
+              _Line(label: 'Ventas en efectivo', value: salesCash, sign: '+'),
+              const SizedBox(height: 8),
+              _Line(label: 'Gastos', value: totalGastos, sign: '−'),
             ],
           ),
-          const SizedBox(height: 10),
-          gastosAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Text('Error: $e'),
-            data: (gastos) {
-              if (gastos.isEmpty) {
-                return Container(
-                  padding: const EdgeInsets.all(30),
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(Icons.history, color: AppColors.gray300, size: 40),
-                      const SizedBox(height: 5),
-                      Text(
-                        'Sin gastos registrados',
-                        style: TextStyle(color: AppColors.gray400),
-                      ),
-                    ],
-                  ),
-                );
-              }
-
-              return ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: gastos.length,
-                itemBuilder: (context, index) {
-                  final expense = gastos[index];
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.textPrimary.withValues(alpha: 0.02),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: ListTile(
-                      dense: true,
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.bgDangerSubtle,
-                        radius: 18,
-                        child: Icon(
-                          Icons.arrow_downward,
-                          color: AppColors.textDanger,
-                          size: 16,
-                        ),
-                      ),
-                      title: Text(
-                        expense.motivo ?? 'Sin motivo',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                      ),
-                      subtitle: Text(
-                        DateFormat('HH:mm').format(expense.createdAt),
-                        style: TextStyle(fontSize: 11, color: AppColors.gray500),
-                      ),
-                      trailing: Text(
-                        '- ${Money.full.format(expense.monto)}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textDanger,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              );
-            },
+        ),
+        const SizedBox(height: 12),
+        _MetricsGrid(
+          fiado: ventasCreditoAsync.value,
+          gananciaBruta: gananciasEsperadas,
+          costo: costoVentasAsync.value,
+          gananciaNeta: gananciasEsperadas - totalGastos,
+        ),
+        const DsSectionHeader(
+          'Registrar gasto',
+          padding: EdgeInsets.only(top: 24, bottom: 8),
+        ),
+        DsCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const Key('cash_gasto_monto'),
+                controller: _expenseAmountCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Monto',
+                  prefixText: Money.symbol,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('cash_gasto_motivo'),
+                controller: _expenseReasonCtrl,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Motivo',
+                  hintText: 'Ej. almuerzo, transporte',
+                ),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                key: const Key('cash_gasto_guardar'),
+                onPressed: _isSubmitting
+                    ? null
+                    : () => _addExpense(cajaSesionId),
+                icon: _isSubmitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.remove_circle_outline_rounded),
+                label: const Text('Registrar gasto'),
+              ),
+            ],
           ),
-          const SizedBox(height: 40),
-        ],
-      ),
+        ),
+        DsSectionHeader(
+          'Gastos del turno${gastos.isEmpty ? '' : ' (${gastos.length})'}',
+          padding: const EdgeInsets.only(top: 24, bottom: 8),
+        ),
+        if (gastosAsync.hasError)
+          DsBanner(
+            tone: DsTone.danger,
+            icon: Icons.error_outline_rounded,
+            title: 'No pudimos cargar los gastos',
+            message: '${gastosAsync.error}',
+          )
+        else if (gastos.isEmpty)
+          const DsCard(
+            child: Row(
+              children: [
+                DsIconTile(Icons.receipt_long_outlined, tone: DsTone.neutral),
+                SizedBox(width: 12),
+                Expanded(child: Text('Aún no hay gastos en este turno')),
+              ],
+            ),
+          )
+        else
+          for (final expense in gastos) ...[
+            DsListRow(
+              leading: const DsIconTile(
+                Icons.south_rounded,
+                tone: DsTone.danger,
+              ),
+              title: expense.motivo ?? 'Sin motivo',
+              subtitle: EsDate.hora(expense.createdAt),
+              trailing: DsAmount(
+                '− ${Money.format(expense.monto)}',
+                color: AppColors.textDanger,
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+      ],
     );
   }
 
   Future<void> _openRegister() async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
     try {
       final repo = ref.read(cajaRepositoryProvider);
       await repo.abrirCaja();
@@ -620,7 +366,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Turno abierto correctamente'),
-            backgroundColor: AppColors.textSuccess,
+            backgroundColor: AppColors.bgInverse,
           ),
         );
       }
@@ -629,10 +375,12 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error al abrir caja: $e'),
-            backgroundColor: AppColors.iconDanger,
+            backgroundColor: AppColors.bgDanger,
           ),
         );
       }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -674,14 +422,17 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Gasto registrado'),
-            backgroundColor: AppColors.textWarning,
+            backgroundColor: AppColors.bgInverse,
           ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: AppColors.iconDanger),
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: AppColors.bgDanger,
+          ),
         );
       }
     } finally {
@@ -693,9 +444,9 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Cerrar Turno?'),
+        title: const Text('¿Cerrar la caja?'),
         content: const Text(
-          'Se calculara el balance final y la caja quedara inactiva.',
+          'Se hará el corte con el balance final y no podrás registrar más ventas en este turno.',
         ),
         actions: [
           TextButton(
@@ -729,8 +480,11 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
               }
             },
             child: const Text(
-              'CONFIRMAR',
-              style: TextStyle(color: AppColors.iconDanger, fontWeight: FontWeight.bold),
+              'Cerrar caja',
+              style: TextStyle(
+                color: AppColors.textDanger,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -739,44 +493,121 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
   }
 }
 
-class _BalanceDetailItem extends StatelessWidget {
+class _Line extends StatelessWidget {
+  const _Line({required this.label, required this.value, this.sign});
+
   final String label;
   final double value;
-  final IconData icon;
-  final Color? color;
-
-  const _BalanceDetailItem({
-    required this.label,
-    required this.value,
-    required this.icon,
-    this.color,
-  });
+  final String? sign;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final color = switch (sign) {
+      '+' => AppColors.textSuccess,
+      '−' => AppColors.textDanger,
+      _ => AppColors.textPrimary,
+    };
+    return Row(
       children: [
-        Row(
-          children: [
-            Icon(icon, color: color ?? Colors.white70, size: 14),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(color: color ?? Colors.white70, fontSize: 11),
+        Expanded(
+          child: Text(
+            label,
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColors.textSecondary,
             ),
-          ],
+          ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          Money.compactFormat.format(value),
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
+        const SizedBox(width: 12),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              '${sign == null ? '' : '$sign '}${Money.format(value)}',
+              style: AppTypography.titleSmall.copyWith(color: color),
+            ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MetricsGrid extends StatelessWidget {
+  const _MetricsGrid({
+    required this.fiado,
+    required this.gananciaBruta,
+    required this.costo,
+    required this.gananciaNeta,
+  });
+
+  final double? fiado;
+  final double gananciaBruta;
+  final double? costo;
+  final double gananciaNeta;
+
+  String _v(double? v) => v == null ? '—' : Money.format(v);
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = [
+      DsKpiCard(
+        label: 'Fiado del turno',
+        value: _v(fiado),
+        icon: Icons.schedule_rounded,
+        tone: DsTone.warning,
+      ),
+      DsKpiCard(
+        label: 'Costo vendido',
+        value: _v(costo),
+        icon: Icons.inventory_2_outlined,
+        tone: DsTone.neutral,
+      ),
+      DsKpiCard(
+        label: 'Ganancia bruta',
+        value: _v(gananciaBruta),
+        icon: Icons.trending_up_rounded,
+        tone: DsTone.success,
+      ),
+      DsKpiCard(
+        label: 'Ganancia neta',
+        value: _v(gananciaNeta),
+        caption: 'Después de gastos',
+        icon: Icons.savings_outlined,
+        tone: DsTone.brand,
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, c) {
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        if (c.maxWidth < 340 || scale > 1.6) {
+          return Column(
+            children: [
+              for (var i = 0; i < cards.length; i++) ...[
+                if (i > 0) const SizedBox(height: 12),
+                cards[i],
+              ],
+            ],
+          );
+        }
+        Widget row(Widget a, Widget b) => IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: a),
+              const SizedBox(width: 12),
+              Expanded(child: b),
+            ],
+          ),
+        );
+        return Column(
+          children: [
+            row(cards[0], cards[1]),
+            const SizedBox(height: 12),
+            row(cards[2], cards[3]),
+          ],
+        );
+      },
     );
   }
 }

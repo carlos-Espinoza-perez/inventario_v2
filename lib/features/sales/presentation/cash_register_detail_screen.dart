@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:inventario_v2/core/db/models/cash_models.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/features/sales/data/repositories/caja_repository.dart';
+import 'package:inventario_v2/features/sales/presentation/cash_register_history_screen.dart'
+    show corteEstado;
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/utils/es_date.dart';
 import 'package:inventario_v2/core/utils/money.dart';
 
 final cashRegisterDetailProvider = FutureProvider.family
@@ -26,13 +30,13 @@ class CashRegisterDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _CashRegisterDetailScreenState
-    extends ConsumerState<CashRegisterDetailScreen> with AppBarConfigMixin {
+    extends ConsumerState<CashRegisterDetailScreen>
+    with AppBarConfigMixin {
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
-      title: 'Reporte de Cerrado',
-      showBackButton: true,
-    );
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(title: 'Corte de caja', showBackButton: true, actions: []);
   }
 
   @override
@@ -46,273 +50,183 @@ class _CashRegisterDetailScreenState
     final detailAsync = ref.watch(cashRegisterDetailProvider(widget.sessionId));
 
     return Scaffold(
-      backgroundColor: AppColors.gray50,
+      backgroundColor: AppColors.bgCanvas,
       body: detailAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, _) => Padding(
+          padding: const EdgeInsets.all(16),
+          child: DsBanner(
+            tone: DsTone.danger,
+            icon: Icons.error_outline_rounded,
+            title: 'No pudimos cargar el corte',
+            message: '$err',
+            actionLabel: 'Reintentar',
+            onAction: () =>
+                ref.invalidate(cashRegisterDetailProvider(widget.sessionId)),
+          ),
+        ),
         data: (report) {
           final sesion = report.sesion;
-          final diff = sesion.diferencia;
-          late Color statusColor;
-          late String statusText;
-          late IconData statusIcon;
+          final estado = corteEstado(sesion);
           final isAbierta = sesion.estadoSesion == 'abierta';
 
-          if (isAbierta) {
-            statusColor = AppColors.iconWarning;
-            statusText = 'TURNO EN CURSO';
-            statusIcon = Icons.lock_open;
-          } else if (diff == 0) {
-            statusColor = AppColors.iconSuccess;
-            statusText = 'CUADRE PERFECTO';
-            statusIcon = Icons.check_circle_outline;
-          } else if (diff > 0) {
-            statusColor = AppColors.iconInfo;
-            statusText = 'SOBRANTE DE CAJA';
-            statusIcon = Icons.arrow_circle_up;
-          } else {
-            statusColor = AppColors.iconDanger;
-            statusText = 'FALTANTE DE CAJA';
-            statusIcon = Icons.error_outline;
-          }
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: statusColor.withValues(alpha: 0.5),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(statusIcon, size: 40, color: statusColor),
-                      const SizedBox(height: 10),
-                      Text(
-                        statusText,
-                        style: TextStyle(
-                          color: statusColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            children: [
+              DsCard(
+                key: const Key('corte_resumen'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Efectivo contado',
+                            style: AppTypography.labelMedium.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
                         ),
-                      ),
-                      if (diff != 0) ...[
-                        const SizedBox(height: 5),
-                        Text(
-                          '${diff > 0 ? '+' : ''}${Money.full.format(diff)}',
-                          style: TextStyle(
-                            color: statusColor,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 24,
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: DsBadge(estado.label, tone: estado.tone),
                           ),
                         ),
                       ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 25),
-                _SectionHeader(title: 'Detalles del Turno'),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      _InfoRow('Cajero Responsable', report.cajeroNombre),
-                      const Divider(),
-                      _InfoRow(
-                        'Apertura',
-                        DateFormat(
-                          'dd MMM yyyy - hh:mm a',
-                        ).format(sesion.fechaApertura),
-                      ),
-                      _InfoRow(
-                        'Cierre',
-                        DateFormat(
-                          'dd MMM yyyy - hh:mm a',
-                        ).format(sesion.fechaCierre ?? sesion.updatedAt),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 25),
-                _SectionHeader(title: 'Balance de Efectivo'),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      _MathRow(
-                        label: 'Fondo Inicial',
-                        amount: sesion.montoInicial,
-                        operator: '+',
-                      ),
-                      _MathRow(
-                        label: 'Ventas Efectivo',
-                        amount: report.ventasEfectivo,
-                        operator: '+',
-                      ),
-                      _MathRow(
-                        label: 'Gastos / Salidas',
-                        amount: report.gastosTotales,
-                        operator: '-',
-                        isNegative: true,
-                      ),
-                      const Divider(thickness: 1.5),
-                      _MathRow(
-                        label: 'Efectivo Esperado',
-                        amount: report.efectivoEsperado,
-                        isResult: true,
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppColors.gray100,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: _MathRow(
-                          label: 'Efectivo Contado (Real)',
-                          amount: sesion.totalEfectivoReal,
-                          isBold: true,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 25),
-                _SectionHeader(title: 'Metricas del Negocio'),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _StatCard(
-                        label: 'Ventas a Credito',
-                        amount: report.ventasCreditoPendiente,
-                        icon: Icons.credit_score,
-                        color: AppColors.iconWarning,
+                    ),
+                    const SizedBox(height: 6),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        isAbierta
+                            ? '—'
+                            : Money.format(sesion.totalEfectivoReal),
+                        style: AppTypography.displayAmount,
                       ),
                     ),
-                    const SizedBox(width: 15),
-                    Expanded(
-                      child: _StatCard(
-                        label: 'Ganancia Neta',
-                        amount: report.gananciaEstimada,
-                        icon: Icons.trending_up,
-                        color: AppColors.iconSuccess,
+                    const SizedBox(height: 2),
+                    Text(
+                      '${report.cajeroNombre} · ${EsDate.cortaHora(sesion.fechaApertura)} – ${isAbierta ? 'en curso' : EsDate.cortaHora(sesion.fechaCierre ?? sesion.updatedAt)}',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 25),
-                _SectionHeader(title: 'Gastos / Salidas'),
-                if (report.movimientos.isEmpty)
-                  const Text(
-                    'No hubo gastos en este turno.',
-                    style: TextStyle(color: AppColors.gray500),
-                  )
-                else
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
+              ),
+              const DsSectionHeader(
+                'Cuadre de efectivo',
+                padding: EdgeInsets.only(top: 24, bottom: 8),
+              ),
+              DsCard(
+                child: Column(
+                  children: [
+                    _MathRow(
+                      label: 'Fondo inicial',
+                      amount: sesion.montoInicial,
                     ),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: report.movimientos.length,
-                      separatorBuilder: (c, i) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        final item = report.movimientos[index];
-                        return ListTile(
-                          dense: true,
-                          leading: const Icon(
-                            Icons.arrow_downward,
-                            color: AppColors.iconDanger,
-                            size: 18,
-                          ),
-                          title: Text(
-                            item.motivo ?? 'Desconocido',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: Text(
-                            DateFormat('hh:mm a').format(item.fecha),
-                          ),
-                          trailing: Text(
-                            '- ${Money.full.format(item.monto)}',
-                            style: const TextStyle(
-                              color: AppColors.iconDanger,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        );
-                      },
+                    _MathRow(
+                      label: 'Ventas en efectivo',
+                      amount: report.ventasEfectivo,
+                      sign: '+',
                     ),
-                  ),
-                const SizedBox(height: 25),
-                _SectionHeader(title: 'Ventas Realizadas'),
-                if (report.ventas.isEmpty)
-                  const Text(
-                    'No hubo ventas en este turno.',
-                    style: TextStyle(color: AppColors.gray500),
-                  )
-                else
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
+                    _MathRow(
+                      label: 'Gastos',
+                      amount: report.gastosTotales,
+                      sign: '−',
                     ),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: report.ventas.length,
-                      separatorBuilder: (c, i) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        final item = report.ventas[index];
-                        return ListTile(
-                          onTap: () => context.push('/sales-detail/${item.fullId}'),
-                          dense: true,
-                          leading: CircleAvatar(
-                            backgroundColor: AppColors.bgInfoSubtle,
-                            radius: 14,
-                            child: const Icon(
-                              Icons.receipt_long,
-                              color: AppColors.iconInfo,
-                              size: 14,
-                            ),
-                          ),
-                          title: Text(
-                            item.client,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: Text(
-                            '${item.id} - ${DateFormat('hh:mm a').format(item.date)}',
-                          ),
-                          trailing: Text(
-                            Money.full.format(item.total),
-                            style: const TextStyle(
-                              color: AppColors.iconSuccess,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        );
-                      },
+                    const Divider(height: 20),
+                    _MathRow(
+                      label: 'Efectivo esperado',
+                      amount: report.efectivoEsperado,
+                      strong: true,
+                    ),
+                    if (!isAbierta) ...[
+                      _MathRow(
+                        label: 'Efectivo contado',
+                        amount: sesion.totalEfectivoReal,
+                        strong: true,
+                      ),
+                      const Divider(height: 20),
+                      _MathRow(
+                        key: const Key('corte_diferencia'),
+                        label: 'Diferencia',
+                        amount: sesion.diferencia,
+                        strong: true,
+                        color: sesion.diferencia.abs() < 0.01
+                            ? AppColors.textSuccess
+                            : (sesion.diferencia > 0
+                                  ? AppColors.textWarning
+                                  : AppColors.textDanger),
+                        showPlus: true,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              _TwoKpis(
+                a: DsKpiCard(
+                  label: 'Fiado pendiente',
+                  value: Money.format(report.ventasCreditoPendiente),
+                  icon: Icons.schedule_rounded,
+                  tone: DsTone.warning,
+                ),
+                b: DsKpiCard(
+                  label: 'Ganancia estimada',
+                  value: Money.format(report.gananciaEstimada),
+                  icon: Icons.trending_up_rounded,
+                  tone: DsTone.success,
+                ),
+              ),
+              DsSectionHeader(
+                'Gastos (${report.movimientos.length})',
+                padding: const EdgeInsets.only(top: 24, bottom: 8),
+              ),
+              if (report.movimientos.isEmpty)
+                const DsCard(child: Text('No hubo gastos en este turno.'))
+              else
+                for (final item in report.movimientos) ...[
+                  DsListRow(
+                    leading: const DsIconTile(
+                      Icons.south_rounded,
+                      tone: DsTone.danger,
+                    ),
+                    title: item.motivo ?? 'Sin motivo',
+                    subtitle: EsDate.hora(item.fecha),
+                    trailing: DsAmount(
+                      '− ${Money.format(item.monto)}',
+                      color: AppColors.textDanger,
                     ),
                   ),
-                const SizedBox(height: 40),
-              ],
-            ),
+                  const SizedBox(height: 8),
+                ],
+              DsSectionHeader(
+                'Ventas (${report.ventas.length})',
+                padding: const EdgeInsets.only(top: 16, bottom: 8),
+              ),
+              if (report.ventas.isEmpty)
+                const DsCard(child: Text('No hubo ventas en este turno.'))
+              else
+                for (final item in report.ventas) ...[
+                  DsListRow(
+                    leading: const DsIconTile(
+                      Icons.receipt_long_rounded,
+                      tone: DsTone.neutral,
+                    ),
+                    title: item.client,
+                    subtitle: '${item.id} · ${EsDate.hora(item.date)}',
+                    trailing: DsAmount(Money.format(item.total)),
+                    showChevron: true,
+                    onTap: () => context.push('/sales-detail/${item.fullId}'),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+            ],
           );
         },
       ),
@@ -320,42 +234,30 @@ class _CashRegisterDetailScreenState
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  const _SectionHeader({required this.title});
+class _TwoKpis extends StatelessWidget {
+  const _TwoKpis({required this.a, required this.b});
+  final Widget a;
+  final Widget b;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10, left: 4),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 14,
-          color: AppColors.gray700,
-        ),
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-  const _InfoRow(this.label, this.value);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: const TextStyle(color: AppColors.gray500)),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
-        ],
-      ),
+    return LayoutBuilder(
+      builder: (context, c) {
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        if (c.maxWidth < 340 || scale > 1.6) {
+          return Column(children: [a, const SizedBox(height: 12), b]);
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: a),
+              const SizedBox(width: 12),
+              Expanded(child: b),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -363,96 +265,61 @@ class _InfoRow extends StatelessWidget {
 class _MathRow extends StatelessWidget {
   final String label;
   final double amount;
-  final String? operator;
-  final bool isResult;
-  final bool isNegative;
-  final bool isBold;
+  final String? sign;
+  final bool strong;
+  final Color? color;
+  final bool showPlus;
 
   const _MathRow({
+    super.key,
     required this.label,
     required this.amount,
-    this.operator,
-    this.isResult = false,
-    this.isNegative = false,
-    this.isBold = false,
+    this.sign,
+    this.strong = false,
+    this.color,
+    this.showPlus = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final prefix = sign != null
+        ? '$sign '
+        : (showPlus && amount > 0 ? '+' : '');
+    final valueColor =
+        color ??
+        switch (sign) {
+          '+' => AppColors.textSuccess,
+          '−' => AppColors.textDanger,
+          _ => AppColors.textPrimary,
+        };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          if (operator != null)
-            SizedBox(
-              width: 20,
-              child: Text(
-                operator!,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.gray500,
-                ),
-              ),
-            ),
           Expanded(
             child: Text(
               label,
-              style: TextStyle(
-                fontWeight: (isResult || isBold)
-                    ? FontWeight.bold
-                    : FontWeight.normal,
-                fontSize: isResult ? 16 : 14,
+              style: strong
+                  ? AppTypography.titleSmall
+                  : AppTypography.bodyMedium.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                '$prefix${Money.format(amount)}',
+                style:
+                    (strong
+                            ? AppTypography.titleMedium
+                            : AppTypography.titleSmall)
+                        .copyWith(color: valueColor),
               ),
             ),
-          ),
-          Text(
-            Money.full.format(amount),
-            style: TextStyle(
-              fontWeight: (isResult || isBold)
-                  ? FontWeight.bold
-                  : FontWeight.w500,
-              fontSize: isResult ? 16 : 14,
-              color: isNegative ? AppColors.iconDanger : AppColors.textPrimary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final String label;
-  final double amount;
-  final IconData icon;
-  final Color color;
-
-  const _StatCard({
-    required this.label,
-    required this.amount,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.gray200),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color),
-          const SizedBox(height: 10),
-          Text(label, style: TextStyle(fontSize: 12, color: AppColors.gray600)),
-          const SizedBox(height: 4),
-          Text(
-            Money.compactFormat.format(amount),
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
         ],
       ),
