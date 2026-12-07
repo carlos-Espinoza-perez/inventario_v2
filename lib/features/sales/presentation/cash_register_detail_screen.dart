@@ -88,7 +88,8 @@ class _CashRegisterDetailScreenState
                             ),
                           ),
                         ),
-                        Flexible(
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 200),
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerRight,

@@ -116,7 +116,8 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                             ),
                           ),
                         ),
-                        Flexible(
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 200),
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerRight,
