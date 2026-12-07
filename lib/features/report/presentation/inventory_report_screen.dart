@@ -2,11 +2,14 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
-import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
 import 'package:inventario_v2/core/utils/money.dart';
+import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
+import 'package:inventario_v2/features/report/presentation/widgets/report_widgets.dart';
 
 class InventoryReportModel {
   final double valorTotal;
@@ -79,17 +82,9 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen>
     with AppBarConfigMixin {
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
-      title: 'Estado de Inventario',
-      subtitle: 'Distribucion y valorizacion',
-      showBackButton: true,
-      actions: [
-        IconButton(
-          onPressed: () => ref.invalidate(inventoryReportProvider),
-          icon: const Icon(Icons.refresh),
-        ),
-      ],
-    );
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(title: 'Reporte de inventario', showBackButton: true);
   }
 
   @override
@@ -101,317 +96,149 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen>
   @override
   Widget build(BuildContext context) {
     final reportAsync = ref.watch(inventoryReportProvider);
-
     return Scaffold(
-      backgroundColor: AppColors.gray50,
+      backgroundColor: AppColors.bgCanvas,
       body: reportAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
-        data: (report) => SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppColors.teal800, AppColors.teal600],
+        error: (e, _) => ReportError(
+          error: e,
+          onRetry: () => ref.invalidate(inventoryReportProvider),
+        ),
+        data: (r) => ReportBody(
+          onRefresh: () => ref.refresh(inventoryReportProvider.future),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: DsKpiCard(
+                    key: const Key('ir_kpi_valor'),
+                    label: 'Valor en bodega',
+                    value: Money.format(r.valorTotal),
+                    icon: Icons.inventory_2_outlined,
+                    caption: '${r.totalItems} productos',
+                    highlighted: true,
                   ),
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.bgBrand.withValues(alpha: 0.3),
-                      blurRadius: 10,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Valor Total en Bodega',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          Money.format(report.valorTotal),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 26,
-                          ),
-                        ),
-                        Text(
-                          '${report.totalItems} productos en stock',
-                          style: const TextStyle(
-                            color: Colors.white60,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.inventory,
-                        color: Colors.white,
-                        size: 30,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 30),
-              const Text(
-                'Distribucion de Stock',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.gray600,
-                ),
-              ),
-              const SizedBox(height: 10),
-              if (report.totalItems == 0)
-                const Center(child: Text('No hay productos en inventario.'))
-              else ...[
-                Container(
-                  height: 250,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DsKpiCard(
+                    key: const Key('ir_kpi_bajo'),
+                    label: 'Stock bajo',
+                    value: '${r.criticos + r.medios}',
+                    icon: Icons.warning_amber_rounded,
+                    caption: '${r.criticos} críticos',
+                    tone: r.criticos > 0 ? DsTone.danger : DsTone.warning,
                   ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      PieChart(
-                        PieChartData(
-                          sectionsSpace: 0,
-                          centerSpaceRadius: 70,
-                          sections: [
-                            if (report.saludables > 0)
-                              PieChartSectionData(
-                                color: AppColors.iconSuccess,
-                                value: report.saludables.toDouble(),
-                                title: '',
-                                radius: 25,
-                              ),
-                            if (report.medios > 0)
-                              PieChartSectionData(
-                                color: AppColors.iconWarning,
-                                value: report.medios.toDouble(),
-                                title: '',
-                                radius: 25,
-                              ),
-                            if (report.criticos > 0)
-                              PieChartSectionData(
-                                color: AppColors.iconDanger,
-                                value: report.criticos.toDouble(),
-                                title: '',
-                                radius: 30,
-                              ),
-                          ],
-                        ),
-                      ),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text(
-                            'Total Items',
-                            style: TextStyle(color: AppColors.gray500, fontSize: 12),
+                ),
+              ],
+            ),
+            const DsSectionHeader('Salud del stock'),
+            if (r.totalItems == 0)
+              const DsEmptyState(
+                icon: Icons.inventory_2_outlined,
+                title: 'Sin productos en inventario',
+              )
+            else
+              _HealthCard(report: r),
+            if (r.lowStock.isNotEmpty) ...[
+              DsSectionHeader('Por reponer (${r.lowStock.length})'),
+              for (final item in r.lowStock)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _LowStockRow(item: item),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HealthCard extends StatelessWidget {
+  const _HealthCard({required this.report});
+
+  final InventoryReportModel report;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = report;
+    final parts = <(String, int, Color)>[
+      ('Saludable', r.saludables, AppColors.iconSuccess),
+      ('Medio', r.medios, AppColors.iconWarning),
+      ('Crítico', r.criticos, AppColors.iconDanger),
+    ];
+    return ReportChartCard(
+      key: const Key('ir_salud'),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 160,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                PieChart(
+                  PieChartData(
+                    sectionsSpace: 2,
+                    centerSpaceRadius: 48,
+                    sections: [
+                      for (final p in parts)
+                        if (p.$2 > 0)
+                          PieChartSectionData(
+                            color: p.$3,
+                            value: p.$2.toDouble(),
+                            showTitle: false,
+                            radius: 26,
                           ),
-                          Text(
-                            '${report.totalItems}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 22,
-                            ),
-                          ),
-                        ],
-                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    _LegendItem(
-                      color: AppColors.iconSuccess,
-                      label: 'Saludable (${report.saludables})',
-                    ),
-                    const SizedBox(width: 15),
-                    _LegendItem(
-                      color: AppColors.iconWarning,
-                      label: 'Medio (${report.medios})',
-                    ),
-                    const SizedBox(width: 15),
-                    _LegendItem(
-                      color: AppColors.iconDanger,
-                      label: 'Critico (${report.criticos})',
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 30),
-              if (report.lowStock.isNotEmpty) ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Stock Bajo',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.iconDanger,
+                    Text('${r.totalItems}', style: AppTypography.h2),
+                    Text(
+                      'productos',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
                       ),
                     ),
-                    Text(
-                      '${report.lowStock.length} productos',
-                      style: TextStyle(color: AppColors.gray500, fontSize: 12),
-                    ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: report.lowStock.length,
-                  itemBuilder: (context, index) {
-                    final item = report.lowStock[index];
-                    final percent =
-                        item.cantidadActual /
-                        (item.stockMinimo > 0 ? item.stockMinimo : 1);
-                    return _LowStockItem(
-                      name: item.nombre,
-                      sku: item.sku,
-                      stock: item.cantidadActual,
-                      maxStock: item.stockMinimo,
-                      percent: percent.clamp(0.0, 1.0),
-                    );
-                  },
-                ),
-              ],
-              const SizedBox(height: 40),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LegendItem extends StatelessWidget {
-  final Color color;
-  final String label;
-  const _LegendItem({required this.color, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        CircleAvatar(radius: 4, backgroundColor: color),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: AppColors.gray500,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LowStockItem extends StatelessWidget {
-  final String name;
-  final String sku;
-  final int stock;
-  final int maxStock;
-  final double percent;
-
-  const _LowStockItem({
-    required this.name,
-    required this.sku,
-    required this.stock,
-    required this.maxStock,
-    required this.percent,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.red100),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppColors.bgDangerSubtle,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(
-              Icons.warning_amber_rounded,
-              color: AppColors.textDanger,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                Text(
-                  sku,
-                  style: TextStyle(color: AppColors.gray500, fontSize: 11),
-                ),
               ],
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '$stock / $maxStock',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textDanger,
-                ),
-              ),
-              const SizedBox(height: 4),
-              SizedBox(
-                width: 60,
-                child: LinearProgressIndicator(
-                  value: percent,
-                  color: AppColors.iconDanger,
-                  backgroundColor: AppColors.red100,
-                  minHeight: 4,
-                ),
-              ),
-            ],
-          ),
+          const SizedBox(height: 16),
+          for (final p in parts)
+            ReportLegendRow(color: p.$3, label: p.$1, value: '${p.$2}'),
         ],
       ),
     );
   }
 }
 
+class _LowStockRow extends StatelessWidget {
+  const _LowStockRow({required this.item});
+
+  final LowStockItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final critico =
+        item.cantidadActual <= 0 || item.cantidadActual < item.stockMinimo / 2;
+    final tone = critico ? DsTone.danger : DsTone.warning;
+    return DsListRow(
+      title: item.nombre,
+      subtitle: 'SKU ${item.sku} · mínimo ${item.stockMinimo}',
+      leading: DsIconTile(
+        critico ? Icons.error_outline : Icons.warning_amber_rounded,
+        tone: tone,
+      ),
+      trailing: DsBadge(
+        item.cantidadActual <= 0 ? 'Agotado' : '${item.cantidadActual} uds',
+        tone: tone,
+      ),
+      showChevron: false,
+    );
+  }
+}

@@ -1,29 +1,35 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:inventario_v2/core/db/models/report_models.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
-import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
 import 'package:inventario_v2/core/utils/money.dart';
+import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
+import 'package:inventario_v2/features/report/presentation/widgets/report_widgets.dart';
 
-final financialReportProvider = FutureProvider.autoDispose<FinancialReportDrift>((
-  ref,
-) async {
-  final db = ref.watch(driftDatabaseProvider);
-  final validBodegaIds = await ref.watch(validBodegasIdsProvider.future);
-  final now = DateTime.now();
-  final startOfMonth = DateTime(now.year, now.month, 1);
-  final endOfMonth = DateTime(now.year, now.month + 1, 1);
-  return db.salesDao.getFinancialReport(
-    start: startOfMonth,
-    end: endOfMonth,
-    bodegaIds: validBodegaIds,
-  );
-});
+final financialReportProvider =
+    FutureProvider.autoDispose<FinancialReportDrift>((ref) async {
+      final db = ref.watch(driftDatabaseProvider);
+      final validBodegaIds = await ref.watch(validBodegasIdsProvider.future);
+      final now = DateTime.now();
+      final startOfMonth = DateTime(now.year, now.month, 1);
+      final endOfMonth = DateTime(now.year, now.month + 1, 1);
+      return db.salesDao.getFinancialReport(
+        start: startOfMonth,
+        end: endOfMonth,
+        bodegaIds: validBodegaIds,
+      );
+    });
+
+const _meses = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', //
+  'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+];
 
 class FinancialReportScreen extends ConsumerStatefulWidget {
   const FinancialReportScreen({super.key});
@@ -37,17 +43,9 @@ class _FinancialReportScreenState extends ConsumerState<FinancialReportScreen>
     with AppBarConfigMixin {
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
-      title: 'Reporte Financiero',
-      subtitle: 'Ingresos y Egresos',
-      showBackButton: true,
-      actions: [
-        IconButton(
-          onPressed: () => ref.invalidate(financialReportProvider),
-          icon: const Icon(Icons.refresh),
-        ),
-      ],
-    );
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(title: 'Finanzas', showBackButton: true);
   }
 
   @override
@@ -59,264 +57,145 @@ class _FinancialReportScreenState extends ConsumerState<FinancialReportScreen>
   @override
   Widget build(BuildContext context) {
     final reportAsync = ref.watch(financialReportProvider);
-    final mesLabel = DateFormat('MMMM yyyy').format(DateTime.now());
+    final now = DateTime.now();
+    final mes = '${_meses[now.month - 1]} ${now.year}';
 
     return Scaffold(
-      backgroundColor: AppColors.gray50,
+      backgroundColor: AppColors.bgCanvas,
       body: reportAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
-        data: (report) => SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        error: (e, _) => ReportError(
+          error: e,
+          onRetry: () => ref.invalidate(financialReportProvider),
+        ),
+        data: (r) {
+          final positivo = r.utilidadNeta >= 0;
+          return ReportBody(
+            onRefresh: () => ref.refresh(financialReportProvider.future),
             children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      report.utilidadNeta >= 0
+              ReportChartCard(
+                key: const Key('fr_utilidad'),
+                title: 'Ganancia neta · $mes',
+                value: Money.format(r.utilidadNeta),
+                badge: DsBadge(
+                  'Margen ${r.margen.toStringAsFixed(1)}%',
+                  tone: positivo ? DsTone.success : DsTone.danger,
+                ),
+                child: Text(
+                  positivo
+                      ? 'Lo que te queda después de costos y gastos del mes.'
+                      : 'Este mes los costos y gastos superan los ingresos.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              const DsSectionHeader('Estado de resultados'),
+              DsCard(
+                key: const Key('fr_estado'),
+                child: Column(
+                  children: [
+                    ReportValueRow(
+                      label: 'Ingresos',
+                      value: '+ ${Money.format(r.ingresos)}',
+                      valueColor: AppColors.textSuccess,
+                    ),
+                    ReportValueRow(
+                      label: 'Costo de lo vendido',
+                      value: '− ${Money.format(r.costoVenta)}',
+                      valueColor: AppColors.textDanger,
+                    ),
+                    const Divider(height: 20),
+                    ReportValueRow(
+                      label: 'Ganancia bruta',
+                      value: Money.format(r.utilidadBruta),
+                      strong: true,
+                    ),
+                    ReportValueRow(
+                      label: 'Gastos operativos',
+                      value: '− ${Money.format(r.gastosOperativos)}',
+                      valueColor: AppColors.textDanger,
+                    ),
+                    const Divider(height: 20),
+                    ReportValueRow(
+                      key: const Key('fr_neta'),
+                      label: 'Ganancia neta',
+                      value: Money.format(r.utilidadNeta),
+                      valueColor: positivo
                           ? AppColors.textSuccess
                           : AppColors.textDanger,
-                      report.utilidadNeta >= 0
-                          ? AppColors.iconSuccess
-                          : AppColors.bgDanger,
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  children: [
-                    const Text(
-                      'Utilidad Neta (Ganancia)',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      Money.full.format(report.utilidadNeta),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 36,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Margen: ${report.margen.toStringAsFixed(1)}%',
-                      style: const TextStyle(color: Colors.white70, fontSize: 12),
-                    ),
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white24,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        mesLabel,
-                        style: const TextStyle(color: Colors.white, fontSize: 12),
-                      ),
+                      strong: true,
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 30),
-              const Text(
-                'Estado de Resultados',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.gray600,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  children: [
-                    _FinanceRow(
-                      label: 'Ingresos Totales (+)',
-                      amount: report.ingresos,
-                      color: AppColors.iconInfo,
-                    ),
-                    const Divider(),
-                    _FinanceRow(
-                      label: 'Costo de Venta (-)',
-                      amount: report.costoVenta,
-                      color: AppColors.red100,
-                    ),
-                    _FinanceRow(
-                      label: 'Gastos Operativos (-)',
-                      amount: report.gastosOperativos,
-                      color: AppColors.amber100,
-                    ),
-                    const Divider(thickness: 2),
-                    _FinanceRow(
-                      label: 'GANANCIA REAL (=)',
-                      amount: report.utilidadNeta,
-                      color: report.utilidadNeta >= 0
-                          ? AppColors.iconSuccess
-                          : AppColors.iconDanger,
-                      isBold: true,
-                      fontSize: 18,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 30),
-              if (report.ingresos > 0) ...[
-                const Text(
-                  'Distribucion de Ingresos',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.gray600,
+              if (r.ingresos > 0) ...[
+                const DsSectionHeader('¿A dónde va cada córdoba?'),
+                _Distribution(report: r),
+              ] else
+                const Padding(
+                  padding: EdgeInsets.only(top: 24),
+                  child: DsEmptyState(
+                    icon: Icons.pie_chart_outline_rounded,
+                    title: 'Sin ventas este mes',
+                    description:
+                        'Cuando registres ventas verás aquí cómo se reparten tus ingresos.',
                   ),
                 ),
-                const SizedBox(height: 15),
-                SizedBox(
-                  height: 200,
-                  child: PieChart(
-                    PieChartData(
-                      sectionsSpace: 2,
-                      centerSpaceRadius: 40,
-                      sections: [
-                        PieChartSectionData(
-                          color: AppColors.red100,
-                          value: report.costoVenta,
-                          title:
-                              '${((report.costoVenta / report.ingresos) * 100).toStringAsFixed(0)}%',
-                          radius: 50,
-                          titleStyle: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          ),
-                        ),
-                        if (report.gastosOperativos > 0)
-                          PieChartSectionData(
-                            color: AppColors.amber100,
-                            value: report.gastosOperativos,
-                            title:
-                                '${((report.gastosOperativos / report.ingresos) * 100).toStringAsFixed(0)}%',
-                            radius: 50,
-                            titleStyle: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        if (report.utilidadNeta > 0)
-                          PieChartSectionData(
-                            color: AppColors.iconSuccess,
-                            value: report.utilidadNeta,
-                            title: '${report.margen.toStringAsFixed(0)}%',
-                            radius: 55,
-                            titleStyle: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _LegendDot(color: AppColors.red100, label: 'Costo Venta'),
-                    const SizedBox(width: 16),
-                    _LegendDot(
-                      color: AppColors.amber100,
-                      label: 'Gastos Op.',
-                    ),
-                    const SizedBox(width: 16),
-                    _LegendDot(color: AppColors.iconSuccess, label: 'Ganancia'),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 40),
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }
 }
 
-class _FinanceRow extends StatelessWidget {
-  final String label;
-  final double amount;
-  final Color color;
-  final bool isBold;
-  final double fontSize;
+class _Distribution extends StatelessWidget {
+  const _Distribution({required this.report});
 
-  const _FinanceRow({
-    required this.label,
-    required this.amount,
-    required this.color,
-    this.isBold = false,
-    this.fontSize = 14,
-  });
+  final FinancialReportDrift report;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final r = report;
+    String pct(double v) => '${(v / r.ingresos * 100).toStringAsFixed(0)}%';
+    final parts = <(String, double, Color)>[
+      ('Costo de lo vendido', r.costoVenta, AppColors.iconDanger),
+      if (r.gastosOperativos > 0)
+        ('Gastos operativos', r.gastosOperativos, AppColors.iconWarning),
+      if (r.utilidadNeta > 0) ('Ganancia', r.utilidadNeta, AppColors.bgBrand),
+    ];
+    return ReportChartCard(
+      key: const Key('fr_distribucion'),
+      child: Column(
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: fontSize,
-              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-              color: AppColors.textPrimary,
+          SizedBox(
+            height: 160,
+            child: PieChart(
+              PieChartData(
+                sectionsSpace: 2,
+                centerSpaceRadius: 44,
+                sections: [
+                  for (final p in parts)
+                    PieChartSectionData(
+                      color: p.$3,
+                      value: p.$2,
+                      showTitle: false,
+                      radius: 28,
+                    ),
+                ],
+              ),
             ),
           ),
-          Text(
-            Money.full.format(amount),
-            style: TextStyle(
-              fontSize: fontSize,
-              fontWeight: FontWeight.bold,
-              color: color,
+          const SizedBox(height: 16),
+          for (final p in parts)
+            ReportLegendRow(
+              color: p.$3,
+              label: p.$1,
+              value: '${Money.format(p.$2)} · ${pct(p.$2)}',
             ),
-          ),
         ],
       ),
     );
   }
 }
-
-class _LegendDot extends StatelessWidget {
-  final Color color;
-  final String label;
-  const _LegendDot({required this.color, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        CircleAvatar(radius: 5, backgroundColor: color),
-        const SizedBox(width: 5),
-        Text(label, style: const TextStyle(fontSize: 11, color: AppColors.gray500)),
-      ],
-    );
-  }
-}
-

@@ -1,13 +1,16 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
-import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/utils/es_date.dart';
 import 'package:inventario_v2/core/utils/money.dart';
+import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
+import 'package:inventario_v2/features/report/presentation/widgets/report_widgets.dart';
 
 class SalesReportModel {
   final List<double> ventasPorDia;
@@ -48,19 +51,15 @@ class SalesReportScreen extends ConsumerStatefulWidget {
 
 class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
     with AppBarConfigMixin {
+  int _touchedIndex = -1;
+
+  static const _dayLabels = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
-      title: 'Reporte de Ventas',
-      subtitle: 'Analisis Semanal',
-      showBackButton: true,
-      actions: [
-        IconButton(
-          onPressed: () => ref.invalidate(salesReportProvider),
-          icon: const Icon(Icons.refresh),
-        ),
-      ],
-    );
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(title: 'Reporte de ventas', showBackButton: true);
   }
 
   @override
@@ -69,385 +68,245 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
     Future.microtask(configureAppBar);
   }
 
-  int _touchedIndex = -1;
-
-  static const _dayLabels = ['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'];
-  static const _chartColors = [
-    AppColors.iconInfo,
-    AppColors.iconWarning,
-    AppColors.iconInfo,
-    AppColors.iconSuccess,
-    AppColors.iconDanger,
-    AppColors.bgBrand,
-    AppColors.iconWarning,
-  ];
+  Future<void> _refresh() => ref.refresh(salesReportProvider.future);
 
   @override
   Widget build(BuildContext context) {
     final reportAsync = ref.watch(salesReportProvider);
     final now = DateTime.now();
-    final monday = now.subtract(Duration(days: now.weekday - 1));
-    final weekLabel =
-        'Semana del ${DateFormat('dd MMM').format(monday)} al ${DateFormat('dd MMM').format(monday.add(const Duration(days: 6)))}';
+    final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+    final sunday = monday.add(const Duration(days: 6));
+    final weekLabel = '${EsDate.corta(monday)} – ${EsDate.corta(sunday)}';
 
     return Scaffold(
-      backgroundColor: AppColors.gray50,
+      backgroundColor: AppColors.bgCanvas,
       body: reportAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
-        data: (report) => SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        error: (e, _) => ReportError(
+          error: e,
+          onRetry: () => ref.invalidate(salesReportProvider),
+        ),
+        data: (report) {
+          final dias = report.ventasPorDia.where((v) => v > 0).length;
+          final promedio = dias == 0 ? 0.0 : report.totalSemana / dias;
+          return ReportBody(
+            onRefresh: _refresh,
             children: [
-              const Text(
-                'Tendencia Semanal',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.gray600,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                weekLabel,
-                style: const TextStyle(fontSize: 11, color: AppColors.gray500),
-              ),
-              const SizedBox(height: 15),
-              Container(
-                height: 290,
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.textPrimary.withValues(alpha: 0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: DsKpiCard(
+                      key: const Key('sr_kpi_total'),
+                      label: 'Esta semana',
+                      value: Money.format(report.totalSemana),
+                      icon: Icons.trending_up_rounded,
+                      caption: weekLabel,
+                      highlighted: true,
                     ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Total Semana',
-                              style: TextStyle(
-                                color: AppColors.gray500,
-                                fontSize: 12,
-                              ),
-                            ),
-                            Text(
-                              Money.full.format(
-                                report.totalSemana,
-                              ),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 20,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ],
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DsKpiCard(
+                      key: const Key('sr_kpi_promedio'),
+                      label: 'Promedio diario',
+                      value: Money.format(promedio),
+                      icon: Icons.calendar_today_outlined,
+                      caption: '$dias ${dias == 1 ? 'día' : 'días'} con ventas',
+                      tone: DsTone.info,
+                    ),
+                  ),
+                ],
+              ),
+              const DsSectionHeader('Ventas por día'),
+              ReportChartCard(
+                key: const Key('sr_chart_dias'),
+                child: SizedBox(
+                  height: 200,
+                  child: report.totalSemana == 0
+                      ? const DsEmptyState(
+                          icon: Icons.bar_chart_outlined,
+                          title: 'Sin ventas esta semana',
+                        )
+                      : _WeekBarChart(
+                          values: report.ventasPorDia,
+                          labels: _dayLabels,
+                          touchedIndex: _touchedIndex,
+                          onTouch: (i) => setState(() => _touchedIndex = i),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.bgInfoSubtle,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            'Semana Actual',
-                            style: TextStyle(
-                              color: AppColors.textInfo,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Expanded(
-                      child: report.totalSemana == 0
-                          ? Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.bar_chart_outlined,
-                                  color: AppColors.gray300,
-                                  size: 48,
-                                ),
-                                const Text(
-                                  'Sin ventas esta semana',
-                                  style: TextStyle(color: AppColors.gray500),
-                                ),
-                              ],
-                            )
-                          : BarChart(
-                              BarChartData(
-                                barTouchData: BarTouchData(
-                                  touchTooltipData: BarTouchTooltipData(
-                                    getTooltipColor: (_) => AppColors.gray600,
-                                    getTooltipItem:
-                                        (
-                                          group,
-                                          groupIndex,
-                                          rod,
-                                          rodIndex,
-                                        ) => BarTooltipItem(
-                                          Money.compactFormat
-                                              .format(rod.toY),
-                                          const TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 11,
-                                          ),
-                                        ),
-                                  ),
-                                  touchCallback: (FlTouchEvent event, response) {
-                                    setState(() {
-                                      if (!event.isInterestedForInteractions ||
-                                          response == null ||
-                                          response.spot == null) {
-                                        _touchedIndex = -1;
-                                        return;
-                                      }
-                                      _touchedIndex =
-                                          response.spot!.touchedBarGroupIndex;
-                                    });
-                                  },
-                                ),
-                                titlesData: FlTitlesData(
-                                  bottomTitles: AxisTitles(
-                                    sideTitles: SideTitles(
-                                      showTitles: true,
-                                      getTitlesWidget: (value, meta) =>
-                                          SideTitleWidget(
-                                            meta: meta,
-                                            space: 4,
-                                            child: Text(
-                                              _dayLabels[value.toInt().clamp(
-                                                0,
-                                                6,
-                                              )],
-                                              style: const TextStyle(
-                                                color: AppColors.gray500,
-                                                fontSize: 11,
-                                              ),
-                                            ),
-                                          ),
-                                      reservedSize: 28,
-                                    ),
-                                  ),
-                                  leftTitles: const AxisTitles(
-                                    sideTitles: SideTitles(showTitles: false),
-                                  ),
-                                  topTitles: const AxisTitles(
-                                    sideTitles: SideTitles(showTitles: false),
-                                  ),
-                                  rightTitles: const AxisTitles(
-                                    sideTitles: SideTitles(showTitles: false),
-                                  ),
-                                ),
-                                borderData: FlBorderData(show: false),
-                                gridData: const FlGridData(show: false),
-                                barGroups: List.generate(7, (i) {
-                                  final isTouched = i == _touchedIndex;
-                                  return BarChartGroupData(
-                                    x: i,
-                                    barRods: [
-                                      BarChartRodData(
-                                        toY: report.ventasPorDia[i],
-                                        color: isTouched
-                                            ? AppColors.bgBrand
-                                            : AppColors.blue100,
-                                        width: 22,
-                                        borderRadius:
-                                            const BorderRadius.vertical(
-                                              top: Radius.circular(6),
-                                            ),
-                                      ),
-                                    ],
-                                  );
-                                }),
-                              ),
-                            ),
-                    ),
-                  ],
                 ),
               ),
-              const SizedBox(height: 30),
               if (report.ventasPorCategoria.isNotEmpty) ...[
-                const Text(
-                  'Ventas por Categoria',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.gray600,
-                  ),
-                ),
-                const SizedBox(height: 15),
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.textPrimary.withValues(alpha: 0.05),
-                        blurRadius: 10,
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: 180,
-                          child: PieChart(
-                            PieChartData(
-                              sectionsSpace: 2,
-                              centerSpaceRadius: 35,
-                              sections: _buildPieSections(
-                                report.ventasPorCategoria,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: _buildLegend(report.ventasPorCategoria),
-                      ),
-                    ],
-                  ),
-                ),
+                const DsSectionHeader('Ventas por categoría'),
+                _CategoryCard(data: report.ventasPorCategoria),
               ],
               if (report.gananciaPorProducto.isNotEmpty) ...[
-                const SizedBox(height: 30),
-                const Text(
-                  'Ganancia por Producto',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.gray600,
-                  ),
-                ),
-                const SizedBox(height: 15),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.textPrimary.withValues(alpha: 0.05),
-                        blurRadius: 10,
+                const DsSectionHeader('Ganancia por producto'),
+                for (final item in report.gananciaPorProducto)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: DsListRow(
+                      title: '${item['nombre']}',
+                      leading: const DsIconTile(
+                        Icons.sell_outlined,
+                        tone: DsTone.success,
                       ),
-                    ],
+                      trailing: DsAmount(
+                        Money.format(
+                          (item['ganancia'] as num?)?.toDouble() ?? 0,
+                        ),
+                        color: AppColors.textSuccess,
+                      ),
+                      showChevron: false,
+                    ),
                   ),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: report.gananciaPorProducto.length,
-                    separatorBuilder: (c, i) => const Divider(),
-                    itemBuilder: (context, index) {
-                      final item = report.gananciaPorProducto[index];
-                      return ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: AppColors.bgSuccessSubtle,
-                          child: Icon(
-                            Icons.attach_money,
-                            color: AppColors.textSuccess,
-                          ),
-                        ),
-                        title: Text(
-                          item['nombre'],
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                        ),
-                        trailing: Text(
-                          Money.full.format(
-                            item['ganancia'],
-                          ),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            color: AppColors.iconSuccess,
-                            fontSize: 16,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
               ],
-              const SizedBox(height: 40),
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }
+}
 
-  List<PieChartSectionData> _buildPieSections(Map<String, double> data) {
-    final total = data.values.fold(0.0, (s, v) => s + v);
-    final entries = data.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    return List.generate(entries.length, (i) {
-      final pct = total > 0 ? (entries[i].value / total * 100) : 0;
-      return PieChartSectionData(
-        color: _chartColors[i % _chartColors.length],
-        value: entries[i].value,
-        title: '${pct.toStringAsFixed(0)}%',
-        radius: 45,
-        titleStyle: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
+class _WeekBarChart extends StatelessWidget {
+  const _WeekBarChart({
+    required this.values,
+    required this.labels,
+    required this.touchedIndex,
+    required this.onTouch,
+  });
+
+  final List<double> values;
+  final List<String> labels;
+  final int touchedIndex;
+  final ValueChanged<int> onTouch;
+
+  @override
+  Widget build(BuildContext context) {
+    final todayIdx = DateTime.now().weekday - 1;
+    return BarChart(
+      BarChartData(
+        barTouchData: BarTouchData(
+          touchTooltipData: BarTouchTooltipData(
+            getTooltipColor: (_) => AppColors.bgInverse,
+            getTooltipItem: (group, groupIndex, rod, rodIndex) =>
+                BarTooltipItem(
+                  Money.compact(rod.toY),
+                  AppTypography.labelMedium.copyWith(
+                    color: AppColors.textOnBrand,
+                  ),
+                ),
+          ),
+          touchCallback: (event, response) {
+            if (!event.isInterestedForInteractions || response?.spot == null) {
+              onTouch(-1);
+              return;
+            }
+            onTouch(response!.spot!.touchedBarGroupIndex);
+          },
         ),
-      );
-    });
-  }
-
-  List<Widget> _buildLegend(Map<String, double> data) {
-    final entries = data.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    return List.generate(entries.length, (i) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircleAvatar(
-              radius: 5,
-              backgroundColor: _chartColors[i % _chartColors.length],
+        titlesData: FlTitlesData(
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 28,
+              getTitlesWidget: (value, meta) {
+                final i = value.toInt().clamp(0, 6);
+                return SideTitleWidget(
+                  meta: meta,
+                  space: 6,
+                  child: Text(
+                    labels[i],
+                    style: AppTypography.labelMedium.copyWith(
+                      color: i == todayIdx
+                          ? AppColors.textBrand
+                          : AppColors.textMuted,
+                    ),
+                  ),
+                );
+              },
             ),
-            const SizedBox(width: 6),
-            Text(
-              entries[i].key,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: AppColors.gray700,
+          ),
+          leftTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+        ),
+        borderData: FlBorderData(show: false),
+        gridData: FlGridData(
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (_) =>
+              const FlLine(color: AppColors.borderDefault, strokeWidth: 1),
+        ),
+        barGroups: List.generate(7, (i) {
+          final active =
+              i == touchedIndex || (touchedIndex < 0 && i == todayIdx);
+          return BarChartGroupData(
+            x: i,
+            barRods: [
+              BarChartRodData(
+                toY: values[i],
+                color: active ? AppColors.bgBrand : AppColors.teal200,
+                width: 22,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(6),
+                ),
               ),
-            ),
-          ],
-        ),
-      );
-    });
+            ],
+          );
+        }),
+      ),
+    );
   }
 }
 
+class _CategoryCard extends StatelessWidget {
+  const _CategoryCard({required this.data});
+
+  final Map<String, double> data;
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = data.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final total = entries.fold(0.0, (s, e) => s + e.value);
+    return ReportChartCard(
+      key: const Key('sr_chart_categorias'),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 160,
+            child: PieChart(
+              PieChartData(
+                sectionsSpace: 2,
+                centerSpaceRadius: 44,
+                sections: [
+                  for (var i = 0; i < entries.length; i++)
+                    PieChartSectionData(
+                      color: reportChartColor(i),
+                      value: entries[i].value,
+                      showTitle: false,
+                      radius: 28,
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          for (var i = 0; i < entries.length; i++)
+            ReportLegendRow(
+              color: reportChartColor(i),
+              label: entries[i].key,
+              value:
+                  '${Money.format(entries[i].value)} · ${total > 0 ? (entries[i].value / total * 100).toStringAsFixed(0) : 0}%',
+            ),
+        ],
+      ),
+    );
+  }
+}

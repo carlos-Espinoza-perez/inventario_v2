@@ -2,13 +2,16 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:inventario_v2/core/db/models/report_models.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/utils/es_date.dart';
 import 'package:inventario_v2/core/utils/money.dart';
+import 'package:inventario_v2/features/report/presentation/widgets/report_widgets.dart';
 
 final cashAuditProvider = FutureProvider.autoDispose<List<CashAuditDrift>>((
   ref,
@@ -16,6 +19,24 @@ final cashAuditProvider = FutureProvider.autoDispose<List<CashAuditDrift>>((
   final db = ref.watch(driftDatabaseProvider);
   return db.salesDao.getCashAuditReport(limit: 20);
 });
+
+/// Estado visual de un cierre según su diferencia.
+({String label, DsTone tone}) auditEstado(CashAuditDrift s) {
+  if (s.estado == 'abierta') return (label: 'En curso', tone: DsTone.info);
+  if (s.diferencia.abs() < 0.005) {
+    return (label: 'Cuadrada', tone: DsTone.success);
+  }
+  if (s.diferencia > 0) {
+    return (
+      label: 'Sobrante ${Money.format(s.diferencia)}',
+      tone: DsTone.warning,
+    );
+  }
+  return (
+    label: 'Faltante ${Money.format(-s.diferencia)}',
+    tone: DsTone.danger,
+  );
+}
 
 class CashFlowReportScreen extends ConsumerStatefulWidget {
   const CashFlowReportScreen({super.key});
@@ -29,17 +50,9 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
     with AppBarConfigMixin {
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
-      title: 'Auditoria de Cajas',
-      subtitle: 'Historial de faltantes',
-      showBackButton: true,
-      actions: [
-        IconButton(
-          onPressed: () => ref.invalidate(cashAuditProvider),
-          icon: const Icon(Icons.refresh),
-        ),
-      ],
-    );
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(title: 'Cierres de caja', showBackButton: true);
   }
 
   @override
@@ -50,268 +63,85 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
 
   @override
   Widget build(BuildContext context) {
-    final auditAsync = ref.watch(cashAuditProvider);
-
+    final async = ref.watch(cashAuditProvider);
     return Scaffold(
-      backgroundColor: AppColors.gray50,
-      body: auditAsync.when(
+      backgroundColor: AppColors.bgCanvas,
+      body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => ReportError(
+          error: e,
+          onRetry: () => ref.invalidate(cashAuditProvider),
+        ),
         data: (sessions) {
-          final cerradas = sessions.where((s) => s.estado == 'cerrada').toList();
-          final perfectos = cerradas.where((s) => s.diferencia == 0).length;
-          final faltanteAcumulado = cerradas
+          final cerradas = sessions
+              .where((s) => s.estado == 'cerrada')
+              .toList();
+          final perfectos = cerradas
+              .where((s) => s.diferencia.abs() < 0.005)
+              .length;
+          final faltante = cerradas
               .where((s) => s.diferencia < 0)
               .fold(0.0, (sum, s) => sum + s.diferencia);
-          final pctPerfectos = cerradas.isNotEmpty
-              ? ((perfectos / cerradas.length) * 100).toStringAsFixed(0)
-              : '0';
+          final pct = cerradas.isEmpty
+              ? 0
+              : (perfectos / cerradas.length * 100).round();
+          // Gráfico: últimos 7 cierres, del más antiguo al más reciente.
+          final chart = cerradas.take(7).toList().reversed.toList();
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (cerradas.isNotEmpty) ...[
-                  const Text(
-                    'Historial de Faltantes/Sobrantes',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.gray600,
+          return ReportBody(
+            onRefresh: () => ref.refresh(cashAuditProvider.future),
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: DsKpiCard(
+                      key: const Key('cf_kpi_cuadradas'),
+                      label: 'Cuadradas',
+                      value: '$pct%',
+                      icon: Icons.check_circle_outline,
+                      caption: '$perfectos de ${cerradas.length} cierres',
+                      tone: DsTone.success,
                     ),
                   ),
-                  Text(
-                    'Ultimos ${cerradas.take(7).length} cierres',
-                    style: const TextStyle(fontSize: 12, color: AppColors.gray500),
-                  ),
-                  const SizedBox(height: 20),
-                  Container(
-                    height: 250,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: BarChart(
-                      BarChartData(
-                        borderData: FlBorderData(
-                          show: true,
-                          border: Border.all(color: AppColors.gray100),
-                        ),
-                        titlesData: FlTitlesData(
-                          bottomTitles: AxisTitles(
-                            sideTitles: SideTitles(
-                              showTitles: true,
-                              getTitlesWidget: (value, meta) {
-                                final idx = value.toInt();
-                                if (idx >= cerradas.take(7).length) {
-                                  return const SizedBox.shrink();
-                                }
-                                return SideTitleWidget(
-                                  meta: meta,
-                                  space: 4,
-                                  child: Text(
-                                    DateFormat('dd/MM').format(cerradas[idx].openedAt),
-                                    style: const TextStyle(
-                                      fontSize: 9,
-                                      color: AppColors.gray500,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                          leftTitles: const AxisTitles(
-                            sideTitles: SideTitles(showTitles: false),
-                          ),
-                          topTitles: const AxisTitles(
-                            sideTitles: SideTitles(showTitles: false),
-                          ),
-                          rightTitles: const AxisTitles(
-                            sideTitles: SideTitles(showTitles: false),
-                          ),
-                        ),
-                        gridData: const FlGridData(
-                          show: true,
-                          drawVerticalLine: false,
-                        ),
-                        barGroups: List.generate(cerradas.take(7).length, (i) {
-                          final diff = cerradas[i].diferencia;
-                          var color = AppColors.iconSuccess;
-                          if (diff < 0) color = AppColors.iconDanger;
-                          if (diff > 0) color = AppColors.iconInfo;
-                          return BarChartGroupData(
-                            x: i,
-                            barRods: [
-                              BarChartRodData(
-                                toY: diff,
-                                color: color,
-                                width: 20,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                            ],
-                          );
-                        }),
-                      ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DsKpiCard(
+                      key: const Key('cf_kpi_faltante'),
+                      label: 'Faltante total',
+                      value: Money.format(-faltante),
+                      icon: faltante < 0
+                          ? Icons.warning_amber_rounded
+                          : Icons.verified_outlined,
+                      caption: faltante < 0
+                          ? 'Revisa los cierres'
+                          : 'Sin faltantes',
+                      tone: faltante < 0 ? DsTone.danger : DsTone.success,
                     ),
                   ),
-                  const SizedBox(height: 20),
                 ],
-                const Text(
-                  'Resumen de Auditoria',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.gray600,
-                  ),
+              ),
+              if (chart.isNotEmpty) ...[
+                DsSectionHeader(
+                  'Diferencias · últimos ${chart.length} cierres',
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _AuditCard(
-                        label: 'Cierres Perfectos',
-                        value: '$pctPerfectos%',
-                        color: AppColors.iconSuccess,
-                        icon: Icons.check_circle,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _AuditCard(
-                        label: 'Faltante Acumulado',
-                        value: Money.compactFormat.format(
-                          faltanteAcumulado,
-                        ),
-                        color: faltanteAcumulado == 0
-                            ? AppColors.iconSuccess
-                            : AppColors.iconDanger,
-                        icon: faltanteAcumulado == 0
-                            ? Icons.check_circle
-                            : Icons.warning,
-                      ),
-                    ),
-                  ],
+                ReportChartCard(
+                  key: const Key('cf_chart'),
+                  child: SizedBox(height: 180, child: _DiffChart(data: chart)),
                 ),
-                const SizedBox(height: 30),
-                const Text(
-                  'Sesiones Recientes',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.gray600,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                if (sessions.isEmpty)
-                  const Center(child: Text('No hay sesiones registradas.'))
-                else
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: sessions.length,
-                    itemBuilder: (context, index) {
-                      final s = sessions[index];
-                      final isAbierta = s.estado == 'abierta';
-                      Color diffColor;
-                      if (isAbierta) {
-                        diffColor = AppColors.iconWarning;
-                      } else if (s.diferencia > 0) {
-                        diffColor = AppColors.iconInfo;
-                      } else if (s.diferencia < 0) {
-                        diffColor = AppColors.iconDanger;
-                      } else {
-                        diffColor = AppColors.iconSuccess;
-                      }
-
-                      return InkWell(
-                        onTap: () => context.push('/cash-register-detail/${s.sessionId}'),
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.gray100),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: diffColor.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Icon(
-                                  isAbierta
-                                      ? Icons.lock_open
-                                      : (s.diferencia > 0
-                                            ? Icons.arrow_upward
-                                            : (s.diferencia < 0
-                                                  ? Icons.warning
-                                                  : Icons.check)),
-                                  color: diffColor,
-                                  size: 20,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      DateFormat('dd MMM yyyy').format(s.openedAt),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    Text(
-                                      isAbierta
-                                          ? 'EN CURSO'
-                                          : 'Cierre: ${s.closedAt != null ? DateFormat('HH:mm').format(s.closedAt!) : '-'}',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: isAbierta
-                                            ? AppColors.textWarning
-                                            : AppColors.gray500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    Money.compactFormat.format(
-                                      s.totalVentas,
-                                    ),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Text(
-                                    isAbierta
-                                        ? 'Activo'
-                                        : 'Dif: ${s.diferencia > 0 ? '+' : ''}${Money.compactFormat.format(s.diferencia)}',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: diffColor,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                const SizedBox(height: 40),
               ],
-            ),
+              const DsSectionHeader('Turnos recientes'),
+              if (sessions.isEmpty)
+                const DsEmptyState(
+                  icon: Icons.point_of_sale_outlined,
+                  title: 'Sin turnos registrados',
+                )
+              else
+                for (final s in sessions)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _AuditRow(session: s),
+                  ),
+            ],
           );
         },
       ),
@@ -319,48 +149,120 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
   }
 }
 
-class _AuditCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color color;
-  final IconData icon;
+class _DiffChart extends StatelessWidget {
+  const _DiffChart({required this.data});
 
-  const _AuditCard({
-    required this.label,
-    required this.value,
-    required this.color,
-    required this.icon,
-  });
+  final List<CashAuditDrift> data;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: color, size: 28),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 20,
-              color: color,
+    final maxAbs = data.fold(
+      0.0,
+      (m, s) => s.diferencia.abs() > m ? s.diferencia.abs() : m,
+    );
+    final bound = maxAbs == 0 ? 1.0 : maxAbs * 1.2;
+    return BarChart(
+      BarChartData(
+        minY: -bound,
+        maxY: bound,
+        borderData: FlBorderData(show: false),
+        gridData: FlGridData(
+          drawVerticalLine: false,
+          horizontalInterval: bound,
+          getDrawingHorizontalLine: (v) => FlLine(
+            color: v == 0 ? AppColors.borderStrong : AppColors.borderDefault,
+            strokeWidth: 1,
+          ),
+        ),
+        barTouchData: BarTouchData(
+          touchTooltipData: BarTouchTooltipData(
+            getTooltipColor: (_) => AppColors.bgInverse,
+            getTooltipItem: (group, gi, rod, ri) => BarTooltipItem(
+              Money.format(rod.toY),
+              AppTypography.labelMedium.copyWith(color: AppColors.textOnBrand),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(fontSize: 12, color: AppColors.gray600),
-            textAlign: TextAlign.center,
+        ),
+        titlesData: FlTitlesData(
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 26,
+              getTitlesWidget: (value, meta) {
+                final i = value.toInt();
+                if (i < 0 || i >= data.length) return const SizedBox.shrink();
+                return SideTitleWidget(
+                  meta: meta,
+                  space: 6,
+                  child: Text(
+                    EsDate.corta(data[i].openedAt),
+                    style: AppTypography.labelSmall.copyWith(
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
+          leftTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+        ),
+        barGroups: [
+          for (var i = 0; i < data.length; i++)
+            BarChartGroupData(
+              x: i,
+              barRods: [
+                BarChartRodData(
+                  // Una barra mínima marca los cierres cuadrados.
+                  toY: data[i].diferencia.abs() < 0.005
+                      ? bound * 0.03
+                      : data[i].diferencia,
+                  color: data[i].diferencia.abs() < 0.005
+                      ? AppColors.iconSuccess
+                      : data[i].diferencia > 0
+                      ? AppColors.iconWarning
+                      : AppColors.iconDanger,
+                  width: 18,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ],
+            ),
         ],
       ),
+    );
+  }
+}
+
+class _AuditRow extends StatelessWidget {
+  const _AuditRow({required this.session});
+
+  final CashAuditDrift session;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = session;
+    final e = auditEstado(s);
+    final abierta = s.estado == 'abierta';
+    final rango = abierta
+        ? 'Abierta ${EsDate.cortaHora(s.openedAt)}'
+        : '${EsDate.cortaHora(s.openedAt)} – ${s.closedAt != null ? EsDate.hora(s.closedAt!) : '—'}';
+    return DsListRow(
+      key: Key('cf_turno_${s.sessionId}'),
+      title: 'Ventas ${Money.format(s.totalVentas)}',
+      subtitle: rango,
+      leading: DsIconTile(
+        abierta ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
+        tone: e.tone,
+      ),
+      trailing: DsBadge(e.label, tone: e.tone),
+      onTap: () => context.push('/cash-register-detail/${s.sessionId}'),
     );
   }
 }
