@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/providers/auto_sync_provider.dart';
 
+/// Aviso de sincronización bajo la barra superior (Figma: Banner).
+/// Solo aparece si hay cambios pendientes sin conexión o un error.
 class SyncStatusBanner extends ConsumerWidget {
   const SyncStatusBanner({super.key});
 
@@ -16,64 +19,36 @@ class SyncStatusBanner extends ConsumerWidget {
         if (syncState.isOnline && !syncState.hasPendingData && !syncState.hasError) {
           return const SizedBox.shrink();
         }
+        final n = syncState.pendingCount;
+        final plural = n == 1 ? '' : 's';
 
-        final Color bannerColor;
-        final String message;
-        final IconData icon;
-
+        final DsBanner banner;
         if (!syncState.isOnline && syncState.hasPendingData) {
-          bannerColor = Colors.orange.shade700;
-          icon = Icons.cloud_off;
-          message =
-              'Sin conexión — ${syncState.pendingCount} cambio${syncState.pendingCount == 1 ? '' : 's'} pendiente${syncState.pendingCount == 1 ? '' : 's'}';
+          banner = DsBanner(
+            tone: DsTone.warning,
+            icon: Icons.cloud_off,
+            title: 'Sin conexión',
+            message: '$n cambio$plural se subirá$plural al volver la conexión.',
+          );
         } else if (syncState.hasError) {
-          bannerColor = Colors.red.shade700;
-          icon = Icons.sync_problem;
-          message = 'Error de sincronización — toca para reintentar';
+          banner = DsBanner(
+            tone: DsTone.danger,
+            icon: Icons.sync_problem,
+            title: 'No se pudo sincronizar',
+            message: 'Tus datos están guardados en el teléfono.',
+            actionLabel: 'Reintentar',
+            onAction: () => ref.read(autoSyncProvider.notifier).runFullSync(),
+          );
         } else if (syncState.hasPendingData) {
-          bannerColor = Colors.blue.shade700;
-          icon = Icons.sync;
-          message =
-              '${syncState.pendingCount} registro${syncState.pendingCount == 1 ? '' : 's'} pendiente${syncState.pendingCount == 1 ? '' : 's'} de sincronizar';
+          banner = DsBanner(
+            tone: DsTone.info,
+            icon: Icons.sync,
+            title: '$n registro$plural pendiente$plural de sincronizar',
+          );
         } else {
           return const SizedBox.shrink();
         }
-
-        return Material(
-          color: bannerColor,
-          child: InkWell(
-            onTap: syncState.hasError
-                ? () => ref.read(autoSyncProvider.notifier).runFullSync()
-                : null,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: [
-                  Icon(icon, color: Colors.white, size: 16),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      message,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                  if (syncState.hasError)
-                    const Text(
-                      'REINTENTAR',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        );
+        return Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: banner);
       },
     );
   }

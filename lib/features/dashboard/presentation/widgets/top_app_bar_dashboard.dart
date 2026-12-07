@@ -2,14 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
+import 'package:inventario_v2/core/providers/auto_sync_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/utils/es_date.dart';
+import 'package:inventario_v2/features/auth/presentation/providers/auth_provider.dart';
+import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 
+/// Barra superior (Figma: App Bar).
+///
+/// En Inicio muestra el saludo, la bodega y la fecha; en el resto, botón
+/// atrás, título y subtítulo configurados con [appBarProvider].
 class TopAppBarDashboard extends ConsumerWidget implements PreferredSizeWidget {
   final String location;
 
   const TopAppBarDashboard({super.key, required this.location});
 
-  // 1. RECUPERADO: Altura original de 80
-  final double toolbarHeight = 80;
+  final double toolbarHeight = 64;
 
   @override
   Size get preferredSize => Size.fromHeight(toolbarHeight);
@@ -18,37 +27,28 @@ class TopAppBarDashboard extends ConsumerWidget implements PreferredSizeWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appBarState = ref.watch(appBarProvider);
     final bool isDashboardRoot = location == '/dashboard';
-
-    // Lógica para saber si mostramos flecha
-    // (Solo si el provider dice TRUE y NO estamos en el dashboard)
     final bool showBackButton = appBarState.showBackButton || !isDashboardRoot;
+
+    String title = appBarState.title;
+    String? subtitle = appBarState.subtitle;
+    if (isDashboardRoot) {
+      ref.watch(authControllerProvider);
+      final user = ref.read(authControllerProvider.notifier).usuarioActual;
+      final firstName = user?.nombreCompleto.trim().split(RegExp(r'\s+')).first;
+      title = (firstName == null || firstName.isEmpty) ? 'Hola' : 'Hola, $firstName';
+      final bodega = ref.watch(currentBodegaProvider).valueOrNull?.nombre;
+      final fecha = EsDate.diaLargo(DateTime.now());
+      subtitle = bodega == null ? fecha : '$bodega · $fecha';
+    }
 
     return AppBar(
       toolbarHeight: toolbarHeight,
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
-
-      // 2. RECUPERADO: Sombra y Elevación
-      elevation: 4,
-      shadowColor: Colors.black.withValues(alpha: 0.2), // o .withValues(alpha: .2)
-      // 3. RECUPERADO: Bordes Redondeados abajo
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
-      ),
-
-      // 4. RECUPERADO: Título a la izquierda
-      centerTitle: false,
-
-      // 5. Lógica del Leading (Espacio de la flecha)
-      // Si no hay flecha, width es 0 para que el título se pegue a la izquierda
-      leadingWidth: showBackButton ? 56 : 0,
-
+      titleSpacing: showBackButton ? 0 : 20,
+      automaticallyImplyLeading: false,
       leading: showBackButton
           ? IconButton(
-              icon: const Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: Colors.black87,
-              ),
+              tooltip: 'Atrás',
+              icon: const Icon(Icons.arrow_back),
               onPressed: () {
                 if (context.canPop()) {
                   context.pop();
@@ -57,52 +57,51 @@ class TopAppBarDashboard extends ConsumerWidget implements PreferredSizeWidget {
                 }
               },
             )
-          : null, // Si es null y leadingWidth es 0, no ocupa espacio
-
+          : null,
       title: Column(
         mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start, // Alineado a la izquierda
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            isDashboardRoot ? "Sistema de inventario" : appBarState.title,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 20, // Tu tamaño original
-              color: Colors.black87,
-            ),
-          ),
-          // Subtítulo dinámico (Solo si no es dashboard)
-          if (!isDashboardRoot && appBarState.subtitle != null)
-            Text(
-              appBarState.subtitle!,
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey[600],
-                fontWeight: FontWeight.w400,
-              ),
-            ),
+          Text(title,
+              style: isDashboardRoot ? AppTypography.h3 : AppTypography.titleLarge,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis),
+          if (subtitle != null)
+            Text(subtitle,
+                style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis),
         ],
       ),
-
       actions: [
-        // Acciones dinámicas (ej. Historial)
-        if (!isDashboardRoot && appBarState.actions != null)
-          ...appBarState.actions!,
-
-        // Avatar de usuario (siempre visible o condicional)
+        if (!isDashboardRoot && appBarState.actions != null) ...appBarState.actions!,
+        if (isDashboardRoot) const _SyncAction(),
         Padding(
-          padding: const EdgeInsets.only(right: 16.0),
-          child: CircleAvatar(
-            backgroundColor: Colors.grey.shade200,
-            child: IconButton(
-              icon: const Icon(Icons.person_outline, color: Colors.black),
-              onPressed: () {
-                context.push('/profile');
-              },
-            ),
+          padding: const EdgeInsets.only(right: 12, left: 4),
+          child: IconButton.outlined(
+            tooltip: 'Mi perfil',
+            style: IconButton.styleFrom(side: const BorderSide(color: AppColors.borderStrong)),
+            icon: const Icon(Icons.person_outline, color: AppColors.iconDefault),
+            onPressed: () => context.push('/profile'),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _SyncAction extends ConsumerWidget {
+  const _SyncAction();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final syncing = ref.watch(autoSyncProvider.select((s) => s.value?.isSyncing ?? false));
+    return IconButton(
+      tooltip: syncing ? 'Sincronizando…' : 'Estado de sincronización',
+      onPressed: () => context.push('/sync-status'),
+      icon: syncing
+          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+          : const Icon(Icons.sync, color: AppColors.iconDefault),
     );
   }
 }

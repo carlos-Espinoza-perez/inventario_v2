@@ -4,6 +4,8 @@ import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/auto_sync_provider.dart';
 import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:inventario_v2/features/dashboard/presentation/widgets/content_view_dashboard.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -29,100 +31,54 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final isSyncing = ref.watch(autoSyncProvider.select((s) => s.value?.isSyncing ?? false));
     final isOnline = ref.watch(autoSyncProvider.select((s) => s.value?.isOnline ?? true));
 
-    return Column(
-      children: [
-        if (!isOnline)
-          Container(
-            width: double.infinity,
-            color: Colors.grey.shade800,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.cloud_off, color: Colors.white, size: 16),
-                SizedBox(width: 8),
-                Text(
-                  'Modo Offline. Los datos se guardan localmente.',
-                  style: TextStyle(color: Colors.white, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-        if (syncErrorCount > 0)
-          _SyncErrorBanner(
-            errorCount: syncErrorCount,
-            isSyncing: isSyncing,
-            onRetry: () => ref.read(autoSyncProvider.notifier).runFullSync(),
-          ),
-        Expanded(
-          child: SingleChildScrollView(
-            child: asyncData.when(
-              loading: () => const _DashboardSkeletonView(),
-              error: (err, stack) =>
-                  Center(child: Text('Error al cargar datos: $err')),
-              data: (state) => ContentViewDashboard(state: state),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SyncErrorBanner extends StatelessWidget {
-  final int errorCount;
-  final bool isSyncing;
-  final VoidCallback onRetry;
-
-  const _SyncErrorBanner({
-    required this.errorCount,
-    required this.isSyncing,
-    required this.onRetry,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.orange.shade700,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          children: [
-            const Icon(Icons.sync_problem, color: Colors.white, size: 20),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                '$errorCount registro${errorCount == 1 ? '' : 's'} pendiente${errorCount == 1 ? '' : 's'} de sincronizar',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+    return RefreshIndicator(
+      onRefresh: () async {
+        ref.invalidate(dashboardProvider);
+        await ref.read(dashboardProvider.future);
+      },
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          if (!isOnline)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: DsBanner(
+                tone: DsTone.neutral,
+                icon: Icons.cloud_off,
+                title: 'Trabajando sin conexión',
+                message: 'Los datos se guardan en el teléfono y se suben después.',
               ),
             ),
-            isSyncing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : TextButton(
-                    onPressed: onRetry,
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: const Text(
-                      'Reintentar',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                    ),
-                  ),
-          ],
-        ),
+          if (syncErrorCount > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: DsBanner(
+                tone: DsTone.warning,
+                icon: Icons.sync_problem,
+                title: '$syncErrorCount registro${syncErrorCount == 1 ? '' : 's'} sin sincronizar',
+                message: 'Revisa la conexión y vuelve a intentar.',
+                actionLabel: isSyncing ? null : 'Reintentar',
+                onAction: () => ref.read(autoSyncProvider.notifier).runFullSync(),
+                trailing: isSyncing
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                      )
+                    : null,
+              ),
+            ),
+          asyncData.when(
+            loading: () => const _DashboardSkeletonView(),
+            error: (err, stack) => DsEmptyState(
+              icon: Icons.error_outline,
+              title: 'No se pudo cargar Inicio',
+              description: '$err',
+              actionLabel: 'Reintentar',
+              onAction: () => ref.invalidate(dashboardProvider),
+            ),
+            data: (state) => ContentViewDashboard(state: state),
+          ),
+        ],
       ),
     );
   }
@@ -133,16 +89,16 @@ class _DashboardSkeletonView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+    return Padding(
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
+              color: AppColors.bgSurface,
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               children: [
@@ -177,8 +133,8 @@ class _DashboardSkeletonView extends StatelessWidget {
             itemBuilder: (context, index) {
               return Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
+                  color: AppColors.bgSurface,
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 padding: const EdgeInsets.all(20),
                 child: Column(
@@ -226,8 +182,8 @@ class _SkeletonBoxState extends State<_SkeletonBox>
       duration: const Duration(milliseconds: 1000),
     )..repeat(reverse: true);
     _colorAnimation = ColorTween(
-      begin: Colors.grey[200],
-      end: Colors.grey[350],
+      begin: AppColors.gray100,
+      end: AppColors.gray200,
     ).animate(_controller);
   }
 
