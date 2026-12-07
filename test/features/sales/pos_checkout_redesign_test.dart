@@ -141,12 +141,28 @@ void main() {
       await _pump(tester, const PosScreen(), overrides: posOverrides(selected: b1));
       expect(find.text('Camisa Apolo'), findsOneWidget);
       expect(find.text('C\$ 380.00'), findsOneWidget); // precio mínimo
-      expect(find.text('8'), findsOneWidget); // stock sumado
+      expect(find.text('8 uds'), findsOneWidget); // stock sumado
       await tester.enterText(find.byKey(const Key('pos_search')), 'pl-s');
       await tester.pumpAndSettle();
       expect(find.text('Pantalón Levi'), findsOneWidget);
       expect(find.text('Camisa Apolo'), findsNothing);
       expect(find.byKey(const Key('pos_cobrar')), findsNothing); // carrito vacío
+    });
+
+    testWidgets('lo agotado va al final y se marca', (tester) async {
+      final inv = [
+        InventarioDTO(productoId: 'p0', varianteId: 'v0', nombre: 'Agotado A', sku: 'AA',
+            talla: 'M', categoria: 'Ropa', stock: 0, precio: 0, costo: 0),
+        ..._inventory,
+      ];
+      await _pump(tester, const PosScreen(), overrides: [
+        ...posOverrides(selected: b1),
+        warehouseInventoryProvider.overrideWith((_, _) => Stream.value(inv)),
+      ]);
+      expect(find.text('Agotado'), findsOneWidget);
+      final yAgotado = tester.getTopLeft(find.text('Agotado A')).dy;
+      final yLevi = tester.getTopLeft(find.text('Pantalón Levi')).dy;
+      expect(yAgotado, greaterThan(yLevi));
     });
 
     testWidgets('accesibilidad y sin overflow a 320px / 200%', (tester) async {

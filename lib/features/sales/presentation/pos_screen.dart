@@ -145,7 +145,13 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
                   item.skus.any(
                     (sku) => sku.toLowerCase().contains(_searchQuery),
                   );
-            }).toList();
+            }).toList()
+              // Primero lo que se puede vender; lo agotado queda al final.
+              ..sort((a, b) {
+                final aOut = a.stock <= 0 ? 1 : 0;
+                final bOut = b.stock <= 0 ? 1 : 0;
+                return aOut - bOut;
+              });
 
             return Scaffold(
               backgroundColor: AppColors.bgCanvas,
@@ -238,7 +244,7 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
                                 gridDelegate:
                                     SliverGridDelegateWithFixedCrossAxisCount(
                                   crossAxisCount: columns,
-                                  mainAxisExtent: 112 + 64 * scale,
+                                  mainAxisExtent: 96 + 64 * scale,
                                   crossAxisSpacing: 12,
                                   mainAxisSpacing: 12,
                                 ),
@@ -673,13 +679,14 @@ class _ProductGridCard extends StatelessWidget {
     final stock = product.stock.truncateToDouble() == product.stock
         ? product.stock.toStringAsFixed(0)
         : product.stock.toStringAsFixed(1);
+    final agotado = product.stock <= 0;
     final low = product.stock <= 3;
     return DsCard(
       key: Key('pos_product_${product.productoId}'),
       padding: const EdgeInsets.all(10),
       onTap: onTap,
       semanticLabel:
-          '${product.nombre}, desde ${Money.format(product.precioMinimo)}, $stock disponibles',
+          '${product.nombre}, desde ${Money.format(product.precioMinimo)}, ${agotado ? 'agotado' : '$stock disponibles'}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -731,7 +738,12 @@ class _ProductGridCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              DsBadge(stock, tone: low ? DsTone.danger : DsTone.neutral),
+              DsBadge(
+                agotado ? 'Agotado' : '$stock uds',
+                tone: agotado
+                    ? DsTone.danger
+                    : (low ? DsTone.warning : DsTone.neutral),
+              ),
             ],
           ),
         ],
