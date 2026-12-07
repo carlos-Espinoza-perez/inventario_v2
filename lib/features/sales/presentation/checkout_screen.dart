@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventario_v2/core/db/exceptions/dao_exceptions.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/services/app_logger.dart';
 import 'package:inventario_v2/features/sales/domain/use_cases/registrar_venta_use_case.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
 import 'package:inventario_v2/core/utils/money.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
@@ -32,11 +34,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
   String _saleType = "Contado";
   final TextEditingController _clientCtrl = TextEditingController();
   final TextEditingController _depositCtrl = TextEditingController();
+  bool _saving = false;
 
   @override
   void configureAppBar() {
     ref.read(appBarProvider.notifier).setOptions(
-      title: 'Confirmar Venta',
+      title: 'Cobrar',
       showBackButton: true,
     );
   }
@@ -55,6 +58,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
     return balance < 0 ? 0 : balance;
   }
 
+  bool get _isFiado => _saleType == "Fiado";
+
   @override
   void dispose() {
     _clientCtrl.dispose();
@@ -64,244 +69,141 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
 
   @override
   Widget build(BuildContext context) {
+    final units = widget.cartItems.fold<int>(
+      0,
+      (s, i) => s + ((i['qty'] as num?)?.toInt() ?? 0),
+    );
+
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              "Resumen del Carrito",
-              style: TextStyle(color: AppColors.gray500, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.gray50,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.gray200),
-              ),
-              child: ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: widget.cartItems.length,
-                separatorBuilder: (context, index) => const Divider(height: 1),
-                itemBuilder: (context, index) {
-                  final item = widget.cartItems[index];
-                  final name = item['name'] as String;
-                  final size = item['size'] as String;
-                  final qty = item['qty'] as int;
-                  final price = item['price'] as double;
-                  return ListTile(
-                    dense: true,
-                    title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                    subtitle: Text('Variante: $size', style: const TextStyle(fontSize: 11)),
-                    trailing: Text(
-                      '${qty}x ${Money.full.format(price)}',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              "Cliente",
-              style: TextStyle(color: AppColors.gray500, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _clientCtrl,
-              decoration: InputDecoration(
-                hintText: "Nombre del cliente...",
-                prefixIcon: const Icon(Icons.person_outline),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  vertical: 14,
-                  horizontal: 16,
-                ),
-              ),
-            ),
-            const SizedBox(height: 30),
-            const Text(
-              "Tipo de Venta",
-              style: TextStyle(color: AppColors.gray500, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 10),
-            Row(
+      backgroundColor: AppColors.bgCanvas,
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          DsSectionHeader(
+            'Productos ($units)',
+            padding: const EdgeInsets.only(top: 8, bottom: 8),
+          ),
+          DsCard(
+            padding: EdgeInsets.zero,
+            child: Column(
               children: [
-                _SaleTypeCard(
-                  label: "CONTADO",
-                  icon: Icons.monetization_on_outlined,
-                  isSelected: _saleType == "Contado",
-                  color: AppColors.iconSuccess,
-                  onTap: () {
-                    setState(() {
-                      _saleType = "Contado";
-                      _depositCtrl.clear();
-                    });
-                  },
-                ),
-                const SizedBox(width: 15),
-                _SaleTypeCard(
-                  label: "FIADO / CREDITO",
-                  icon: Icons.history_edu_outlined,
-                  isSelected: _saleType == "Fiado",
-                  color: AppColors.iconWarning,
-                  onTap: () => setState(() => _saleType = "Fiado"),
-                ),
+                for (var i = 0; i < widget.cartItems.length; i++) ...[
+                  if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+                  _CartLine(item: widget.cartItems[i]),
+                ],
               ],
             ),
-            if (_saleType == "Fiado") ...[
-              const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.bgWarningSubtle,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.amber100),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      "Abono Inicial (Opcional)",
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textWarning,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _depositCtrl,
-                      keyboardType: TextInputType.number,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        prefixIcon: const Icon(
-                          Icons.attach_money,
-                          color: AppColors.iconWarning,
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide.none,
-                        ),
-                        hintText: "0.00",
-                      ),
-                    ),
-                  ],
-                ),
+          ),
+          const DsSectionHeader(
+            'Cliente',
+            padding: EdgeInsets.only(top: 24, bottom: 8),
+          ),
+          TextField(
+            key: const Key('checkout_cliente'),
+            controller: _clientCtrl,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(
+              hintText: _isFiado ? 'Nombre del cliente' : 'Consumidor final',
+              helperText: _isFiado ? 'Necesario para darle seguimiento al saldo' : 'Opcional',
+              prefixIcon: const Icon(Icons.person_outline_rounded),
+            ),
+          ),
+          const DsSectionHeader(
+            'Forma de pago',
+            padding: EdgeInsets.only(top: 24, bottom: 8),
+          ),
+          SegmentedButton<String>(
+            key: const Key('checkout_tipo'),
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(
+                value: 'Contado',
+                icon: Icon(Icons.payments_outlined),
+                label: Text('Contado'),
+              ),
+              ButtonSegment(
+                value: 'Fiado',
+                icon: Icon(Icons.schedule_rounded),
+                label: Text('Fiado'),
               ),
             ],
-            const SizedBox(height: 30),
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColors.gray50,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.gray200),
-              ),
-              child: Column(
-                children: [
-                  _SummaryRow(label: "Subtotal", value: widget.subtotal),
-                  const Divider(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        "TOTAL VENTA",
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16,
-                        ),
-                      ),
-                      Text(
-                        Money.full.format(widget.total),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 18,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (_saleType == "Fiado") ...[
-                    const SizedBox(height: 12),
-                    const Divider(color: AppColors.iconWarning, thickness: 1),
-                    const SizedBox(height: 8),
-                    _SummaryRow(
-                      label: "(-) Abono Inicial",
-                      value: _depositAmount,
-                      isNegative: true,
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          "SALDO PENDIENTE",
-                          style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 16,
-                            color: AppColors.iconDanger,
-                          ),
-                        ),
-                        Text(
-                          Money.full.format(_pendingBalance),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 20,
-                            color: AppColors.iconDanger,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 40),
-            SizedBox(
-              width: double.infinity,
-              height: 55,
-              child: ElevatedButton.icon(
-                onPressed: _processSale,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _saleType == "Fiado"
-                      ? AppColors.textWarning
-                      : AppColors.textSuccess,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  elevation: 4,
-                ),
-                icon: Icon(
-                  _saleType == "Fiado"
-                      ? Icons.save_as
-                      : Icons.check_circle_outline,
-                  color: Colors.white,
-                ),
-                label: Text(
-                  _saleType == "Fiado" ? "REGISTRAR FIADO" : "COBRAR CONTADO",
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
+            selected: {_saleType},
+            onSelectionChanged: (s) => setState(() {
+              _saleType = s.first;
+              if (_saleType == 'Contado') _depositCtrl.clear();
+            }),
+          ),
+          if (_isFiado) ...[
+            const SizedBox(height: 16),
+            TextField(
+              key: const Key('checkout_abono'),
+              controller: _depositCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                labelText: 'Abono inicial (opcional)',
+                prefixText: Money.symbol,
+                hintText: '0.00',
               ),
             ),
           ],
+          const SizedBox(height: 24),
+          DsCard(
+            child: Column(
+              children: [
+                _SummaryRow(label: 'Subtotal', value: widget.subtotal),
+                if (_isFiado) ...[
+                  const SizedBox(height: 8),
+                  _SummaryRow(
+                    label: 'Abono inicial',
+                    value: _depositAmount,
+                    isNegative: true,
+                  ),
+                ],
+                const Divider(height: 24),
+                _SummaryRow(
+                  label: _isFiado ? 'Saldo pendiente' : 'Total',
+                  value: _isFiado ? _pendingBalance : widget.total,
+                  emphasized: true,
+                  key: const Key('checkout_total'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: const BoxDecoration(
+            color: AppColors.bgSurface,
+            border: Border(top: BorderSide(color: AppColors.borderDefault)),
+          ),
+          child: FilledButton.icon(
+            key: const Key('checkout_confirmar'),
+            onPressed: _saving ? null : _processSale,
+            icon: _saving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(_isFiado ? Icons.save_outlined : Icons.check_rounded),
+            label: Text(
+              _isFiado
+                  ? 'Registrar fiado'
+                  : 'Cobrar ${Money.format(widget.total)}',
+            ),
+          ),
         ),
       ),
     );
   }
 
   Future<void> _processSale() async {
+    if (_saving) return;
+    setState(() => _saving = true);
     try {
       final registrarVenta = ref.read(registrarVentaUseCaseProvider);
 
@@ -314,47 +216,34 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
       );
 
       if (!mounted) return;
+      // El diálogo no se puede cerrar tocando fuera, así que no hay riesgo
+      // de un segundo registro al quitar el indicador de carga.
+      setState(() => _saving = false);
 
       showDialog(
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+          icon: DsIconTile(
+            _isFiado ? Icons.schedule_rounded : Icons.check_rounded,
+            tone: _isFiado ? DsTone.warning : DsTone.success,
+            size: 56,
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                _saleType == "Fiado"
-                    ? Icons.pending_actions
-                    : Icons.check_circle,
-                color: _saleType == "Fiado" ? AppColors.iconWarning : AppColors.iconSuccess,
-                size: 60,
-              ),
-              const SizedBox(height: 20),
-              Text(
-                _saleType == "Fiado" ? "Credito Registrado" : "Venta Exitosa",
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 20,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                _saleType == "Fiado"
-                    ? "Saldo pendiente: ${Money.full.format(_pendingBalance)}"
-                    : "Cobro total realizado correctamente.",
-              ),
-            ],
+          title: Text(_isFiado ? 'Fiado registrado' : 'Venta registrada'),
+          content: Text(
+            _isFiado
+                ? 'Saldo pendiente: ${Money.format(_pendingBalance)}'
+                : 'Se cobró ${Money.format(widget.total)}.',
+            textAlign: TextAlign.center,
           ),
           actions: [
-            TextButton(
+            FilledButton(
+              key: const Key('checkout_listo'),
               onPressed: () {
                 Navigator.pop(ctx);
                 context.pop(true);
               },
-              child: const Text("CERRAR"),
+              child: const Text('Listo'),
             ),
           ],
         ),
@@ -368,59 +257,51 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
         _ => "Error al guardar venta: $e",
       };
       if (!mounted) return;
+      setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: AppColors.iconDanger),
+        SnackBar(content: Text(message), backgroundColor: AppColors.bgDanger),
       );
     }
   }
 }
 
-class _SaleTypeCard extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool isSelected;
-  final Color color;
-  final VoidCallback onTap;
+class _CartLine extends StatelessWidget {
+  const _CartLine({required this.item});
 
-  const _SaleTypeCard({
-    required this.label,
-    required this.icon,
-    required this.isSelected,
-    required this.color,
-    required this.onTap,
-  });
+  final Map<String, dynamic> item;
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 20),
-          decoration: BoxDecoration(
-            color: isSelected ? color.withValues(alpha: 0.1) : Colors.white,
-            border: Border.all(
-              color: isSelected ? color : AppColors.gray300,
-              width: isSelected ? 2 : 1,
-            ),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            children: [
-              Icon(icon, color: isSelected ? color : AppColors.gray500, size: 28),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: isSelected ? color : AppColors.gray700,
+    final name = item['name'] as String;
+    final size = item['size'] as String;
+    final qty = (item['qty'] as num).toInt();
+    final price = (item['price'] as num).toDouble();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: AppTypography.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 2),
+                Text(
+                  '${size == 'General' ? '' : 'Talla $size · '}$qty × ${Money.format(price)}',
+                  style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(Money.format(price * qty), style: AppTypography.titleSmall),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -430,24 +311,38 @@ class _SummaryRow extends StatelessWidget {
   final String label;
   final double value;
   final bool isNegative;
+  final bool emphasized;
 
   const _SummaryRow({
+    super.key,
     required this.label,
     required this.value,
     this.isNegative = false,
+    this.emphasized = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final labelStyle = emphasized
+        ? AppTypography.titleMedium
+        : AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary);
+    final valueStyle = emphasized
+        ? AppTypography.h3
+        : AppTypography.titleSmall.copyWith(
+            color: isNegative ? AppColors.textSuccess : AppColors.textPrimary,
+          );
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(color: AppColors.gray700)),
-        Text(
-          Money.full.format(value),
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: isNegative ? AppColors.iconDanger : AppColors.textPrimary,
+        Expanded(child: Text(label, style: labelStyle)),
+        const SizedBox(width: 12),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              '${isNegative ? '− ' : ''}${Money.format(value)}',
+              style: valueStyle,
+            ),
           ),
         ),
       ],

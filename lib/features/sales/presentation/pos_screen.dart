@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
@@ -12,6 +13,7 @@ import 'package:inventario_v2/features/inventory/presentation/screens/barcode_ca
 import 'package:inventario_v2/features/sales/presentation/cash_register_screen.dart';
 import 'package:inventario_v2/features/sales/presentation/checkout_screen.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
 import 'package:inventario_v2/core/utils/money.dart';
 
 class PosScreen extends ConsumerStatefulWidget {
@@ -30,12 +32,14 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
   @override
   void configureAppBar() {
     ref.read(appBarProvider.notifier).setOptions(
-      title: 'Punto de Venta',
+      title: 'Nueva venta',
       showBackButton: true,
       actions: [
         IconButton(
+          key: const Key('pos_vaciar'),
           onPressed: _clearCart,
-          icon: const Icon(Icons.delete_sweep, color: AppColors.iconDanger),
+          tooltip: 'Vaciar carrito',
+          icon: const Icon(Icons.remove_shopping_cart_outlined),
         ),
       ],
     );
@@ -54,6 +58,7 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
 
   @override
   void dispose() {
+    _successOverlay?.remove();
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
@@ -69,6 +74,11 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
 
   double get _total => _subtotal;
 
+  int get _units => _cart.fold(
+    0,
+    (sum, item) => sum + ((item['qty'] as num?)?.toInt() ?? 0),
+  );
+
   @override
   Widget build(BuildContext context) {
     final dashboardAsync = ref.watch(dashboardProvider);
@@ -76,23 +86,29 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
     return dashboardAsync.when(
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
+      error: (e, _) => Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: DsBanner(
+            tone: DsTone.danger,
+            icon: Icons.error_outline_rounded,
+            title: 'No pudimos cargar la caja',
+            message: '$e',
+          ),
+        ),
+      ),
       data: (dashboardState) {
         if (dashboardState.cajaAbierta == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Punto de Venta')),
-            body: Center(
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const CashRegisterScreen(),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.point_of_sale),
-                label: const Text('ABRIR CAJA'),
+            backgroundColor: AppColors.bgCanvas,
+            body: DsEmptyState(
+              icon: Icons.point_of_sale_rounded,
+              title: 'La caja está cerrada',
+              description: 'Abre la caja del turno para registrar ventas.',
+              actionLabel: 'Abrir caja',
+              onAction: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const CashRegisterScreen()),
               ),
             ),
           );
@@ -110,7 +126,17 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
         return inventoryAsync.when(
           loading: () =>
               const Scaffold(body: Center(child: CircularProgressIndicator())),
-          error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
+          error: (e, _) => Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: DsBanner(
+                tone: DsTone.danger,
+                icon: Icons.error_outline_rounded,
+                title: 'No pudimos cargar los productos',
+                message: '$e',
+              ),
+            ),
+          ),
           data: (items) {
             final groupedProducts = _buildGroupedProducts(items);
             final filteredProducts = groupedProducts.where((item) {
@@ -122,93 +148,100 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
             }).toList();
 
             return Scaffold(
-              backgroundColor: AppColors.gray100,
-              body: Stack(
+              backgroundColor: AppColors.bgCanvas,
+              body: Column(
                 children: [
-                  Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        color: Colors.white,
-                        child: Row(
-                          children: [
-                            IconButton(
-                              onPressed: () {
-                                setState(_cart.clear);
-                                ref
-                                        .read(selectedBodegaProvider.notifier)
-                                        .state =
-                                    null;
-                              },
-                              icon: const Icon(
-                                Icons.warehouse,
-                                color: AppColors.iconInfo,
-                              ),
-                            ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          button: true,
+                          label: 'Cambiar bodega, actual ${selectedBodega.nombre}',
+                          child: InkWell(
+                            key: const Key('pos_cambiar_bodega'),
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () {
+                              setState(_cart.clear);
+                              ref.read(selectedBodegaProvider.notifier).state =
+                                  null;
+                            },
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    'Bodega: ${selectedBodega.nombre}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
+                                  const Icon(Icons.warehouse_outlined,
+                                      size: 18, color: AppColors.iconBrand),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      'Vendiendo desde ${selectedBodega.nombre}',
+                                      style: AppTypography.labelMedium.copyWith(
+                                        color: AppColors.textBrand,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
-                                  TextField(
-                                    controller: _searchController,
-                                    focusNode: _searchFocusNode,
-                                    textInputAction: TextInputAction.search,
-                                    onSubmitted: (_) =>
-                                        _handleScannedProduct(items),
-                                    decoration: InputDecoration(
-                                      hintText:
-                                          'Buscar o escanear producto...',
-                                      prefixIcon: const Icon(Icons.search),
-                                      suffixIcon: Padding(
-                                        padding: const EdgeInsets.only(right: 8.0),
-                                        child: IconButton(
-                                          onPressed: () =>
-                                              _openBarcodeScanner(items),
-                                          icon: const Icon(Icons.qr_code_scanner, color: AppColors.iconInfo),
-                                        ),
-                                      ),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                        borderSide: BorderSide.none,
-                                      ),
-                                      filled: true,
-                                      fillColor: AppColors.gray200,
-                                      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-                                    ),
-                                  ),
+                                  const Icon(Icons.expand_more_rounded,
+                                      size: 20, color: AppColors.iconBrand),
                                 ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                      Expanded(
-                        child: filteredProducts.isEmpty
-                            ? const Center(
-                                child: Text('No se encontraron productos'),
-                              )
-                            : GridView.builder(
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  16,
-                                  16,
-                                  120,
-                                ),
+                        const SizedBox(height: 4),
+                        TextField(
+                          key: const Key('pos_search'),
+                          controller: _searchController,
+                          focusNode: _searchFocusNode,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: (_) => _handleScannedProduct(items),
+                          decoration: InputDecoration(
+                            hintText: 'Buscar o escanear producto',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            suffixIcon: IconButton(
+                              key: const Key('pos_scan'),
+                              tooltip: 'Escanear código',
+                              onPressed: () => _openBarcodeScanner(items),
+                              icon: const Icon(Icons.qr_code_scanner_rounded),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: filteredProducts.isEmpty
+                        ? DsEmptyState(
+                            icon: _searchQuery.isEmpty
+                                ? Icons.inventory_2_outlined
+                                : Icons.search_off_rounded,
+                            title: _searchQuery.isEmpty
+                                ? 'No hay productos en esta bodega'
+                                : 'Sin coincidencias',
+                            description: _searchQuery.isEmpty
+                                ? null
+                                : 'Prueba con otro nombre o código.',
+                          )
+                        : LayoutBuilder(
+                            builder: (context, c) {
+                              final scale =
+                                  MediaQuery.textScalerOf(context).scale(1);
+                              final columns = c.maxWidth >= 600
+                                  ? 3
+                                  : (c.maxWidth < 340 || scale > 1.5 ? 1 : 2);
+                              return GridView.builder(
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 8, 16, 16),
                                 gridDelegate:
-                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 2,
-                                      childAspectRatio: 0.68,
-                                      crossAxisSpacing: 16,
-                                      mainAxisSpacing: 16,
-                                    ),
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: columns,
+                                  mainAxisExtent: 112 + 64 * scale,
+                                  crossAxisSpacing: 12,
+                                  mainAxisSpacing: 12,
+                                ),
                                 itemCount: filteredProducts.length,
                                 itemBuilder: (context, index) {
                                   final product = filteredProducts[index];
@@ -220,83 +253,20 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
                                     ),
                                   );
                                 },
-                              ),
-                      ),
-                    ],
-                  ),
-                  if (_cart.isNotEmpty)
-                    Positioned(
-                      bottom: 16,
-                      left: 16,
-                      right: 16,
-                      child: Material(
-                        elevation: 8,
-                        borderRadius: BorderRadius.circular(20),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: _showCartDetails,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-                            decoration: BoxDecoration(
-                              color: AppColors.textInfo,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.2),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Text(
-                                    '${_cart.length}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Text(
-                                        'Total a cobrar',
-                                        style: TextStyle(color: Colors.white70, fontSize: 13),
-                                      ),
-                                      Text(
-                                        Money.full.format(_total),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 20,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Row(
-                                  children: const [
-                                    Text(
-                                      'COBRAR',
-                                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
-                                    ),
-                                    SizedBox(width: 8),
-                                    Icon(Icons.arrow_forward_ios, color: Colors.white, size: 16),
-                                  ],
-                                ),
-                              ],
-                            ),
+                              );
+                            },
                           ),
-                        ),
-                      ),
-                    ),
+                  ),
                 ],
               ),
+              bottomNavigationBar: _cart.isEmpty
+                  ? null
+                  : _CartBar(
+                      lines: _cart.length,
+                      units: _units,
+                      total: _total,
+                      onTap: _showCartDetails,
+                    ),
             );
           },
         );
@@ -463,7 +433,7 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Stock insuficiente para $name ($size).'),
-            backgroundColor: AppColors.iconDanger,
+            backgroundColor: AppColors.bgDanger,
           ),
         );
         return false;
@@ -479,7 +449,7 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Stock insuficiente para $name ($size).'),
-          backgroundColor: AppColors.iconDanger,
+          backgroundColor: AppColors.bgDanger,
         ),
       );
       return false;
@@ -518,7 +488,7 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: AppColors.iconSuccess,
+              color: AppColors.bgInverse,
               borderRadius: BorderRadius.circular(12),
               boxShadow: const [
                 BoxShadow(
@@ -530,14 +500,14 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
             ),
             child: Row(
               children: [
-                const Icon(Icons.check_circle, color: Colors.white),
+                const Icon(Icons.check_circle, color: AppColors.green100),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     '$productName agregado al carrito',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 16,
+                      fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -625,6 +595,72 @@ class _GroupedInventoryItem {
   }
 }
 
+class _CartBar extends StatelessWidget {
+  const _CartBar({
+    required this.lines,
+    required this.units,
+    required this.total,
+    required this.onTap,
+  });
+
+  final int lines;
+  final int units;
+  final double total;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        decoration: const BoxDecoration(
+          color: AppColors.bgSurface,
+          border: Border(top: BorderSide(color: AppColors.borderDefault)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$units ${units == 1 ? 'unidad' : 'unidades'} · $lines ${lines == 1 ? 'producto' : 'productos'}',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      Money.format(total),
+                      key: const Key('pos_total'),
+                      style: AppTypography.h3.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            FilledButton.icon(
+              key: const Key('pos_cobrar'),
+              onPressed: onTap,
+              icon: const Icon(Icons.shopping_cart_checkout_rounded),
+              label: const Text('Cobrar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ProductGridCard extends StatelessWidget {
   final _GroupedInventoryItem product;
   final VoidCallback onTap;
@@ -633,68 +669,72 @@ class _ProductGridCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
-      elevation: 2,
-      shadowColor: Colors.black12,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final hasImage = product.imagen != null && product.imagen!.isNotEmpty;
+    final stock = product.stock.truncateToDouble() == product.stock
+        ? product.stock.toStringAsFixed(0)
+        : product.stock.toStringAsFixed(1);
+    final low = product.stock <= 3;
+    return DsCard(
+      key: Key('pos_product_${product.productoId}'),
+      padding: const EdgeInsets.all(10),
+      onTap: onTap,
+      semanticLabel:
+          '${product.nombre}, desde ${Money.format(product.precioMinimo)}, $stock disponibles',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                width: double.infinity,
+                color: AppColors.bgSurfaceMuted,
+                child: hasImage
+                    ? Image.network(
+                        product.imagen!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.inventory_2_outlined,
+                          color: AppColors.iconMuted,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.inventory_2_outlined,
+                        size: 32,
+                        color: AppColors.iconMuted,
+                      ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            product.nombre,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.titleSmall.copyWith(
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Row(
             children: [
               Expanded(
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: AppColors.gray50,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: product.imagen != null && product.imagen!.isNotEmpty
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: Image.network(
-                            product.imagen!,
-                            fit: BoxFit.cover,
-                          ),
-                        )
-                      : Center(child: Icon(Icons.inventory_2, size: 40, color: AppColors.gray300)),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                product.nombre,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                Money.full.format(product.precioMinimo),
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.textSuccess),
-              ),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: product.stock > 0 ? AppColors.bgInfoSubtle : AppColors.bgDangerSubtle,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Stock: ${product.stock.toStringAsFixed(0)}',
-                  style: TextStyle(
-                    color: product.stock > 0 ? AppColors.textInfo : AppColors.textDanger, 
-                    fontWeight: FontWeight.bold, 
-                    fontSize: 11
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    Money.format(product.precioMinimo),
+                    style: AppTypography.labelLarge.copyWith(
+                      color: AppColors.textBrand,
+                    ),
                   ),
                 ),
               ),
+              const SizedBox(width: 4),
+              DsBadge(stock, tone: low ? DsTone.danger : DsTone.neutral),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
@@ -769,147 +809,123 @@ class _ProductDetailModalState extends State<_ProductDetailModal> {
     _precioController.text = price.toStringAsFixed(2);
   }
 
+  String _fmtQty(double v) =>
+      v.truncateToDouble() == v ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+
   @override
   Widget build(BuildContext context) {
     final variants = widget.variants;
     final current = variants.isEmpty ? null : variants[_selectedIndex];
     final currentStock = current == null ? 0.0 : _stockOf(current);
     final canAddCurrent = current != null && currentStock >= _qty;
+    final canDec = _qty > 1;
+    final canInc = _qty < currentStock.toInt();
 
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.productName,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ),
-            const SizedBox(height: 16),
-            if (variants.isEmpty)
-              const Text('No hay variantes disponibles para este producto.')
-            else
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: List.generate(variants.length, (index) {
-                  final variant = variants[index];
-                  final hasStock = _hasStock(variant);
-                  final isSelected = index == _selectedIndex;
-                  final label = variant['talla']?.toString() ?? 'General';
-                  return InkWell(
-                    onTap: hasStock ? () => _onVariantChanged(index) : null,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: isSelected 
-                            ? AppColors.iconInfo 
-                            : (hasStock ? AppColors.gray200 : AppColors.gray100),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        hasStock ? label : '$label (Sin stock)',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: isSelected 
-                              ? Colors.white 
-                              : (hasStock ? AppColors.textPrimary : AppColors.gray400),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ),
-            const SizedBox(height: 16),
-            if (current != null) ...[
-              Text('SKU: ${current['sku']}'),
-              Text('Color: ${current['color'] ?? 'N/A'}'),
-              Text('Disponible: ${current['stock']}'),
-              if (currentStock <= 0) ...[
-                const SizedBox(height: 8),
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(widget.productName, style: AppTypography.h3),
+              if (current != null) ...[
+                const SizedBox(height: 4),
                 Text(
-                  'Esta variante no tiene stock disponible.',
-                  style: TextStyle(
-                    color: AppColors.textDanger,
-                    fontWeight: FontWeight.w600,
+                  [
+                    'SKU ${current['sku']}',
+                    if (current['color'] != null) '${current['color']}',
+                    '${_fmtQty(currentStock)} disponibles',
+                  ].join(' · '),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ],
-              const SizedBox(height: 12),
-              TextField(
-                controller: _precioController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+              const SizedBox(height: 20),
+              if (variants.isEmpty)
+                const DsBanner(
+                  tone: DsTone.warning,
+                  icon: Icons.info_outline_rounded,
+                  title: 'Este producto no tiene variantes disponibles',
+                )
+              else ...[
+                Text('Talla', style: AppTypography.labelMedium),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: List.generate(variants.length, (index) {
+                    final variant = variants[index];
+                    final hasStock = _hasStock(variant);
+                    final label = variant['talla']?.toString() ?? 'General';
+                    return ChoiceChip(
+                      key: Key('pos_variant_$index'),
+                      label: Text(hasStock ? label : '$label · agotado'),
+                      selected: index == _selectedIndex,
+                      onSelected:
+                          hasStock ? (_) => _onVariantChanged(index) : null,
+                    );
+                  }),
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'Precio de venta',
-                  prefixText: 'C\$ ',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Cantidad', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  Row(
-                    children: [
-                      InkWell(
-                        onTap: _qty > 1 ? () => setState(() => _qty--) : null,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: _qty > 1 ? AppColors.bgInfoSubtle : AppColors.gray100,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(Icons.remove, size: 24, color: _qty > 1 ? AppColors.textInfo : AppColors.gray400),
-                        ),
-                      ),
-                      Container(
-                        width: 60,
-                        alignment: Alignment.center,
-                        child: Text(
-                          '$_qty',
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 24),
-                        ),
-                      ),
-                      InkWell(
-                        onTap: _qty < currentStock.toInt() ? () => setState(() => _qty++) : null,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: _qty < currentStock.toInt() ? AppColors.bgInfoSubtle : AppColors.gray100,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(Icons.add, size: 24, color: _qty < currentStock.toInt() ? AppColors.textInfo : AppColors.gray400),
-                        ),
-                      ),
-                    ],
+              ],
+              if (current != null) ...[
+                if (currentStock <= 0) ...[
+                  const SizedBox(height: 12),
+                  const DsBanner(
+                    tone: DsTone.danger,
+                    icon: Icons.block_rounded,
+                    title: 'Esta talla no tiene stock',
                   ),
                 ],
-              ),
-            ],
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: ElevatedButton.icon(
+                const SizedBox(height: 20),
+                TextField(
+                  key: const Key('pos_precio'),
+                  controller: _precioController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Precio de venta',
+                    prefixText: Money.symbol,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Cantidad', style: AppTypography.labelMedium),
+                    ),
+                    IconButton.outlined(
+                      key: const Key('pos_qty_menos'),
+                      tooltip: 'Quitar uno',
+                      onPressed: canDec ? () => setState(() => _qty--) : null,
+                      icon: const Icon(Icons.remove_rounded),
+                    ),
+                    SizedBox(
+                      width: 56,
+                      child: Text(
+                        '$_qty',
+                        key: const Key('pos_qty'),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.h3,
+                      ),
+                    ),
+                    IconButton.outlined(
+                      key: const Key('pos_qty_mas'),
+                      tooltip: 'Agregar uno',
+                      onPressed: canInc ? () => setState(() => _qty++) : null,
+                      icon: const Icon(Icons.add_rounded),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                key: const Key('pos_agregar'),
                 onPressed: !canAddCurrent
                     ? null
                     : () {
@@ -922,19 +938,11 @@ class _ProductDetailModalState extends State<_ProductDetailModal> {
                           'precio': editedPrice,
                         }, _qty);
                       },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.textSuccess,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                icon: const Icon(Icons.shopping_cart, size: 22),
-                label: const Text(
-                  'AGREGAR AL CARRITO',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                icon: const Icon(Icons.add_shopping_cart_rounded),
+                label: const Text('Agregar al carrito'),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -949,16 +957,24 @@ class _BodegaSelectorView extends ConsumerWidget {
     final bodegasAsync = ref.watch(bodegaListProvider);
 
     return Scaffold(
+      backgroundColor: AppColors.bgCanvas,
       body: bodegasAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Padding(
+          padding: const EdgeInsets.all(16),
+          child: DsBanner(
+            tone: DsTone.danger,
+            icon: Icons.error_outline_rounded,
+            title: 'No pudimos cargar las bodegas',
+            message: '$e',
+          ),
+        ),
         data: (bodegas) {
           if (bodegas.isEmpty) {
-            return const Center(
-              child: Text(
-                'No hay bodegas disponibles.',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
+            return const DsEmptyState(
+              icon: Icons.warehouse_outlined,
+              title: 'No hay bodegas disponibles',
+              description: 'Pide a un administrador que te asigne una bodega.',
             );
           }
 
@@ -971,58 +987,29 @@ class _BodegaSelectorView extends ConsumerWidget {
             return const Center(child: CircularProgressIndicator());
           }
 
-          return ListView.builder(
+          return ListView(
             padding: const EdgeInsets.all(16),
-            itemCount: bodegas.length,
-            itemBuilder: (context, index) {
-              final bodega = bodegas[index];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12.0),
-                child: InkWell(
-                  onTap: () {
-                    ref.read(selectedBodegaProvider.notifier).state = bodega;
-                  },
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.textPrimary.withValues(alpha: 0.05),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        )
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.iconInfo.withValues(alpha: 0.1),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Icons.warehouse, color: AppColors.iconInfo, size: 24),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            bodega.nombre,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const Icon(Icons.arrow_forward_ios, color: AppColors.gray500, size: 16),
-                      ],
-                    ),
-                  ),
+            children: [
+              Text('¿Desde qué bodega vas a vender?', style: AppTypography.h3),
+              const SizedBox(height: 4),
+              Text(
+                'Solo verás los productos con stock en esa bodega.',
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
                 ),
-              );
-            },
+              ),
+              const SizedBox(height: 16),
+              for (final bodega in bodegas) ...[
+                DsListRow(
+                  key: Key('pos_bodega_${bodega.serverId}'),
+                  leading: const DsIconTile(Icons.warehouse_outlined),
+                  title: bodega.nombre,
+                  onTap: () =>
+                      ref.read(selectedBodegaProvider.notifier).state = bodega,
+                ),
+                const SizedBox(height: 8),
+              ],
+            ],
           );
         },
       ),
