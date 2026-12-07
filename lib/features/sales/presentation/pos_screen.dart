@@ -12,6 +12,7 @@ import 'package:inventario_v2/features/inventory/presentation/providers/warehous
 import 'package:inventario_v2/features/inventory/presentation/screens/barcode_capture_screen.dart';
 import 'package:inventario_v2/features/sales/presentation/cash_register_screen.dart';
 import 'package:inventario_v2/features/sales/presentation/checkout_screen.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class PosScreen extends ConsumerStatefulWidget {
   const PosScreen({super.key});
@@ -34,7 +35,7 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
       actions: [
         IconButton(
           onPressed: _clearCart,
-          icon: const Icon(Icons.delete_sweep, color: Colors.red),
+          icon: const Icon(Icons.delete_sweep, color: AppColors.iconDanger),
         ),
       ],
     );
@@ -121,7 +122,7 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
             }).toList();
 
             return Scaffold(
-              backgroundColor: Colors.grey[100],
+              backgroundColor: AppColors.gray100,
               body: Stack(
                 children: [
                   Column(
@@ -141,7 +142,7 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
                               },
                               icon: const Icon(
                                 Icons.warehouse,
-                                color: Colors.blue,
+                                color: AppColors.iconInfo,
                               ),
                             ),
                             Expanded(
@@ -171,7 +172,7 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
                                         child: IconButton(
                                           onPressed: () =>
                                               _openBarcodeScanner(items),
-                                          icon: const Icon(Icons.qr_code_scanner, color: Colors.blue),
+                                          icon: const Icon(Icons.qr_code_scanner, color: AppColors.iconInfo),
                                         ),
                                       ),
                                       border: OutlineInputBorder(
@@ -179,7 +180,7 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
                                         borderSide: BorderSide.none,
                                       ),
                                       filled: true,
-                                      fillColor: Colors.grey[200],
+                                      fillColor: AppColors.gray200,
                                       contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
                                     ),
                                   ),
@@ -237,7 +238,7 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
                             decoration: BoxDecoration(
-                              color: Colors.blue[800],
+                              color: AppColors.textInfo,
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Row(
@@ -462,7 +463,7 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Stock insuficiente para $name ($size).'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.iconDanger,
           ),
         );
         return false;
@@ -478,7 +479,7 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Stock insuficiente para $name ($size).'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.iconDanger,
         ),
       );
       return false;
@@ -517,7 +518,7 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.green.shade600,
+              color: AppColors.iconSuccess,
               borderRadius: BorderRadius.circular(12),
               boxShadow: const [
                 BoxShadow(
@@ -649,7 +650,7 @@ class _ProductGridCard extends StatelessWidget {
                 child: Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: Colors.grey[50],
+                    color: AppColors.gray50,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: product.imagen != null && product.imagen!.isNotEmpty
@@ -660,7 +661,7 @@ class _ProductGridCard extends StatelessWidget {
                             fit: BoxFit.cover,
                           ),
                         )
-                      : Center(child: Icon(Icons.inventory_2, size: 40, color: Colors.grey[300])),
+                      : Center(child: Icon(Icons.inventory_2, size: 40, color: AppColors.gray300)),
                 ),
               ),
               const SizedBox(height: 12),
@@ -673,19 +674,19 @@ class _ProductGridCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 NumberFormat.simpleCurrency().format(product.precioMinimo),
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: Colors.green[700]),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.textSuccess),
               ),
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: product.stock > 0 ? Colors.blue[50] : Colors.red[50],
+                  color: product.stock > 0 ? AppColors.bgInfoSubtle : AppColors.bgDangerSubtle,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'Stock: ${product.stock.toStringAsFixed(0)}',
                   style: TextStyle(
-                    color: product.stock > 0 ? Colors.blue[800] : Colors.red[800], 
+                    color: product.stock > 0 ? AppColors.textInfo : AppColors.textDanger, 
                     fontWeight: FontWeight.bold, 
                     fontSize: 11
                   ),
@@ -812,8 +813,8 @@ class _ProductDetailModalState extends State<_ProductDetailModal> {
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       decoration: BoxDecoration(
                         color: isSelected 
-                            ? Colors.blue[600] 
-                            : (hasStock ? Colors.grey[200] : Colors.grey[100]),
+                            ? AppColors.iconInfo 
+                            : (hasStock ? AppColors.gray200 : AppColors.gray100),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -823,7 +824,7 @@ class _ProductDetailModalState extends State<_ProductDetailModal> {
                           fontWeight: FontWeight.bold,
                           color: isSelected 
                               ? Colors.white 
-                              : (hasStock ? Colors.black87 : Colors.grey[400]),
+                              : (hasStock ? AppColors.textPrimary : AppColors.gray400),
                         ),
                       ),
                     ),
@@ -840,7 +841,7 @@ class _ProductDetailModalState extends State<_ProductDetailModal> {
                 Text(
                   'Esta variante no tiene stock disponible.',
                   style: TextStyle(
-                    color: Colors.red.shade700,
+                    color: AppColors.textDanger,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -872,10 +873,10 @@ class _ProductDetailModalState extends State<_ProductDetailModal> {
                           width: 48,
                           height: 48,
                           decoration: BoxDecoration(
-                            color: _qty > 1 ? Colors.blue[50] : Colors.grey[100],
+                            color: _qty > 1 ? AppColors.bgInfoSubtle : AppColors.gray100,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(Icons.remove, size: 24, color: _qty > 1 ? Colors.blue[800] : Colors.grey[400]),
+                          child: Icon(Icons.remove, size: 24, color: _qty > 1 ? AppColors.textInfo : AppColors.gray400),
                         ),
                       ),
                       Container(
@@ -893,10 +894,10 @@ class _ProductDetailModalState extends State<_ProductDetailModal> {
                           width: 48,
                           height: 48,
                           decoration: BoxDecoration(
-                            color: _qty < currentStock.toInt() ? Colors.blue[50] : Colors.grey[100],
+                            color: _qty < currentStock.toInt() ? AppColors.bgInfoSubtle : AppColors.gray100,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(Icons.add, size: 24, color: _qty < currentStock.toInt() ? Colors.blue[800] : Colors.grey[400]),
+                          child: Icon(Icons.add, size: 24, color: _qty < currentStock.toInt() ? AppColors.textInfo : AppColors.gray400),
                         ),
                       ),
                     ],
@@ -922,7 +923,7 @@ class _ProductDetailModalState extends State<_ProductDetailModal> {
                         }, _qty);
                       },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green[600],
+                  backgroundColor: AppColors.iconSuccess,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
@@ -989,7 +990,7 @@ class _BodegaSelectorView extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(12),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
+                          color: AppColors.textPrimary.withValues(alpha: 0.05),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         )
@@ -1000,10 +1001,10 @@ class _BodegaSelectorView extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.blue.withValues(alpha: 0.1),
+                            color: AppColors.iconInfo.withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.warehouse, color: Colors.blue, size: 24),
+                          child: const Icon(Icons.warehouse, color: AppColors.iconInfo, size: 24),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -1015,7 +1016,7 @@ class _BodegaSelectorView extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        const Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16),
+                        const Icon(Icons.arrow_forward_ios, color: AppColors.gray500, size: 16),
                       ],
                     ),
                   ),

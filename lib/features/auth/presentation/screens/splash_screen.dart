@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/auth_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -31,13 +32,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.blue.shade50,
+                color: AppColors.bgInfoSubtle,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.inventory_2_rounded,
                 size: 80,
-                color: Colors.blue.shade800,
+                color: AppColors.textInfo,
               ),
             ),
             const SizedBox(height: 24),
@@ -46,7 +47,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
+                color: AppColors.textPrimary,
                 letterSpacing: 0.5,
               ),
             ),
@@ -55,7 +56,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             const SizedBox(height: 20),
             Text(
               "Cargando datos...",
-              style: TextStyle(color: Colors.grey.shade500, fontSize: 14),
+              style: TextStyle(color: AppColors.gray500, fontSize: 14),
             ),
           ],
         ),

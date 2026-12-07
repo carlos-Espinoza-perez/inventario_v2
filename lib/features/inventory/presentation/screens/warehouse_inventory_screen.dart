@@ -9,6 +9,7 @@ import 'package:inventario_v2/features/inventory/presentation/widgets/categoria_
 import 'package:inventario_v2/features/inventory/presentation/providers/warehouse_inventory_provider.dart';
 import 'package:inventario_v2/core/global_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/categoria_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class WarehouseInventoryScreen extends ConsumerStatefulWidget {
   final String warehouseId;
@@ -66,7 +67,7 @@ class _WarehouseInventoryScreenState
                     onPressed: () {
                       context.push('/warehouse-history/${widget.warehouseId}');
                     },
-                    icon: const Icon(Icons.history, color: Colors.black87),
+                    icon: const Icon(Icons.history, color: AppColors.textPrimary),
                     tooltip: "Ver Historial",
                   ),
                 ],
@@ -87,7 +88,7 @@ class _WarehouseInventoryScreenState
                     onPressed: () {
                       context.push('/warehouse-history/${widget.warehouseId}');
                     },
-                    icon: const Icon(Icons.history, color: Colors.black87),
+                    icon: const Icon(Icons.history, color: AppColors.textPrimary),
                     tooltip: "Ver Historial",
                   ),
                 ],
@@ -108,7 +109,7 @@ class _WarehouseInventoryScreenState
                     onPressed: () {
                       context.push('/warehouse-history/${widget.warehouseId}');
                     },
-                    icon: const Icon(Icons.history, color: Colors.black87),
+                    icon: const Icon(Icons.history, color: AppColors.textPrimary),
                     tooltip: "Ver Historial",
                   ),
                 ],
@@ -142,7 +143,7 @@ class _WarehouseInventoryScreenState
               color: Colors.white,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
+                  color: AppColors.textPrimary.withValues(alpha: 0.03),
                   blurRadius: 10,
                   offset: const Offset(0, 5),
                 ),
@@ -158,12 +159,12 @@ class _WarehouseInventoryScreenState
                   controller: _searchController,
                   decoration: InputDecoration(
                     hintText: "Buscar producto, SKU...",
-                    hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
-                    prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                    hintStyle: TextStyle(color: AppColors.gray400, fontSize: 14),
+                    prefixIcon: const Icon(Icons.search, color: AppColors.gray500),
                     suffixIcon: IconButton(
                       icon: const Icon(
                         Icons.qr_code_scanner_rounded,
-                        color: Colors.black87,
+                        color: AppColors.textPrimary,
                       ),
                       onPressed: () {
                         context.push(
@@ -172,7 +173,7 @@ class _WarehouseInventoryScreenState
                       },
                     ),
                     filled: true,
-                    fillColor: Colors.grey[100],
+                    fillColor: AppColors.gray100,
                     contentPadding: const EdgeInsets.symmetric(vertical: 12),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -198,7 +199,7 @@ class _WarehouseInventoryScreenState
                   children: [
                     const Icon(
                       Icons.error_outline,
-                      color: Colors.red,
+                      color: AppColors.iconDanger,
                       size: 48,
                     ),
                     const SizedBox(height: 16),
@@ -260,7 +261,7 @@ class _WarehouseInventoryScreenState
                                   ? "No hay productos en esta categoría"
                                   : "No hay productos en esta bodega")
                           : "No se encontraron coincidencias",
-                      style: TextStyle(color: Colors.grey[500]),
+                      style: TextStyle(color: AppColors.gray500),
                     ),
                   );
                 }
@@ -293,7 +294,7 @@ class _WarehouseInventoryScreenState
 
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showActionModal(context),
-        backgroundColor: Colors.blue[600],
+        backgroundColor: AppColors.iconInfo,
         elevation: 4,
         icon: const Icon(Icons.bolt_rounded, color: Colors.white),
         label: const Text(
@@ -326,7 +327,7 @@ class _WarehouseInventoryScreenState
               children: [
                 _ActionButton(
                   icon: Icons.download_rounded,
-                  color: Colors.green,
+                  color: AppColors.iconSuccess,
                   label: "Entrada",
                   onTap: () {
                     context.pop();
@@ -335,7 +336,7 @@ class _WarehouseInventoryScreenState
                 ),
                 _ActionButton(
                   icon: Icons.upload_rounded,
-                  color: Colors.orange,
+                  color: AppColors.iconWarning,
                   label: "Salida",
                   onTap: () {
                     context.pop();
@@ -505,7 +506,7 @@ class _ProductCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: AppColors.textPrimary.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -543,14 +544,14 @@ class _ProductCard extends StatelessWidget {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.grey[100],
+                                color: AppColors.gray100,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 sku,
                                 style: TextStyle(
                                   fontSize: 10,
-                                  color: Colors.grey[700],
+                                  color: AppColors.gray700,
                                   fontWeight: FontWeight.bold,
                                 ),
                                 maxLines: 1,
@@ -567,14 +568,14 @@ class _ProductCard extends StatelessWidget {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.blue[50],
+                                  color: AppColors.bgInfoSubtle,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
                                   tallaActual,
                                   style: TextStyle(
                                     fontSize: 10,
-                                    color: Colors.blue[700],
+                                    color: AppColors.textInfo,
                                     fontWeight: FontWeight.bold,
                                   ),
                                   maxLines: 1,
@@ -593,7 +594,7 @@ class _ProductCard extends StatelessWidget {
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 15,
-                          color: Colors.black87,
+                          color: AppColors.textPrimary,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -605,7 +606,7 @@ class _ProductCard extends StatelessWidget {
                           "Tallas: ${_formatTallas(tallasDisponibles)}",
                           style: TextStyle(
                             fontSize: 11,
-                            color: Colors.grey[600],
+                            color: AppColors.gray600,
                           ),
                         ),
                       ],
@@ -622,7 +623,7 @@ class _ProductCard extends StatelessWidget {
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 15,
-                              color: Colors.blue[700],
+                              color: AppColors.textInfo,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -632,7 +633,7 @@ class _ProductCard extends StatelessWidget {
                               "Costo: ${costo.toStringAsFixed(0)}",
                               style: TextStyle(
                                 fontSize: 11,
-                                color: Colors.grey[400],
+                                color: AppColors.gray400,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -651,7 +652,7 @@ class _ProductCard extends StatelessWidget {
                       width: 50,
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       decoration: BoxDecoration(
-                        color: isLowStock ? Colors.red[50] : Colors.green[50],
+                        color: isLowStock ? AppColors.bgDangerSubtle : AppColors.bgSuccessSubtle,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Column(
@@ -662,8 +663,8 @@ class _ProductCard extends StatelessWidget {
                               fontWeight: FontWeight.bold,
                               fontSize: 18,
                               color: isLowStock
-                                  ? Colors.red[700]
-                                  : Colors.green[700],
+                                  ? AppColors.textDanger
+                                  : AppColors.textSuccess,
                             ),
                           ),
                           Text(
@@ -671,8 +672,8 @@ class _ProductCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 9,
                               color: isLowStock
-                                  ? Colors.red[300]
-                                  : Colors.green[300],
+                                  ? AppColors.red100
+                                  : AppColors.green100,
                             ),
                           ),
                         ],
@@ -702,9 +703,9 @@ class _ProductImage extends StatelessWidget {
       width: 70,
       height: 70,
       decoration: BoxDecoration(
-        color: Colors.grey[50],
+        color: AppColors.gray50,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColors.gray200),
         image: imageUrl != null && imageUrl!.isNotEmpty
             ? DecorationImage(image: NetworkImage(imageUrl!), fit: BoxFit.cover)
             : null,
@@ -713,7 +714,7 @@ class _ProductImage extends StatelessWidget {
           ? Center(
               child: Icon(
                 _getCategoryIcon(categoria),
-                color: Colors.grey[400],
+                color: AppColors.gray400,
                 size: 32,
               ),
             )
@@ -774,7 +775,7 @@ class _ActionButton extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
-                color: Colors.grey[800],
+                color: AppColors.gray800,
               ),
             ),
           ],

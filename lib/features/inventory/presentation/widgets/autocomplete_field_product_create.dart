@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class OpenAutocompleteField extends StatefulWidget {
   final TextEditingController controller;
@@ -53,15 +54,15 @@ class _OpenAutocompleteFieldState extends State<OpenAutocompleteField> {
               decoration: InputDecoration(
                 labelText: widget.label,
                 filled: true,
-                fillColor: Colors.grey[50],
+                fillColor: AppColors.gray50,
                 prefixIcon: Icon(
                   widget.icon,
                   size: 20,
-                  color: Colors.grey[500],
+                  color: AppColors.gray500,
                 ),
                 suffixIcon: const Icon(
                   Icons.arrow_drop_down,
-                  color: Colors.grey,
+                  color: AppColors.gray500,
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -69,7 +70,7 @@ class _OpenAutocompleteFieldState extends State<OpenAutocompleteField> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.cyan.shade800, width: 2),
+                  borderSide: BorderSide(color: AppColors.bgBrand, width: 2),
                 ),
               ),
             );

@@ -10,6 +10,7 @@ import 'package:inventario_v2/features/inventory/data/providers/categoria_provid
 import 'package:inventario_v2/features/inventory/data/providers/producto_provider.dart';
 
 import 'product_create_screen.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class ProductListScreen extends ConsumerStatefulWidget {
   const ProductListScreen({super.key});
@@ -46,10 +47,10 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
     final categoriaMap = {for (final c in categorias) c.id: c.nombre};
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _navigateToAddEditProduct(),
-        backgroundColor: Colors.cyan.shade800,
+        backgroundColor: AppColors.bgBrand,
         icon: const Icon(Icons.add, color: Colors.white),
         label: const Text(
           'Nuevo producto',
@@ -64,7 +65,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
               color: Colors.white,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
+                  color: AppColors.textPrimary.withValues(alpha: 0.03),
                   blurRadius: 10,
                   offset: const Offset(0, 5),
                 ),
@@ -77,14 +78,14 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
               children: [
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.grey[100],
+                    color: AppColors.gray100,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: TextField(
                     onChanged: (val) => setState(() => _searchQuery = val),
                     decoration: const InputDecoration(
                       hintText: 'Buscar producto...',
-                      prefixIcon: Icon(Icons.search, color: Colors.grey),
+                      prefixIcon: Icon(Icons.search, color: AppColors.gray500),
                       border: InputBorder.none,
                       contentPadding: EdgeInsets.symmetric(vertical: 14),
                     ),
@@ -158,16 +159,16 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
         selected: isSelected,
         onSelected: (_) => setState(() => _selectedCategoryId = id),
         backgroundColor: Colors.white,
-        selectedColor: Colors.cyan.shade100,
+        selectedColor: AppColors.teal100,
         labelStyle: TextStyle(
-          color: isSelected ? Colors.cyan.shade900 : Colors.black87,
+          color: isSelected ? AppColors.teal900 : AppColors.textPrimary,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
           fontSize: 13,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(
-            color: isSelected ? Colors.cyan : Colors.grey.shade300,
+            color: isSelected ? AppColors.bgBrand : AppColors.gray300,
           ),
         ),
         showCheckmark: false,
@@ -185,7 +186,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: AppColors.textPrimary.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -200,7 +201,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
               onTap: () => _openFullScreenImage(product),
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.grey[50],
+                  color: AppColors.gray50,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(20),
                   ),
@@ -228,7 +229,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
                       categoryName,
                       style: TextStyle(
                         fontSize: 10,
-                        color: Colors.grey[600],
+                        color: AppColors.gray600,
                         fontWeight: FontWeight.bold,
                       ),
                       maxLines: 1,
@@ -251,7 +252,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
                     Text(
                       'C\$ ${product.precioVenta.toStringAsFixed(2)}',
                       style: TextStyle(
-                        color: Colors.grey[700],
+                        color: AppColors.gray700,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -292,7 +293,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
             height: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: Colors.cyan.shade100,
+              color: AppColors.teal100,
             ),
           ),
         ),
@@ -308,7 +309,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => Scaffold(
-          backgroundColor: Colors.black,
+          backgroundColor: AppColors.textPrimary,
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
@@ -339,7 +340,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
       child: Icon(
         Icons.checkroom,
         size: 50,
-        color: Colors.cyan.shade800.withValues(alpha: 0.3),
+        color: AppColors.bgBrand.withValues(alpha: 0.3),
       ),
     );
   }
@@ -349,11 +350,11 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.search_off, size: 60, color: Colors.grey[300]),
+          Icon(Icons.search_off, size: 60, color: AppColors.gray300),
           const SizedBox(height: 10),
           Text(
             'No se encontraron productos',
-            style: TextStyle(color: Colors.grey[500]),
+            style: TextStyle(color: AppColors.gray500),
           ),
         ],
       ),

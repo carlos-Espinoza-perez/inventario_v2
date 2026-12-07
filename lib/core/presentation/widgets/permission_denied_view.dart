@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class PermissionDeniedView extends StatelessWidget {
   final String title;
@@ -26,13 +27,13 @@ class PermissionDeniedView extends StatelessWidget {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: Colors.orange.shade50,
+                color: AppColors.bgWarningSubtle,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.lock_outline_rounded,
                 size: 34,
-                color: Colors.orange.shade800,
+                color: AppColors.textWarning,
               ),
             ),
             const SizedBox(height: 16),
@@ -45,13 +46,13 @@ class PermissionDeniedView extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade700, height: 1.35),
+              style: TextStyle(color: AppColors.gray700, height: 1.35),
             ),
             const SizedBox(height: 20),
             ElevatedButton.icon(
               onPressed: () => context.go(redirectRoute),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.cyan.shade800,
+                backgroundColor: AppColors.bgBrand,
                 foregroundColor: Colors.white,
               ),
               icon: const Icon(Icons.arrow_back_rounded),

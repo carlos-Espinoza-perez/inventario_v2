@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class BarcodeCaptureScreen extends StatefulWidget {
   const BarcodeCaptureScreen({super.key});
@@ -20,7 +21,7 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.textPrimary,
       appBar: AppBar(
         title: const Text(
           "Escanear Código",
@@ -37,7 +38,7 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
               switch (state.torchState) {
                 case TorchState.off:
                   return IconButton(
-                    icon: const Icon(Icons.flash_off, color: Colors.grey),
+                    icon: const Icon(Icons.flash_off, color: AppColors.gray500),
                     onPressed: () => _controller.toggleTorch(),
                   );
                 case TorchState.on:
@@ -46,7 +47,7 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
                     onPressed: () => _controller.toggleTorch(),
                   );
                 default:
-                  return const Icon(Icons.flash_off, color: Colors.grey);
+                  return const Icon(Icons.flash_off, color: AppColors.gray500);
               }
             },
           ),
@@ -113,7 +114,7 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.black54,
+                  color: AppColors.textSecondary,
                   borderRadius: BorderRadius.circular(30),
                 ),
                 child: const Text(
@@ -139,14 +140,14 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
         // 1. La máscara oscura con el recorte
         ColorFiltered(
           colorFilter: ColorFilter.mode(
-            Colors.black.withValues(alpha: 0.6),
+            AppColors.textPrimary.withValues(alpha: 0.6),
             BlendMode.srcOut,
           ),
           child: Stack(
             children: [
               Container(
                 decoration: const BoxDecoration(
-                  color: Colors.black,
+                  color: AppColors.textPrimary,
                   backgroundBlendMode: BlendMode.dstOut,
                 ),
               ),
@@ -170,7 +171,7 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
             height: scanHeight,
             width: scanWidth,
             decoration: BoxDecoration(
-              border: Border.all(color: Colors.cyan, width: 2),
+              border: Border.all(color: AppColors.bgBrand, width: 2),
               borderRadius: BorderRadius.circular(16),
             ),
           ),

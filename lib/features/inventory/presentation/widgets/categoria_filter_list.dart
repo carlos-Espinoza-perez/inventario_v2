@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventario_v2/core/global_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/categoria_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class CategoriaFilterList extends ConsumerWidget {
   const CategoriaFilterList({super.key});
@@ -101,19 +102,19 @@ class _FilterChip extends StatelessWidget {
           onTap();
         },
         backgroundColor: Colors.white,
-        selectedColor: isAlert ? Colors.red[100] : Colors.blue[100],
-        checkmarkColor: isAlert ? Colors.red[800] : Colors.blue[800],
+        selectedColor: isAlert ? AppColors.red100 : AppColors.blue100,
+        checkmarkColor: isAlert ? AppColors.textDanger : AppColors.textInfo,
         labelStyle: TextStyle(
           color: isSelected
-              ? (isAlert ? Colors.red[800] : Colors.blue[800])
-              : Colors.grey[700],
+              ? (isAlert ? AppColors.textDanger : AppColors.textInfo)
+              : AppColors.gray700,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           fontSize: 13,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(
-            color: isSelected ? Colors.transparent : Colors.grey.shade300,
+            color: isSelected ? Colors.transparent : AppColors.gray300,
           ),
         ),
         showCheckmark: false, // Opcional: ponlo en true si quieres ver el check

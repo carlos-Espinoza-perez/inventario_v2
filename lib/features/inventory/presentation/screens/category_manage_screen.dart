@@ -10,6 +10,7 @@ import 'package:inventario_v2/core/services/app_logger.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/auth_provider.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/authorization_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/categoria_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class CategoryManageScreen extends ConsumerStatefulWidget {
   const CategoryManageScreen({super.key});
@@ -133,7 +134,7 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
               ElevatedButton(
                 onPressed: () => _saveCategory(category),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.cyan.shade800,
+                  backgroundColor: AppColors.bgBrand,
                   foregroundColor: Colors.white,
                 ),
                 child: const Text('Guardar'),
@@ -216,7 +217,7 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text('Error: $e'), backgroundColor: AppColors.iconDanger),
         );
       }
     }
@@ -279,12 +280,12 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
     final canDelete = authorization?.can(PermissionCode.categoryDelete) ?? false;
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       floatingActionButton: canCreate
           ? asyncCategorias.whenOrNull(
               data: (categorias) => FloatingActionButton(
                 onPressed: () => _showCategoryDialog(categorias),
-                backgroundColor: Colors.cyan.shade800,
+                backgroundColor: AppColors.bgBrand,
                 child: const Icon(Icons.add, color: Colors.white),
               ),
             )
@@ -328,13 +329,13 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
                     children: [
                       if (canUpdate)
                         IconButton(
-                          icon: const Icon(Icons.edit, color: Colors.blue),
+                          icon: const Icon(Icons.edit, color: AppColors.iconInfo),
                           onPressed: () =>
                               _showCategoryDialog(categorias, category: root),
                         ),
                       if (canDelete)
                         IconButton(
-                          icon: const Icon(Icons.delete_outline, color: Colors.red),
+                          icon: const Icon(Icons.delete_outline, color: AppColors.iconDanger),
                           onPressed: () => _deleteCategory(root),
                         ),
                     ],
@@ -355,7 +356,7 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
                           children: [
                             if (canUpdate)
                               IconButton(
-                                icon: const Icon(Icons.edit, color: Colors.blue),
+                                icon: const Icon(Icons.edit, color: AppColors.iconInfo),
                                 onPressed: () => _showCategoryDialog(
                                   categorias,
                                   category: child,
@@ -365,7 +366,7 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
                               IconButton(
                                 icon: const Icon(
                                   Icons.delete_outline,
-                                  color: Colors.red,
+                                  color: AppColors.iconDanger,
                                 ),
                                 onPressed: () => _deleteCategory(child),
                               ),

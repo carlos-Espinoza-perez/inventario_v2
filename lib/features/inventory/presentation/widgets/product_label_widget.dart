@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class ProductLabelWidget extends StatelessWidget {
   final String productName;
@@ -32,13 +33,13 @@ class ProductLabelWidget extends StatelessWidget {
         // Sombra suave para visualización en pantalla (no sale impreso)
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
+            color: AppColors.textPrimary.withValues(alpha: 0.15),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
         ],
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey.shade300, width: 1),
+        border: Border.all(color: AppColors.gray300, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -56,7 +57,7 @@ class ProductLabelWidget extends StatelessWidget {
                     fontFamily: 'Roboto',
                     fontSize: 14, // Tamaño ideal máximo
                     fontWeight: FontWeight.w900,
-                    color: Colors.black87,
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ),
@@ -81,11 +82,11 @@ class ProductLabelWidget extends StatelessWidget {
                       gapless: false,
                       eyeStyle: const QrEyeStyle(
                         eyeShape: QrEyeShape.square,
-                        color: Colors.black,
+                        color: AppColors.textPrimary,
                       ),
                       dataModuleStyle: const QrDataModuleStyle(
                         dataModuleShape: QrDataModuleShape.square,
-                        color: Colors.black,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ),
@@ -111,7 +112,7 @@ class ProductLabelWidget extends StatelessWidget {
                         height: 40,
                         alignment: Alignment.center,
                         decoration: const BoxDecoration(
-                          color: Colors.black87,
+                          color: AppColors.textPrimary,
                           shape: BoxShape.circle,
                         ),
                         child: Text(
@@ -134,7 +135,7 @@ class ProductLabelWidget extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 8,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.grey,
+                                color: AppColors.gray500,
                               ),
                             ),
                             Text(
@@ -142,7 +143,7 @@ class ProductLabelWidget extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w900,
-                                color: Colors.black,
+                                color: AppColors.textPrimary,
                                 height: 1.0,
                               ),
                             ),
@@ -162,7 +163,7 @@ class ProductLabelWidget extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 7,
-              color: Colors.grey,
+              color: AppColors.gray500,
               letterSpacing: 1.0,
             ),
           ),

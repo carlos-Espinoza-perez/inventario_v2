@@ -6,6 +6,7 @@ import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class SalesReportModel {
   final List<double> ventasPorDia;
@@ -71,13 +72,13 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
 
   static const _dayLabels = ['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'];
   static const _chartColors = [
-    Colors.blue,
-    Colors.orange,
+    AppColors.iconInfo,
+    AppColors.iconWarning,
     Colors.purple,
-    Colors.green,
-    Colors.red,
-    Colors.teal,
-    Colors.amber,
+    AppColors.iconSuccess,
+    AppColors.iconDanger,
+    AppColors.bgBrand,
+    AppColors.iconWarning,
   ];
 
   @override
@@ -89,7 +90,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
         'Semana del ${DateFormat('dd MMM').format(monday)} al ${DateFormat('dd MMM').format(monday.add(const Duration(days: 6)))}';
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       body: reportAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
@@ -103,13 +104,13 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.blueGrey,
+                  color: AppColors.gray600,
                 ),
               ),
               const SizedBox(height: 5),
               Text(
                 weekLabel,
-                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                style: const TextStyle(fontSize: 11, color: AppColors.gray500),
               ),
               const SizedBox(height: 15),
               Container(
@@ -120,7 +121,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
+                      color: AppColors.textPrimary.withValues(alpha: 0.05),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -137,7 +138,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                             const Text(
                               'Total Semana',
                               style: TextStyle(
-                                color: Colors.grey,
+                                color: AppColors.gray500,
                                 fontSize: 12,
                               ),
                             ),
@@ -148,7 +149,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                               style: const TextStyle(
                                 fontWeight: FontWeight.w900,
                                 fontSize: 20,
-                                color: Colors.black87,
+                                color: AppColors.textPrimary,
                               ),
                             ),
                           ],
@@ -159,13 +160,13 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.blue.shade50,
+                            color: AppColors.bgInfoSubtle,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             'Semana Actual',
                             style: TextStyle(
-                              color: Colors.blue.shade700,
+                              color: AppColors.textInfo,
                               fontWeight: FontWeight.bold,
                               fontSize: 11,
                             ),
@@ -181,12 +182,12 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                               children: [
                                 Icon(
                                   Icons.bar_chart_outlined,
-                                  color: Colors.grey[300],
+                                  color: AppColors.gray300,
                                   size: 48,
                                 ),
                                 const Text(
                                   'Sin ventas esta semana',
-                                  style: TextStyle(color: Colors.grey),
+                                  style: TextStyle(color: AppColors.gray500),
                                 ),
                               ],
                             )
@@ -194,7 +195,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                               BarChartData(
                                 barTouchData: BarTouchData(
                                   touchTooltipData: BarTouchTooltipData(
-                                    getTooltipColor: (_) => Colors.blueGrey,
+                                    getTooltipColor: (_) => AppColors.gray600,
                                     getTooltipItem:
                                         (
                                           group,
@@ -238,7 +239,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                                                 6,
                                               )],
                                               style: const TextStyle(
-                                                color: Colors.grey,
+                                                color: AppColors.gray500,
                                                 fontSize: 11,
                                               ),
                                             ),
@@ -267,7 +268,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                                         toY: report.ventasPorDia[i],
                                         color: isTouched
                                             ? Colors.blueAccent
-                                            : Colors.lightBlue.shade200,
+                                            : AppColors.blue100,
                                         width: 22,
                                         borderRadius:
                                             const BorderRadius.vertical(
@@ -290,7 +291,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.blueGrey,
+                    color: AppColors.gray600,
                   ),
                 ),
                 const SizedBox(height: 15),
@@ -301,7 +302,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
+                        color: AppColors.textPrimary.withValues(alpha: 0.05),
                         blurRadius: 10,
                       ),
                     ],
@@ -339,7 +340,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.blueGrey,
+                    color: AppColors.gray600,
                   ),
                 ),
                 const SizedBox(height: 15),
@@ -350,7 +351,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
+                        color: AppColors.textPrimary.withValues(alpha: 0.05),
                         blurRadius: 10,
                       ),
                     ],
@@ -364,10 +365,10 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                       final item = report.gananciaPorProducto[index];
                       return ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: Colors.green.shade50,
+                          backgroundColor: AppColors.bgSuccessSubtle,
                           child: Icon(
                             Icons.attach_money,
-                            color: Colors.green.shade700,
+                            color: AppColors.textSuccess,
                           ),
                         ),
                         title: Text(
@@ -383,7 +384,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                           ),
                           style: const TextStyle(
                             fontWeight: FontWeight.w900,
-                            color: Colors.green,
+                            color: AppColors.iconSuccess,
                             fontSize: 16,
                           ),
                         ),
@@ -439,7 +440,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: Colors.grey[700],
+                color: AppColors.gray700,
               ),
             ),
           ],

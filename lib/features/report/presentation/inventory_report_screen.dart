@@ -5,6 +5,7 @@ import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class InventoryReportModel {
   final double valorTotal;
@@ -101,7 +102,7 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen>
     final reportAsync = ref.watch(inventoryReportProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       body: reportAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
@@ -177,7 +178,7 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen>
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.blueGrey,
+                  color: AppColors.gray600,
                 ),
               ),
               const SizedBox(height: 10),
@@ -200,21 +201,21 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen>
                           sections: [
                             if (report.saludables > 0)
                               PieChartSectionData(
-                                color: Colors.green,
+                                color: AppColors.iconSuccess,
                                 value: report.saludables.toDouble(),
                                 title: '',
                                 radius: 25,
                               ),
                             if (report.medios > 0)
                               PieChartSectionData(
-                                color: Colors.orange,
+                                color: AppColors.iconWarning,
                                 value: report.medios.toDouble(),
                                 title: '',
                                 radius: 25,
                               ),
                             if (report.criticos > 0)
                               PieChartSectionData(
-                                color: Colors.red,
+                                color: AppColors.iconDanger,
                                 value: report.criticos.toDouble(),
                                 title: '',
                                 radius: 30,
@@ -227,7 +228,7 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen>
                         children: [
                           const Text(
                             'Total Items',
-                            style: TextStyle(color: Colors.grey, fontSize: 12),
+                            style: TextStyle(color: AppColors.gray500, fontSize: 12),
                           ),
                           Text(
                             '${report.totalItems}',
@@ -246,17 +247,17 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _LegendItem(
-                      color: Colors.green,
+                      color: AppColors.iconSuccess,
                       label: 'Saludable (${report.saludables})',
                     ),
                     const SizedBox(width: 15),
                     _LegendItem(
-                      color: Colors.orange,
+                      color: AppColors.iconWarning,
                       label: 'Medio (${report.medios})',
                     ),
                     const SizedBox(width: 15),
                     _LegendItem(
-                      color: Colors.red,
+                      color: AppColors.iconDanger,
                       label: 'Critico (${report.criticos})',
                     ),
                   ],
@@ -272,12 +273,12 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen>
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.red,
+                        color: AppColors.iconDanger,
                       ),
                     ),
                     Text(
                       '${report.lowStock.length} productos',
-                      style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                      style: TextStyle(color: AppColors.gray500, fontSize: 12),
                     ),
                   ],
                 ),
@@ -326,7 +327,7 @@ class _LegendItem extends StatelessWidget {
           style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: Colors.grey,
+            color: AppColors.gray500,
           ),
         ),
       ],
@@ -357,19 +358,19 @@ class _LowStockItem extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.red.shade100),
+        border: Border.all(color: AppColors.red100),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.red.shade50,
+              color: AppColors.bgDangerSubtle,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
               Icons.warning_amber_rounded,
-              color: Colors.red.shade700,
+              color: AppColors.textDanger,
             ),
           ),
           const SizedBox(width: 12),
@@ -380,7 +381,7 @@ class _LowStockItem extends StatelessWidget {
                 Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
                 Text(
                   sku,
-                  style: TextStyle(color: Colors.grey[500], fontSize: 11),
+                  style: TextStyle(color: AppColors.gray500, fontSize: 11),
                 ),
               ],
             ),
@@ -392,7 +393,7 @@ class _LowStockItem extends StatelessWidget {
                 '$stock / $maxStock',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: Colors.red.shade800,
+                  color: AppColors.textDanger,
                 ),
               ),
               const SizedBox(height: 4),
@@ -400,8 +401,8 @@ class _LowStockItem extends StatelessWidget {
                 width: 60,
                 child: LinearProgressIndicator(
                   value: percent,
-                  color: Colors.red,
-                  backgroundColor: Colors.red.shade100,
+                  color: AppColors.iconDanger,
+                  backgroundColor: AppColors.red100,
                   minHeight: 4,
                 ),
               ),

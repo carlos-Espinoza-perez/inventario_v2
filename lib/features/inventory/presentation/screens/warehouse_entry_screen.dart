@@ -13,6 +13,7 @@ import 'product_create_screen.dart';
 import 'product_detail_entry_screen.dart';
 import 'product_selection_screen.dart';
 import 'package:inventario_v2/features/inventory/presentation/providers/warehouse_entry_draft_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class WarehouseEntryScreen extends ConsumerStatefulWidget {
   final String bodegaId;
@@ -103,7 +104,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Entrada de inventario registrada con exito'),
-          backgroundColor: Colors.green,
+          backgroundColor: AppColors.iconSuccess,
         ),
       );
       Navigator.pop(context);
@@ -112,7 +113,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(_inventoryErrorMessage(e)),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.iconDanger,
           duration: const Duration(seconds: 4),
         ),
       );
@@ -154,7 +155,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                 ? null
                 : () => _saveEntireOrderToDB(orderLines),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.cyan.shade900,
+              backgroundColor: AppColors.teal900,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
@@ -195,7 +196,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
+                        color: AppColors.textPrimary.withValues(alpha: 0.04),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -211,7 +212,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                             children: [
                               Icon(
                                 Icons.description_outlined,
-                                color: Colors.cyan.shade800,
+                                color: AppColors.bgBrand,
                                 size: 20,
                               ),
                               const SizedBox(width: 8),
@@ -239,7 +240,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                                       ),
                                       TextButton(
                                         onPressed: () => Navigator.pop(context, true),
-                                        style: TextButton.styleFrom(foregroundColor: Colors.red),
+                                        style: TextButton.styleFrom(foregroundColor: AppColors.iconDanger),
                                         child: const Text('LIMPIAR'),
                                       ),
                                     ],
@@ -253,7 +254,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                               icon: const Icon(Icons.cleaning_services, size: 18),
                               label: const Text('Limpiar'),
                               style: TextButton.styleFrom(
-                                foregroundColor: Colors.red.shade600,
+                                foregroundColor: AppColors.bgDanger,
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               ),
                             ),
@@ -290,14 +291,14 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.cyan.shade50,
+                              color: AppColors.bgBrandSubtle,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               '${_totalItemsCount(orderLines)} unds',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.cyan.shade900,
+                                color: AppColors.teal900,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -311,7 +312,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                           icon: const Icon(Icons.add, size: 18),
                           label: const Text('Nuevo', style: TextStyle(fontSize: 12)),
                           style: TextButton.styleFrom(
-                            foregroundColor: Colors.cyan.shade800,
+                            foregroundColor: AppColors.bgBrand,
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                           ),
                         ),
@@ -321,7 +322,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                               ? null
                               : _selectProductAndStartScanning,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.cyan.shade800,
+                            backgroundColor: AppColors.bgBrand,
                             foregroundColor: Colors.white,
                           ),
                           icon: const Icon(Icons.search, size: 18),
@@ -342,7 +343,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                             hintText: 'Buscar por codigo o nombre...',
                             leading: const Icon(Icons.search),
                             elevation: const WidgetStatePropertyAll(0.0),
-                            backgroundColor: WidgetStatePropertyAll(Colors.grey.shade100),
+                            backgroundColor: WidgetStatePropertyAll(AppColors.gray100),
                             shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                             padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
                             onTap: () => controller.openView(),
@@ -383,10 +384,10 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                                 width: 40,
                                 height: 40,
                                 decoration: BoxDecoration(
-                                  color: Colors.cyan.shade50,
+                                  color: AppColors.bgBrandSubtle,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: Icon(Icons.inventory_2, color: Colors.cyan.shade800, size: 20),
+                                child: Icon(Icons.inventory_2, color: AppColors.bgBrand, size: 20),
                               ),
                               title: Text(producto.nombre, style: const TextStyle(fontWeight: FontWeight.bold)),
                               subtitle: Column(
@@ -395,7 +396,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                                   Text(producto.codigoPersonalizado ?? 'Sin código'),
                                   Text(
                                     'Stock: ${item.stock} | Precio: \$${item.precioVenta.toStringAsFixed(2)} | Costo: \$${item.costoPromedio.toStringAsFixed(2)}',
-                                    style: const TextStyle(fontSize: 12, color: Colors.black54),
+                                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                                   ),
                                 ],
                               ),
@@ -419,7 +420,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                           ? null
                           : _openScanner,
                       style: IconButton.styleFrom(
-                        backgroundColor: Colors.cyan.shade800,
+                        backgroundColor: AppColors.bgBrand,
                       ),
                       icon: const Icon(Icons.qr_code_scanner),
                     ),
@@ -445,7 +446,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
           ),
           if (_isLoading)
             Container(
-              color: Colors.black.withValues(alpha: 0.3),
+              color: AppColors.textPrimary.withValues(alpha: 0.3),
               child: const Center(
                 child: CircularProgressIndicator(color: Colors.white),
               ),
@@ -460,7 +461,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 60, horizontal: 20),
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: AppColors.gray300),
         borderRadius: BorderRadius.circular(16),
         color: Colors.white,
       ),
@@ -469,20 +470,20 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.grey.shade50,
+              color: AppColors.gray50,
               shape: BoxShape.circle,
             ),
             child: Icon(
               Icons.inventory_2_outlined,
               size: 40,
-              color: Colors.grey.shade400,
+              color: AppColors.gray400,
             ),
           ),
           const SizedBox(height: 16),
           Text(
             'Tu orden de entrada esta vacia',
             style: TextStyle(
-              color: Colors.grey.shade600,
+              color: AppColors.gray600,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -500,16 +501,16 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.cyan.shade50,
+        color: AppColors.bgBrandSubtle,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.cyan.shade100),
+        border: Border.all(color: AppColors.teal100),
       ),
       child: Column(
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Costo total', style: TextStyle(color: Colors.grey)),
+              const Text('Costo total', style: TextStyle(color: AppColors.gray500)),
               Text(
                 currency.format(cost),
                 style: const TextStyle(fontWeight: FontWeight.bold),
@@ -520,7 +521,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Venta esperada', style: TextStyle(color: Colors.grey)),
+              const Text('Venta esperada', style: TextStyle(color: AppColors.gray500)),
               Text(
                 currency.format(sales),
                 style: const TextStyle(fontWeight: FontWeight.bold),
@@ -543,7 +544,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
-                  color: profit >= 0 ? Colors.green.shade700 : Colors.red.shade700,
+                  color: profit >= 0 ? AppColors.textSuccess : AppColors.textDanger,
                 ),
               ),
             ],
@@ -566,7 +567,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -582,12 +583,12 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: Colors.cyan.shade50,
+                    color: AppColors.bgBrandSubtle,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     Icons.checkroom,
-                    color: Colors.cyan.shade800,
+                    color: AppColors.bgBrand,
                     size: 28,
                   ),
                 ),
@@ -607,7 +608,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                       Text(
                         '$qty unidades escaneadas',
                         style: TextStyle(
-                          color: Colors.green.shade700,
+                          color: AppColors.textSuccess,
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
                         ),
@@ -822,7 +823,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Codigo asignado a ${product.nombre}'),
-          backgroundColor: Colors.green.shade700,
+          backgroundColor: AppColors.textSuccess,
         ),
       );
       await _goToProductDetail(
@@ -835,7 +836,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(_inventoryErrorMessage(e)),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.iconDanger,
         ),
       );
     }
@@ -898,17 +899,17 @@ class _UnknownBarcodeSheet extends StatelessWidget {
             Text(
               barcode,
               style: TextStyle(
-                color: Colors.cyan.shade800,
+                color: AppColors.bgBrand,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 18),
             ListTile(
               leading: CircleAvatar(
-                backgroundColor: Colors.orange.shade50,
+                backgroundColor: AppColors.bgWarningSubtle,
                 child: Icon(
                   Icons.add_box_outlined,
-                  color: Colors.orange.shade800,
+                  color: AppColors.textWarning,
                 ),
               ),
               title: const Text('Crear producto desde cero'),
@@ -917,8 +918,8 @@ class _UnknownBarcodeSheet extends StatelessWidget {
             ),
             ListTile(
               leading: CircleAvatar(
-                backgroundColor: Colors.cyan.shade50,
-                child: Icon(Icons.link, color: Colors.cyan.shade800),
+                backgroundColor: AppColors.bgBrandSubtle,
+                child: Icon(Icons.link, color: AppColors.bgBrand),
               ),
               title: const Text('Asignar a producto existente'),
               subtitle: const Text(
@@ -990,7 +991,7 @@ class _ProductPickerSheetState extends ConsumerState<_ProductPickerSheet> {
                     return Center(
                       child: Text(
                         'No se encontraron productos',
-                        style: TextStyle(color: Colors.grey.shade500),
+                        style: TextStyle(color: AppColors.gray500),
                       ),
                     );
                   }

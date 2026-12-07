@@ -7,6 +7,7 @@ import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 final receivablesProvider =
     FutureProvider.autoDispose<List<ReceivableClientDrift>>((ref) async {
@@ -51,7 +52,7 @@ class _ReceivablesReportScreenState
     final receivablesAsync = ref.watch(receivablesProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       body: receivablesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text('Error al cargar: $err')),
@@ -67,19 +68,19 @@ class _ReceivablesReportScreenState
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.red.shade100),
+                    border: Border.all(color: AppColors.red100),
                   ),
                   child: Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.red.shade50,
+                          color: AppColors.bgDangerSubtle,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           Icons.money_off,
-                          color: Colors.red.shade700,
+                          color: AppColors.textDanger,
                           size: 30,
                         ),
                       ),
@@ -90,13 +91,13 @@ class _ReceivablesReportScreenState
                           children: [
                             const Text(
                               'Total en la Calle (Fiado)',
-                              style: TextStyle(color: Colors.grey, fontSize: 12),
+                              style: TextStyle(color: AppColors.gray500, fontSize: 12),
                             ),
                             const SizedBox(height: 5),
                             Text(
                               NumberFormat.simpleCurrency().format(totalDebt),
                               style: TextStyle(
-                                color: Colors.red.shade800,
+                                color: AppColors.textDanger,
                                 fontWeight: FontWeight.w900,
                                 fontSize: 24,
                               ),
@@ -104,7 +105,7 @@ class _ReceivablesReportScreenState
                             Text(
                               '${clients.length} cliente(s) con deuda',
                               style: TextStyle(
-                                color: Colors.grey[500],
+                                color: AppColors.gray500,
                                 fontSize: 12,
                               ),
                             ),
@@ -122,7 +123,7 @@ class _ReceivablesReportScreenState
                         Icon(
                           Icons.check_circle_outline,
                           size: 60,
-                          color: Colors.green[300],
+                          color: AppColors.green100,
                         ),
                         const SizedBox(height: 10),
                         const Text(
@@ -134,7 +135,7 @@ class _ReceivablesReportScreenState
                         ),
                         Text(
                           'Todos los clientes estan al dia.',
-                          style: TextStyle(color: Colors.grey[500]),
+                          style: TextStyle(color: AppColors.gray500),
                         ),
                       ],
                     ),
@@ -145,7 +146,7 @@ class _ReceivablesReportScreenState
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: Colors.blueGrey,
+                      color: AppColors.gray600,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -160,7 +161,7 @@ class _ReceivablesReportScreenState
                         margin: const EdgeInsets.only(bottom: 10),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(color: Colors.grey.shade200),
+                          side: BorderSide(color: AppColors.gray200),
                         ),
                         child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(
@@ -168,14 +169,14 @@ class _ReceivablesReportScreenState
                             vertical: 8,
                           ),
                           leading: CircleAvatar(
-                            backgroundColor: Colors.blueGrey.shade50,
+                            backgroundColor: AppColors.gray50,
                             child: Text(
                               client.name.isNotEmpty
                                   ? client.name[0].toUpperCase()
                                   : '?',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: Colors.blueGrey.shade700,
+                                color: AppColors.gray700,
                               ),
                             ),
                           ),
@@ -197,8 +198,8 @@ class _ReceivablesReportScreenState
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: client.lastPaymentDate != null
-                                      ? Colors.grey[500]
-                                      : Colors.orange[700],
+                                      ? AppColors.gray500
+                                      : AppColors.iconWarning,
                                   fontWeight: client.lastPaymentDate == null
                                       ? FontWeight.bold
                                       : FontWeight.normal,
@@ -216,7 +217,7 @@ class _ReceivablesReportScreenState
                                 ),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.red,
+                                  color: AppColors.iconDanger,
                                   fontSize: 16,
                                 ),
                               ),
@@ -224,7 +225,7 @@ class _ReceivablesReportScreenState
                                 'Pendiente',
                                 style: TextStyle(
                                   fontSize: 10,
-                                  color: Colors.grey,
+                                  color: AppColors.gray500,
                                 ),
                               ),
                             ],

@@ -6,6 +6,7 @@ import 'package:inventario_v2/core/db/models/cash_models.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/features/sales/data/repositories/caja_repository.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 final cashRegisterDetailProvider = FutureProvider.family
     .autoDispose<CashSessionDetailDrift, String>((ref, sessionId) async {
@@ -44,7 +45,7 @@ class _CashRegisterDetailScreenState
     final detailAsync = ref.watch(cashRegisterDetailProvider(widget.sessionId));
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       body: detailAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) => Center(child: Text('Error: $err')),
@@ -57,19 +58,19 @@ class _CashRegisterDetailScreenState
           final isAbierta = sesion.estadoSesion == 'abierta';
 
           if (isAbierta) {
-            statusColor = Colors.orange;
+            statusColor = AppColors.iconWarning;
             statusText = 'TURNO EN CURSO';
             statusIcon = Icons.lock_open;
           } else if (diff == 0) {
-            statusColor = Colors.green;
+            statusColor = AppColors.iconSuccess;
             statusText = 'CUADRE PERFECTO';
             statusIcon = Icons.check_circle_outline;
           } else if (diff > 0) {
-            statusColor = Colors.blue;
+            statusColor = AppColors.iconInfo;
             statusText = 'SOBRANTE DE CAJA';
             statusIcon = Icons.arrow_circle_up;
           } else {
-            statusColor = Colors.red;
+            statusColor = AppColors.iconDanger;
             statusText = 'FALTANTE DE CAJA';
             statusIcon = Icons.error_outline;
           }
@@ -178,7 +179,7 @@ class _CashRegisterDetailScreenState
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: Colors.grey[100],
+                          color: AppColors.gray100,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: _MathRow(
@@ -199,7 +200,7 @@ class _CashRegisterDetailScreenState
                         label: 'Ventas a Credito',
                         amount: report.ventasCreditoPendiente,
                         icon: Icons.credit_score,
-                        color: Colors.orange,
+                        color: AppColors.iconWarning,
                       ),
                     ),
                     const SizedBox(width: 15),
@@ -208,7 +209,7 @@ class _CashRegisterDetailScreenState
                         label: 'Ganancia Neta',
                         amount: report.gananciaEstimada,
                         icon: Icons.trending_up,
-                        color: Colors.green,
+                        color: AppColors.iconSuccess,
                       ),
                     ),
                   ],
@@ -218,7 +219,7 @@ class _CashRegisterDetailScreenState
                 if (report.movimientos.isEmpty)
                   const Text(
                     'No hubo gastos en este turno.',
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: AppColors.gray500),
                   )
                 else
                   Container(
@@ -237,7 +238,7 @@ class _CashRegisterDetailScreenState
                           dense: true,
                           leading: const Icon(
                             Icons.arrow_downward,
-                            color: Colors.red,
+                            color: AppColors.iconDanger,
                             size: 18,
                           ),
                           title: Text(
@@ -250,7 +251,7 @@ class _CashRegisterDetailScreenState
                           trailing: Text(
                             '- ${NumberFormat.simpleCurrency().format(item.monto)}',
                             style: const TextStyle(
-                              color: Colors.red,
+                              color: AppColors.iconDanger,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -263,7 +264,7 @@ class _CashRegisterDetailScreenState
                 if (report.ventas.isEmpty)
                   const Text(
                     'No hubo ventas en este turno.',
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: AppColors.gray500),
                   )
                 else
                   Container(
@@ -282,11 +283,11 @@ class _CashRegisterDetailScreenState
                           onTap: () => context.push('/sales-detail/${item.fullId}'),
                           dense: true,
                           leading: CircleAvatar(
-                            backgroundColor: Colors.blue.shade50,
+                            backgroundColor: AppColors.bgInfoSubtle,
                             radius: 14,
                             child: const Icon(
                               Icons.receipt_long,
-                              color: Colors.blue,
+                              color: AppColors.iconInfo,
                               size: 14,
                             ),
                           ),
@@ -300,7 +301,7 @@ class _CashRegisterDetailScreenState
                           trailing: Text(
                             NumberFormat.simpleCurrency().format(item.total),
                             style: const TextStyle(
-                              color: Colors.green,
+                              color: AppColors.iconSuccess,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -331,7 +332,7 @@ class _SectionHeader extends StatelessWidget {
         style: TextStyle(
           fontWeight: FontWeight.bold,
           fontSize: 14,
-          color: Colors.grey[700],
+          color: AppColors.gray700,
         ),
       ),
     );
@@ -350,7 +351,7 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Colors.grey)),
+          Text(label, style: const TextStyle(color: AppColors.gray500)),
           Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
         ],
       ),
@@ -388,7 +389,7 @@ class _MathRow extends StatelessWidget {
                 operator!,
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: Colors.grey,
+                  color: AppColors.gray500,
                 ),
               ),
             ),
@@ -410,7 +411,7 @@ class _MathRow extends StatelessWidget {
                   ? FontWeight.bold
                   : FontWeight.w500,
               fontSize: isResult ? 16 : 14,
-              color: isNegative ? Colors.red : Colors.black87,
+              color: isNegative ? AppColors.iconDanger : AppColors.textPrimary,
             ),
           ),
         ],
@@ -439,14 +440,14 @@ class _StatCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColors.gray200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: color),
           const SizedBox(height: 10),
-          Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+          Text(label, style: TextStyle(fontSize: 12, color: AppColors.gray600)),
           const SizedBox(height: 4),
           Text(
             NumberFormat.compactSimpleCurrency().format(amount),

@@ -13,6 +13,7 @@ import 'package:inventario_v2/features/auth/data/repositories/role_access_reposi
 import 'package:inventario_v2/features/auth/data/repositories/staff_account_repository.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/auth_provider.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/authorization_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 final staffAdminDataProvider = FutureProvider.autoDispose<StaffAdminDataDrift>((
   ref,
@@ -67,10 +68,10 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
     final canDelete = authorization?.can(PermissionCode.staffDelete) ?? false;
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => dataAsync.whenData(_showUserDialog),
-        backgroundColor: Colors.cyan.shade800,
+        backgroundColor: AppColors.bgBrand,
         icon: const Icon(Icons.person_add_alt_1, color: Colors.white),
         label: const Text(
           'Nuevo personal',
@@ -153,12 +154,12 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
                   child: ListTile(
                     contentPadding: const EdgeInsets.all(16),
                     leading: CircleAvatar(
-                      backgroundColor: Colors.cyan.shade50,
+                      backgroundColor: AppColors.bgBrandSubtle,
                       child: Text(
                         user.nombreCompleto.isNotEmpty
                             ? user.nombreCompleto[0].toUpperCase()
                             : '?',
-                        style: TextStyle(color: Colors.cyan.shade900),
+                        style: TextStyle(color: AppColors.teal900),
                       ),
                     ),
                     title: Text(user.nombreCompleto),
@@ -300,7 +301,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
                     Text(
                       'Bodegas asignadas',
                       style: TextStyle(
-                        color: Colors.grey.shade700,
+                        color: AppColors.gray700,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -375,7 +376,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
                       if (ctx.mounted) Navigator.pop(ctx);
                     },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.cyan.shade800,
+                backgroundColor: AppColors.bgBrand,
                 foregroundColor: Colors.white,
               ),
               child: isSaving
@@ -472,7 +473,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(error.toString()),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: AppColors.textDanger,
         ),
       );
       return error.toString();
@@ -498,7 +499,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.orange.shade700,
+              backgroundColor: AppColors.iconWarning,
               foregroundColor: Colors.white,
             ),
             child: const Text('Restablecer'),
@@ -535,7 +536,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
         builder: (ctx) => AlertDialog(
           title: Row(
             children: [
-              Icon(Icons.check_circle, color: Colors.green.shade600),
+              Icon(Icons.check_circle, color: AppColors.iconSuccess),
               const SizedBox(width: 10),
               const Expanded(child: Text('Contraseña restablecida')),
             ],
@@ -556,9 +557,9 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
                   vertical: 16,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
+                  color: AppColors.gray100,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade300),
+                  border: Border.all(color: AppColors.gray300),
                 ),
                 child: Column(
                   children: [
@@ -596,15 +597,15 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.amber.shade50,
+                  color: AppColors.bgWarningSubtle,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.amber.shade200),
+                  border: Border.all(color: AppColors.amber100),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       Icons.info_outline,
-                      color: Colors.amber.shade700,
+                      color: AppColors.iconWarning,
                       size: 20,
                     ),
                     const SizedBox(width: 8),
@@ -628,7 +629,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.cyan.shade800,
+                backgroundColor: AppColors.bgBrand,
                 foregroundColor: Colors.white,
               ),
               child: const Text('Entendido'),
@@ -642,7 +643,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(error.toString()),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: AppColors.textDanger,
         ),
       );
       return;
@@ -682,7 +683,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Invitación reenviada a ${user.correo}'),
-          backgroundColor: Colors.green.shade600,
+          backgroundColor: AppColors.iconSuccess,
         ),
       );
       return;
@@ -691,7 +692,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(error.toString()),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: AppColors.textDanger,
         ),
       );
       return;
@@ -758,7 +759,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(error.toString()),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: AppColors.textDanger,
         ),
       );
     }
@@ -794,19 +795,19 @@ class _SummaryCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.cyan.shade50,
+                  color: AppColors.bgBrandSubtle,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(
                   Icons.groups_2_outlined,
-                  color: Colors.cyan.shade800,
+                  color: AppColors.bgBrand,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   'Administra quién entra al sistema, qué puede hacer y en cuáles bodegas trabaja.',
-                  style: TextStyle(color: Colors.grey.shade700, height: 1.35),
+                  style: TextStyle(color: AppColors.gray700, height: 1.35),
                 ),
               ),
             ],
@@ -845,7 +846,7 @@ class _StatChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
+        color: AppColors.gray100,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),

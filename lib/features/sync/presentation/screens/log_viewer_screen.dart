@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/services/app_logger.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class LogViewerScreen extends ConsumerStatefulWidget {
   const LogViewerScreen({super.key});
@@ -81,7 +82,7 @@ class _LogViewerScreenState extends ConsumerState<LogViewerScreen>
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text("Limpiar", style: TextStyle(color: Colors.red)),
+            child: const Text("Limpiar", style: TextStyle(color: AppColors.iconDanger)),
           ),
         ],
       ),
@@ -110,12 +111,12 @@ class _LogViewerScreenState extends ConsumerState<LogViewerScreen>
     final filteredLines = _getFilteredLines();
 
     return Scaffold(
-      backgroundColor: Colors.grey[900],
+      backgroundColor: AppColors.gray900,
       body: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(12),
-            color: Colors.grey[850],
+            color: AppColors.gray800,
             child: Row(
               children: [
                 Expanded(
@@ -123,10 +124,10 @@ class _LogViewerScreenState extends ConsumerState<LogViewerScreen>
                     style: const TextStyle(color: Colors.white),
                     decoration: InputDecoration(
                       hintText: "Filtrar por texto...",
-                      hintStyle: TextStyle(color: Colors.grey[500]),
-                      prefixIcon: Icon(Icons.search, color: Colors.grey[400]),
+                      hintStyle: TextStyle(color: AppColors.gray500),
+                      prefixIcon: Icon(Icons.search, color: AppColors.gray400),
                       filled: true,
-                      fillColor: Colors.grey[800],
+                      fillColor: AppColors.gray800,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                         borderSide: BorderSide.none,
@@ -140,8 +141,8 @@ class _LogViewerScreenState extends ConsumerState<LogViewerScreen>
                 FilterChip(
                   label: const Text("Solo Errores", style: TextStyle(color: Colors.white)),
                   selected: _onlyErrors,
-                  selectedColor: Colors.red[800],
-                  backgroundColor: Colors.grey[800],
+                  selectedColor: AppColors.textDanger,
+                  backgroundColor: AppColors.gray800,
                   onSelected: (val) => setState(() => _onlyErrors = val),
                 ),
               ],
@@ -157,9 +158,9 @@ class _LogViewerScreenState extends ConsumerState<LogViewerScreen>
                 final isError = line.contains('[ERROR]');
                 final isWarn = line.contains('[WARN]');
 
-                Color textColor = Colors.grey[300]!;
-                if (isError) textColor = Colors.red[400]!;
-                if (isWarn) textColor = Colors.amber[400]!;
+                Color textColor = AppColors.gray300;
+                if (isError) textColor = AppColors.borderDanger;
+                if (isWarn) textColor = AppColors.iconWarning;
 
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
@@ -177,11 +178,11 @@ class _LogViewerScreenState extends ConsumerState<LogViewerScreen>
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: Colors.grey[850],
+            color: AppColors.gray800,
             width: double.infinity,
             child: Text(
               "Mostrando ${filteredLines.length} líneas",
-              style: TextStyle(color: Colors.grey[400], fontSize: 12),
+              style: TextStyle(color: AppColors.gray400, fontSize: 12),
             ),
           ),
         ],

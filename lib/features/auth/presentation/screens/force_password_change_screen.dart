@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventario_v2/core/utils/error_handler.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/auth_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class ForcePasswordChangeScreen extends ConsumerStatefulWidget {
   const ForcePasswordChangeScreen({super.key});
@@ -43,7 +44,7 @@ class _ForcePasswordChangeScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Contrasena actualizada correctamente.'),
-          backgroundColor: Colors.green,
+          backgroundColor: AppColors.iconSuccess,
         ),
       );
 
@@ -53,7 +54,7 @@ class _ForcePasswordChangeScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(ErrorHandler.humanize(e)),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: AppColors.textDanger,
         ),
       );
     } finally {
@@ -66,7 +67,7 @@ class _ForcePasswordChangeScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       appBar: AppBar(
         title: const Text('Actualiza tu contrasena'),
         centerTitle: true,
@@ -98,13 +99,13 @@ class _ForcePasswordChangeScreenState
                       const Icon(
                         Icons.security_rounded,
                         size: 64,
-                        color: Colors.blue,
+                        color: AppColors.iconInfo,
                       ),
                       const SizedBox(height: 24),
                       const Text(
                         'Por motivos de seguridad, debes cambiar tu contrasena antes de continuar.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 16, color: Colors.black87),
+                        style: TextStyle(fontSize: 16, color: AppColors.textPrimary),
                       ),
                       const SizedBox(height: 32),
                       TextFormField(
@@ -168,7 +169,7 @@ class _ForcePasswordChangeScreenState
                         child: ElevatedButton(
                           onPressed: _isLoading ? null : _changePassword,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue.shade800,
+                            backgroundColor: AppColors.textInfo,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),

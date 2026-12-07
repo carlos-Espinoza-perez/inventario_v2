@@ -18,6 +18,7 @@ import 'package:inventario_v2/features/inventory/data/providers/categoria_provid
 import 'package:inventario_v2/features/inventory/presentation/widgets/autocomplete_field_product_create.dart';
 import 'package:inventario_v2/features/inventory/utils/magic_text_parser.dart';
 import 'package:inventario_v2/features/inventory/presentation/providers/product_creation_memory_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class ProductCreateScreen extends ConsumerStatefulWidget {
   final Producto? productToEdit;
@@ -36,7 +37,7 @@ class ProductCreateScreen extends ConsumerStatefulWidget {
 
 class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
     with AppBarConfigMixin {
-  final Color _primaryColor = Colors.cyan.shade800;
+  final Color _primaryColor = AppColors.bgBrand;
   final TextEditingController _nameController = TextEditingController();
   final FocusNode _nameFocusNode = FocusNode();
   
@@ -236,10 +237,10 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
         : <String>[];
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _isSaving ? null : _submitProductBase,
-        backgroundColor: _isSaving ? Colors.grey : _primaryColor,
+        backgroundColor: _isSaving ? AppColors.gray500 : _primaryColor,
         icon: _isSaving
             ? const SizedBox.shrink()
             : const Icon(Icons.save, color: Colors.white),
@@ -271,12 +272,12 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.cyan.withValues(alpha: 0.1),
+                      color: AppColors.bgBrand.withValues(alpha: 0.1),
                       blurRadius: 15,
                       offset: const Offset(0, 5),
                     ),
                   ],
-                  border: Border.all(color: Colors.cyan.shade100, width: 2),
+                  border: Border.all(color: AppColors.teal100, width: 2),
                 ),
                 child: TextField(
                   controller: _nameController,
@@ -286,7 +287,7 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    color: AppColors.textPrimary,
                   ),
                   maxLines: 2,
                   minLines: 1,
@@ -294,7 +295,7 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
                     labelText: 'Describe el producto',
                     hintText: 'Ej: Pantalón Levi\'s negro',
                     labelStyle: TextStyle(
-                      color: Colors.cyan.shade900,
+                      color: AppColors.teal900,
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                     ),
@@ -303,7 +304,7 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
                       horizontal: 16,
                       vertical: 12,
                     ),
-                    prefixIcon: Icon(Icons.search, color: Colors.cyan.shade700),
+                    prefixIcon: Icon(Icons.search, color: AppColors.teal700),
                     suffixIcon: _nameController.text.isNotEmpty ? IconButton(
                       icon: const Icon(Icons.clear, size: 20),
                       onPressed: () {
@@ -322,7 +323,7 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Text('Detección: ', style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.bold)),
+                  const Text('Detección: ', style: TextStyle(fontSize: 12, color: AppColors.gray500, fontWeight: FontWeight.bold)),
                   if (_categoryCtrl.text.isEmpty && _brandCtrl.text.isEmpty)
                     const Chip(
                       label: Text('Escribe para autodetectar', style: TextStyle(fontSize: 12)),
@@ -335,7 +336,7 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
                         _subCategoryCtrl.text.isNotEmpty ? '${_categoryCtrl.text} ❯ ${_subCategoryCtrl.text}' : _categoryCtrl.text,
                         style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
                       ),
-                      backgroundColor: Colors.cyan.shade700,
+                      backgroundColor: AppColors.teal700,
                       onPressed: () => setState(() => _showAdvancedOptions = true),
                       onDeleted: () {
                         setState(() {
@@ -376,12 +377,12 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
                     width: _selectedImagePath != null ? 120 : double.infinity,
                     height: _selectedImagePath != null ? 120 : 60,
                     decoration: BoxDecoration(
-                      color: _selectedImagePath != null ? Colors.white : Colors.cyan.shade50,
+                      color: _selectedImagePath != null ? Colors.white : AppColors.bgBrandSubtle,
                       borderRadius: BorderRadius.circular(_selectedImagePath != null ? 24 : 12),
-                      border: _selectedImagePath != null ? null : Border.all(color: Colors.cyan.shade200),
+                      border: _selectedImagePath != null ? null : Border.all(color: AppColors.teal200),
                       boxShadow: _selectedImagePath != null ? [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
+                          color: AppColors.textPrimary.withValues(alpha: 0.1),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
@@ -422,14 +423,14 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
                     onPressed: () => setState(() => _showAdvancedOptions = true),
                     icon: const Icon(Icons.tune),
                     label: const Text('Opciones Avanzadas / Manuales'),
-                    style: TextButton.styleFrom(foregroundColor: Colors.grey.shade700),
+                    style: TextButton.styleFrom(foregroundColor: AppColors.gray700),
                   ),
                 ),
 
               if (_showAdvancedOptions) ...[
                 const Text(
                   'Detalles Manuales',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.grey),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.gray500),
                 ),
                 const SizedBox(height: 10),
                 Container(
@@ -437,7 +438,7 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(color: AppColors.gray200),
                   ),
                   child: Column(
                     children: [
@@ -471,12 +472,12 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
                           labelText: 'Modelo / Rasgos (Opcional)',
                           hintText: 'Ej: Air Max, Rayado...',
                           filled: true,
-                          fillColor: Colors.grey[50],
+                          fillColor: AppColors.gray50,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide: BorderSide.none,
                           ),
-                          prefixIcon: Icon(Icons.edit_note, color: Colors.grey[400]),
+                          prefixIcon: Icon(Icons.edit_note, color: AppColors.gray400),
                           contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
                         ),
                       ),
@@ -489,7 +490,7 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
                 const SizedBox(height: 25),
                 const Text(
                   'Tallas detectadas (Opcional):',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.grey),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.gray500),
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -666,7 +667,7 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+        SnackBar(content: Text(e.toString()), backgroundColor: AppColors.iconDanger),
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);

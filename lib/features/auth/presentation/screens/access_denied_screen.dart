@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 /// Pantalla que se muestra cuando el usuario no tiene permiso
 /// para acceder a una sección del sistema.
@@ -12,7 +13,7 @@ class AccessDeniedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
@@ -22,13 +23,13 @@ class AccessDeniedScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: Colors.red.shade50,
+                  color: AppColors.bgDangerSubtle,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.lock_outline_rounded,
                   size: 64,
-                  color: Colors.red.shade400,
+                  color: AppColors.borderDanger,
                 ),
               ),
               const SizedBox(height: 32),
@@ -37,7 +38,7 @@ class AccessDeniedScreen extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black87,
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 16),
@@ -48,7 +49,7 @@ class AccessDeniedScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 16,
-                  color: Colors.grey.shade600,
+                  color: AppColors.gray600,
                   height: 1.5,
                 ),
               ),
@@ -65,7 +66,7 @@ class AccessDeniedScreen extends StatelessWidget {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.cyan.shade800,
+                    backgroundColor: AppColors.bgBrand,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),

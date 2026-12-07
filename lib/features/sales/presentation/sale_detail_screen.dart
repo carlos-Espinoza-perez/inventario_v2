@@ -7,6 +7,7 @@ import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:inventario_v2/features/sales/presentation/sales_dashboard_screen.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 final saleDetailProvider =
     FutureProvider.autoDispose.family<SaleDetailDrift, String>((
@@ -68,7 +69,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
         final isPaid = sale.estaPagada;
 
         return Scaffold(
-          backgroundColor: Colors.grey[100],
+          backgroundColor: AppColors.gray100,
           bottomNavigationBar: (isCredit && !isPaid)
               ? Container(
                   padding: const EdgeInsets.all(20),
@@ -86,7 +87,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                     child: ElevatedButton.icon(
                       onPressed: () => _showAddPaymentModal(context, balance),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green[700],
+                        backgroundColor: AppColors.textSuccess,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -117,7 +118,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
+                        color: AppColors.textPrimary.withValues(alpha: 0.05),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -132,21 +133,21 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                         ),
                         decoration: BoxDecoration(
                           color: isPaid
-                              ? Colors.green.shade50
-                              : Colors.orange.shade50,
+                              ? AppColors.bgSuccessSubtle
+                              : AppColors.bgWarningSubtle,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: isPaid
-                                ? Colors.green.shade200
-                                : Colors.orange.shade200,
+                                ? AppColors.green100
+                                : AppColors.amber100,
                           ),
                         ),
                         child: Text(
                           isPaid ? 'COMPLETADO' : 'PENDIENTE DE PAGO',
                           style: TextStyle(
                             color: isPaid
-                                ? Colors.green.shade800
-                                : Colors.orange.shade800,
+                                ? AppColors.textSuccess
+                                : AppColors.textWarning,
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
                           ),
@@ -155,14 +156,14 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                       const SizedBox(height: 10),
                       Text(
                         'Valor Total Venta',
-                        style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                        style: TextStyle(color: AppColors.gray500, fontSize: 12),
                       ),
                       Text(
                         NumberFormat.simpleCurrency().format(sale.venta.totalVenta),
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 32,
-                          color: Colors.black87,
+                          color: AppColors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 5),
@@ -170,7 +171,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                         DateFormat(
                           'dd MMMM yyyy, hh:mm a',
                         ).format(sale.venta.fechaVenta),
-                        style: TextStyle(color: Colors.grey[400], fontSize: 12),
+                        style: TextStyle(color: AppColors.gray400, fontSize: 12),
                       ),
                     ],
                   ),
@@ -186,8 +187,8 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                   child: Row(
                     children: [
                       CircleAvatar(
-                        backgroundColor: Colors.blue.shade50,
-                        child: Icon(Icons.person, color: Colors.blue.shade700),
+                        backgroundColor: AppColors.bgInfoSubtle,
+                        child: Icon(Icons.person, color: AppColors.textInfo),
                       ),
                       const SizedBox(width: 12),
                       Column(
@@ -203,7 +204,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                           Text(
                             'Ticket: ${sale.venta.id.substring(0, 8).toUpperCase()}',
                             style: const TextStyle(
-                              color: Colors.grey,
+                              color: AppColors.gray500,
                               fontSize: 12,
                             ),
                           ),
@@ -216,7 +217,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.grey[100],
+                          color: AppColors.gray100,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -252,7 +253,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                         leading: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.grey[50],
+                            color: AppColors.gray50,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -320,13 +321,13 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: isPaid
-                                ? Colors.green.shade50
-                                : Colors.red.shade50,
+                                ? AppColors.bgSuccessSubtle
+                                : AppColors.bgDangerSubtle,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: isPaid
-                                  ? Colors.green.shade100
-                                  : Colors.red.shade100,
+                                  ? AppColors.green100
+                                  : AppColors.red100,
                             ),
                           ),
                           child: Column(
@@ -336,7 +337,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                                 value: NumberFormat.simpleCurrency().format(
                                   sale.venta.totalPagado,
                                 ),
-                                textColor: Colors.green[700],
+                                textColor: AppColors.textSuccess,
                               ),
                               const Divider(),
                               _SummaryRow(
@@ -346,8 +347,8 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                                 ),
                                 isBold: true,
                                 textColor: isPaid
-                                    ? Colors.green[700]
-                                    : Colors.red[700],
+                                    ? AppColors.textSuccess
+                                    : AppColors.textDanger,
                               ),
                             ],
                           ),
@@ -375,7 +376,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                         return ListTile(
                           leading: const Icon(
                             Icons.check_circle,
-                            color: Colors.green,
+                            color: AppColors.iconSuccess,
                             size: 20,
                           ),
                           title: Text(
@@ -389,7 +390,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                             payment.metodoPago,
                             style: const TextStyle(
                               fontSize: 12,
-                              color: Colors.grey,
+                              color: AppColors.gray500,
                             ),
                           ),
                         );
@@ -429,7 +430,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Abono registrado con exito'),
-              backgroundColor: Colors.green,
+              backgroundColor: AppColors.iconSuccess,
             ),
           );
         },
@@ -438,7 +439,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Error al registrar: $e'),
-              backgroundColor: Colors.red,
+              backgroundColor: AppColors.iconDanger,
             ),
           );
         },
@@ -498,7 +499,7 @@ class _AddPaymentModalContentState extends State<_AddPaymentModalContent> {
           const SizedBox(height: 10),
           Text(
             'Saldo actual: ${NumberFormat.simpleCurrency().format(widget.currentBalance)}',
-            style: TextStyle(color: Colors.grey[600]),
+            style: TextStyle(color: AppColors.gray600),
           ),
           const SizedBox(height: 20),
           TextField(
@@ -527,7 +528,7 @@ class _AddPaymentModalContentState extends State<_AddPaymentModalContent> {
                       content: Text(
                         'Monto invalido. Debe ser mayor a 0 y menor o igual a ${NumberFormat.simpleCurrency().format(widget.currentBalance)}',
                       ),
-                      backgroundColor: Colors.red,
+                      backgroundColor: AppColors.iconDanger,
                     ),
                   );
                   return;
@@ -539,7 +540,7 @@ class _AddPaymentModalContentState extends State<_AddPaymentModalContent> {
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green[700],
+                backgroundColor: AppColors.textSuccess,
               ),
               child: const Text(
                 'GUARDAR ABONO',
@@ -567,7 +568,7 @@ class _SectionTitle extends StatelessWidget {
         style: const TextStyle(
           fontWeight: FontWeight.bold,
           fontSize: 14,
-          color: Colors.grey,
+          color: AppColors.gray500,
         ),
       ),
     );
@@ -596,14 +597,14 @@ class _SummaryRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(color: Colors.grey[600], fontSize: fontSize),
+          style: TextStyle(color: AppColors.gray600, fontSize: fontSize),
         ),
         Text(
           value,
           style: TextStyle(
             fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
             fontSize: fontSize,
-            color: textColor ?? Colors.black,
+            color: textColor ?? AppColors.textPrimary,
           ),
         ),
       ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class WarehouseItem extends StatelessWidget {
   final String name;
@@ -21,7 +22,7 @@ class WarehouseItem extends StatelessWidget {
         // Mismo estilo de sombra que el Dashboard
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: AppColors.textPrimary.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -34,8 +35,8 @@ class WarehouseItem extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           // Usamos el efecto de ola suave que configuramos antes
-          splashColor: Colors.blue.withValues(alpha: 0.1),
-          highlightColor: Colors.blue.withValues(alpha: 0.05),
+          splashColor: AppColors.iconInfo.withValues(alpha: 0.1),
+          highlightColor: AppColors.iconInfo.withValues(alpha: 0.05),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             child: Row(
@@ -44,12 +45,12 @@ class WarehouseItem extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.blue.withValues(alpha: 0.1),
+                    color: AppColors.iconInfo.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     Icons.warehouse_rounded, // Icono de bodega
-                    color: Colors.blue,
+                    color: AppColors.iconInfo,
                     size: 22,
                   ),
                 ),
@@ -62,7 +63,7 @@ class WarehouseItem extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: Colors.black87,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                 ),
@@ -72,13 +73,13 @@ class WarehouseItem extends StatelessWidget {
                   Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 16,
-                    color: Colors.grey[400],
+                    color: AppColors.gray400,
                   )
                 else
                   PopupMenuButton<String>(
                     icon: Icon(
                       Icons.more_vert_rounded,
-                      color: Colors.grey[600],
+                      color: AppColors.gray600,
                     ),
                     onSelected: (value) {
                       if (value == 'inventory') {

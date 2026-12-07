@@ -9,6 +9,7 @@ import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/auth/data/repositories/role_access_repository.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/auth_provider.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/authorization_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 /// Provider que carga los datos necesarios para el hub de administración.
 /// Reutiliza la misma lógica que staffAdminDataProvider.
@@ -60,7 +61,7 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen>
     final authState = ref.watch(authorizationStateProvider).value;
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       body: dataAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text('Error: $err')),
@@ -78,7 +79,7 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen>
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 12),
@@ -87,8 +88,8 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen>
             if (authState?.can(PermissionCode.staffRead) ?? false)
               _AdminCard(
                 icon: Icons.groups_2_outlined,
-                iconColor: Colors.blue,
-                iconBgColor: Colors.blue.shade50,
+                iconColor: AppColors.iconInfo,
+                iconBgColor: AppColors.bgInfoSubtle,
                 title: 'Personal',
                 subtitle: '${data.users.length} usuarios registrados',
                 description: 'Crear, editar y gestionar miembros del equipo. '
@@ -113,8 +114,8 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen>
             if (authState?.can(PermissionCode.warehouseRead) ?? false)
               _AdminCard(
                 icon: Icons.warehouse_outlined,
-                iconColor: Colors.teal,
-                iconBgColor: Colors.teal.shade50,
+                iconColor: AppColors.bgBrand,
+                iconBgColor: AppColors.bgBrandSubtle,
                 title: 'Bodegas',
                 subtitle: '${data.warehouses.length} bodegas activas',
                 description: 'Administrar bodegas, puntos de venta y '
@@ -130,7 +131,7 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen>
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 12),
@@ -138,8 +139,8 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen>
             // Sincronización
             _AdminCard(
               icon: Icons.cloud_sync_outlined,
-              iconColor: Colors.cyan,
-              iconBgColor: Colors.cyan.shade50,
+              iconColor: AppColors.bgBrand,
+              iconBgColor: AppColors.bgBrandSubtle,
               title: 'Sincronización',
               subtitle: 'Estado de la conexión con el servidor',
               description: 'Monitorear contadores locales, ver estado de sync '
@@ -151,8 +152,8 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen>
             if (authState?.isAdmin ?? false)
               _AdminCard(
                 icon: Icons.bug_report_outlined,
-                iconColor: Colors.orange,
-                iconBgColor: Colors.orange.shade50,
+                iconColor: AppColors.iconWarning,
+                iconBgColor: AppColors.bgWarningSubtle,
                 title: 'Registro del sistema',
                 subtitle: 'Logs de actividad y errores',
                 description: 'Ver el registro en vivo del sistema para '
@@ -175,7 +176,7 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen>
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Colors.cyan.shade700, Colors.cyan.shade900],
+          colors: [AppColors.teal700, AppColors.teal900],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -278,7 +279,7 @@ class _AdminCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+                          color: AppColors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -287,7 +288,7 @@ class _AdminCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: Colors.grey.shade600,
+                          color: AppColors.gray600,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -295,7 +296,7 @@ class _AdminCard extends StatelessWidget {
                         description,
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.grey.shade500,
+                          color: AppColors.gray500,
                           height: 1.3,
                         ),
                       ),
@@ -304,7 +305,7 @@ class _AdminCard extends StatelessWidget {
                 ),
                 Icon(
                   Icons.arrow_forward_ios,
-                  color: Colors.grey.shade400,
+                  color: AppColors.gray400,
                   size: 16,
                 ),
               ],

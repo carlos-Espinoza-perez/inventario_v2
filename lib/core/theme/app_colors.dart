@@ -33,6 +33,12 @@ class AppColors {
   static const Color gray800 = Color(0xFF1F2937);
   static const Color gray900 = Color(0xFF111827);
 
+  // --- Primitivos de estado (tono 100, para bordes/rellenos suaves) ---
+  static const Color green100 = Color(0xFFD1FAE5);
+  static const Color amber100 = Color(0xFFFEF3C7);
+  static const Color red100 = Color(0xFFFEE2E2);
+  static const Color blue100 = Color(0xFFDBEAFE);
+
   // --- Semánticos: fondos ---
   static const Color bgCanvas = gray50;
   static const Color bgSurface = gray0;

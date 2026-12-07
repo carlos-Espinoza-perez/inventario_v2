@@ -10,6 +10,7 @@ import 'package:inventario_v2/core/utils/error_handler.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/auth_provider.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/authorization_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class UserProfileScreen extends ConsumerStatefulWidget {
   const UserProfileScreen({super.key});
@@ -42,7 +43,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
     final usuario = ref.watch(authControllerProvider.notifier).usuarioActual;
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -50,8 +51,8 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
             const SizedBox(height: 20),
             CircleAvatar(
               radius: 50,
-              backgroundColor: Colors.blue.shade100,
-              child: const Icon(Icons.person, size: 60, color: Colors.blue),
+              backgroundColor: AppColors.blue100,
+              child: const Icon(Icons.person, size: 60, color: AppColors.iconInfo),
             ),
             const SizedBox(height: 20),
             Text(
@@ -61,7 +62,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
             const SizedBox(height: 8),
             Text(
               usuario?.correo ?? 'Sin correo',
-              style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+              style: TextStyle(fontSize: 16, color: AppColors.gray600),
             ),
             const SizedBox(height: 32),
             CustomCard(
@@ -72,12 +73,12 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.teal.shade50,
+                      color: AppColors.bgBrandSubtle,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       Icons.cloud_sync,
-                      color: Colors.teal.shade700,
+                      color: AppColors.teal700,
                       size: 28,
                     ),
                   ),
@@ -91,20 +92,20 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Colors.black87,
+                            color: AppColors.textPrimary,
                           ),
                         ),
                         SizedBox(height: 4),
                         Text(
                           "Monitorear contadores locales y ver logs del sistema en vivo",
-                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                         ),
                       ],
                     ),
                   ),
                   const Icon(
                     Icons.arrow_forward_ios,
-                    color: Colors.grey,
+                    color: AppColors.gray500,
                     size: 16,
                   ),
                 ],
@@ -119,12 +120,12 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.orange.shade50,
+                      color: AppColors.bgWarningSubtle,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       Icons.lock_reset,
-                      color: Colors.orange.shade700,
+                      color: AppColors.iconWarning,
                       size: 28,
                     ),
                   ),
@@ -138,20 +139,20 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Colors.black87,
+                            color: AppColors.textPrimary,
                           ),
                         ),
                         SizedBox(height: 4),
                         Text(
                           "Actualizar tu contraseña de acceso al sistema",
-                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                         ),
                       ],
                     ),
                   ),
                   const Icon(
                     Icons.arrow_forward_ios,
-                    color: Colors.grey,
+                    color: AppColors.gray500,
                     size: 16,
                   ),
                 ],
@@ -179,12 +180,12 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.cyan.shade50,
+                            color: AppColors.bgBrandSubtle,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
                             Icons.settings_outlined,
-                            color: Colors.cyan.shade700,
+                            color: AppColors.teal700,
                             size: 28,
                           ),
                         ),
@@ -198,7 +199,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.black87,
+                                  color: AppColors.textPrimary,
                                 ),
                               ),
                               SizedBox(height: 4),
@@ -206,7 +207,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
                                 "Personal, roles, permisos, bodegas y herramientas del sistema",
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.black54,
+                                  color: AppColors.textSecondary,
                                 ),
                               ),
                             ],
@@ -214,7 +215,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
                         ),
                         const Icon(
                           Icons.arrow_forward_ios,
-                          color: Colors.grey,
+                          color: AppColors.gray500,
                           size: 16,
                         ),
                       ],
@@ -243,7 +244,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(ErrorHandler.humanize(e)),
-                              backgroundColor: Colors.orange.shade600,
+                              backgroundColor: AppColors.iconWarning,
                               behavior: SnackBarBehavior.floating,
                             ),
                           );
@@ -254,12 +255,12 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
                         }
                       },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red.shade50,
-                  foregroundColor: Colors.red.shade700,
+                  backgroundColor: AppColors.bgDangerSubtle,
+                  foregroundColor: AppColors.textDanger,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: Colors.red.shade200),
+                    side: BorderSide(color: AppColors.red100),
                   ),
                 ),
                 icon: _isLoggingOut
@@ -268,7 +269,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.red.shade700,
+                          color: AppColors.textDanger,
                         ),
                       )
                     : const Icon(Icons.logout),
@@ -341,7 +342,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Contraseña actualizada correctamente'),
-          backgroundColor: Colors.green,
+          backgroundColor: AppColors.iconSuccess,
         ),
       );
     } catch (e) {
@@ -367,7 +368,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
               children: [
                 const Text(
                   'Ingresa tu nueva contraseña. Debe tener al menos 6 caracteres.',
-                  style: TextStyle(color: Colors.black54),
+                  style: TextStyle(color: AppColors.textSecondary),
                 ),
                 if (_dialogError != null) ...[
                   const SizedBox(height: 16),
@@ -375,16 +376,16 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.red.shade50,
+                      color: AppColors.bgDangerSubtle,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.red.shade200),
+                      border: Border.all(color: AppColors.red100),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
                           Icons.error_outline,
-                          color: Colors.red.shade700,
+                          color: AppColors.textDanger,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
@@ -392,7 +393,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
                           child: Text(
                             _dialogError!,
                             style: TextStyle(
-                              color: Colors.red.shade800,
+                              color: AppColors.textDanger,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -469,7 +470,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
         ElevatedButton(
           onPressed: _isLoading ? null : _submit,
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.blue.shade800,
+            backgroundColor: AppColors.textInfo,
             foregroundColor: Colors.white,
           ),
           child: _isLoading

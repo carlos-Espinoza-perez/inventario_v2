@@ -8,6 +8,7 @@ import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/categoria_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/producto_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class CategoryTreeScreen extends ConsumerStatefulWidget {
   const CategoryTreeScreen({super.key});
@@ -39,7 +40,7 @@ class _CategoryTreeScreenState extends ConsumerState<CategoryTreeScreen>
     final productosAsync = ref.watch(listaProductosProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       body: productosAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text('Error: $err')),
@@ -108,7 +109,7 @@ class _TreeSummaryCard extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Colors.cyan.shade800, Colors.cyan.shade600],
+          colors: [AppColors.bgBrand, AppColors.teal600],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -180,7 +181,7 @@ class _CategoryNode extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: AppColors.textPrimary.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -192,10 +193,10 @@ class _CategoryNode extends StatelessWidget {
         leading: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: Colors.cyan.shade50,
+            color: AppColors.bgBrandSubtle,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(Icons.category_outlined, color: Colors.cyan.shade800),
+          child: Icon(Icons.category_outlined, color: AppColors.bgBrand),
         ),
         title: Text(
           category.nombre,
@@ -205,7 +206,7 @@ class _CategoryNode extends StatelessWidget {
           directChildren.isEmpty
               ? '${matchingProducts.length} productos'
               : '${directChildren.length} subcategorias y ${matchingProducts.length} productos',
-          style: TextStyle(color: Colors.grey[600], fontSize: 12),
+          style: TextStyle(color: AppColors.gray600, fontSize: 12),
         ),
         children: [
           ...directChildren.map(
@@ -222,12 +223,12 @@ class _CategoryNode extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.grey.shade50,
+                color: AppColors.gray50,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
                 'Esta categoria aun no tiene contenido asociado.',
-                style: TextStyle(color: Colors.grey[600]),
+                style: TextStyle(color: AppColors.gray600),
               ),
             ),
         ],
@@ -257,9 +258,9 @@ class _BrandSection extends StatelessWidget {
             (brand) => Container(
               margin: const EdgeInsets.only(top: 8),
               decoration: BoxDecoration(
-                color: Colors.grey.shade50,
+                color: AppColors.gray50,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade200),
+                border: Border.all(color: AppColors.gray200),
               ),
               child: ExpansionTile(
                 leading: Container(
@@ -289,10 +290,10 @@ class _BrandSection extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: Colors.cyan.shade50,
+                                color: AppColors.bgBrandSubtle,
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: Icon(Icons.inventory_2_outlined, color: Colors.cyan.shade800),
+                              child: Icon(Icons.inventory_2_outlined, color: AppColors.bgBrand),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -312,7 +313,7 @@ class _BrandSection extends StatelessWidget {
                                         ? 'SKU: ${product.sku}'
                                         : 'SKU no definido',
                                     style: TextStyle(
-                                      color: Colors.grey[600],
+                                      color: AppColors.gray600,
                                       fontSize: 12,
                                     ),
                                   ),

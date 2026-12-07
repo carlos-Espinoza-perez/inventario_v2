@@ -6,6 +6,7 @@ import 'package:inventario_v2/core/db/app_database.dart';
 
 import '../providers/draft_provider.dart';
 import '../providers/secretary_chat_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 /// Tabla temporal del borrador, embebida en el chat. Editable: corregir
 /// cantidad/costo/precio, resolver candidatos y eliminar filas. La edición
@@ -131,7 +132,7 @@ class _StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final (label, color) = switch (status) {
-      'executed' => ('Registrado', Colors.green),
+      'executed' => ('Registrado', AppColors.iconSuccess),
       'discarded' => ('Descartado', scheme.outline),
       'active' => ('En edición', scheme.primary),
       _ => (status, scheme.outline),
@@ -173,7 +174,7 @@ class _DraftItemRow extends ConsumerWidget {
             Icon(
               needsReview ? Icons.warning_amber_rounded : Icons.check_circle,
               size: 16,
-              color: needsReview ? scheme.error : Colors.green,
+              color: needsReview ? scheme.error : AppColors.iconSuccess,
             ),
             const SizedBox(width: 6),
             Expanded(

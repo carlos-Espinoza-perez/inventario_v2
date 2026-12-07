@@ -7,6 +7,7 @@ import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/services/app_logger.dart';
 import 'package:inventario_v2/features/sales/domain/use_cases/registrar_venta_use_case.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
   final List<Map<String, dynamic>> cartItems;
@@ -72,14 +73,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
           children: [
             const Text(
               "Resumen del Carrito",
-              style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
+              style: TextStyle(color: AppColors.gray500, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Container(
               decoration: BoxDecoration(
-                color: Colors.grey[50],
+                color: AppColors.gray50,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade200),
+                border: Border.all(color: AppColors.gray200),
               ),
               child: ListView.separated(
                 shrinkWrap: true,
@@ -107,7 +108,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
             const SizedBox(height: 20),
             const Text(
               "Cliente",
-              style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
+              style: TextStyle(color: AppColors.gray500, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             TextField(
@@ -127,7 +128,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
             const SizedBox(height: 30),
             const Text(
               "Tipo de Venta",
-              style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
+              style: TextStyle(color: AppColors.gray500, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
             Row(
@@ -136,7 +137,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
                   label: "CONTADO",
                   icon: Icons.monetization_on_outlined,
                   isSelected: _saleType == "Contado",
-                  color: Colors.green,
+                  color: AppColors.iconSuccess,
                   onTap: () {
                     setState(() {
                       _saleType = "Contado";
@@ -149,7 +150,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
                   label: "FIADO / CREDITO",
                   icon: Icons.history_edu_outlined,
                   isSelected: _saleType == "Fiado",
-                  color: Colors.orange,
+                  color: AppColors.iconWarning,
                   onTap: () => setState(() => _saleType = "Fiado"),
                 ),
               ],
@@ -159,9 +160,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.orange.shade50,
+                  color: AppColors.bgWarningSubtle,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.orange.shade200),
+                  border: Border.all(color: AppColors.amber100),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,7 +182,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
                       decoration: InputDecoration(
                         prefixIcon: const Icon(
                           Icons.attach_money,
-                          color: Colors.orange,
+                          color: AppColors.iconWarning,
                         ),
                         filled: true,
                         fillColor: Colors.white,
@@ -200,9 +201,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.grey[50],
+                color: AppColors.gray50,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade200),
+                border: Border.all(color: AppColors.gray200),
               ),
               child: Column(
                 children: [
@@ -223,14 +224,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 18,
-                          color: Colors.black87,
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ],
                   ),
                   if (_saleType == "Fiado") ...[
                     const SizedBox(height: 12),
-                    const Divider(color: Colors.orange, thickness: 1),
+                    const Divider(color: AppColors.iconWarning, thickness: 1),
                     const SizedBox(height: 8),
                     _SummaryRow(
                       label: "(-) Abono Inicial",
@@ -246,7 +247,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
                           style: TextStyle(
                             fontWeight: FontWeight.w900,
                             fontSize: 16,
-                            color: Colors.red,
+                            color: AppColors.iconDanger,
                           ),
                         ),
                         Text(
@@ -254,7 +255,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
                           style: const TextStyle(
                             fontWeight: FontWeight.w900,
                             fontSize: 20,
-                            color: Colors.red,
+                            color: AppColors.iconDanger,
                           ),
                         ),
                       ],
@@ -271,8 +272,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
                 onPressed: _processSale,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _saleType == "Fiado"
-                      ? Colors.orange[800]
-                      : Colors.green[700],
+                      ? AppColors.textWarning
+                      : AppColors.textSuccess,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -328,7 +329,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
                 _saleType == "Fiado"
                     ? Icons.pending_actions
                     : Icons.check_circle,
-                color: _saleType == "Fiado" ? Colors.orange : Colors.green,
+                color: _saleType == "Fiado" ? AppColors.iconWarning : AppColors.iconSuccess,
                 size: 60,
               ),
               const SizedBox(height: 20),
@@ -368,7 +369,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
       };
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: Colors.red),
+        SnackBar(content: Text(message), backgroundColor: AppColors.iconDanger),
       );
     }
   }
@@ -400,21 +401,21 @@ class _SaleTypeCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: isSelected ? color.withValues(alpha: 0.1) : Colors.white,
             border: Border.all(
-              color: isSelected ? color : Colors.grey.shade300,
+              color: isSelected ? color : AppColors.gray300,
               width: isSelected ? 2 : 1,
             ),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
             children: [
-              Icon(icon, color: isSelected ? color : Colors.grey, size: 28),
+              Icon(icon, color: isSelected ? color : AppColors.gray500, size: 28),
               const SizedBox(height: 8),
               Text(
                 label,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
-                  color: isSelected ? color : Colors.grey[700],
+                  color: isSelected ? color : AppColors.gray700,
                 ),
               ),
             ],
@@ -441,12 +442,12 @@ class _SummaryRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(color: Colors.grey[700])),
+        Text(label, style: TextStyle(color: AppColors.gray700)),
         Text(
           NumberFormat.simpleCurrency().format(value),
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: isNegative ? Colors.red : Colors.black,
+            color: isNegative ? AppColors.iconDanger : AppColors.textPrimary,
           ),
         ),
       ],

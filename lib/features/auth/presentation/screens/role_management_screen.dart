@@ -9,6 +9,7 @@ import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/auth/data/repositories/role_access_repository.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/auth_provider.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/authorization_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 final roleManagementDataProvider =
     FutureProvider.autoDispose<RoleManagementDataDrift>((ref) async {
@@ -55,11 +56,11 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
     final canCreate = authorization?.can(PermissionCode.roleCreate) ?? false;
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       floatingActionButton: canCreate
           ? FloatingActionButton.extended(
               onPressed: () => _showRoleDialog(),
-              backgroundColor: Colors.cyan.shade800,
+              backgroundColor: AppColors.bgBrand,
               icon: const Icon(
                 Icons.admin_panel_settings_outlined,
                 color: Colors.white,
@@ -99,12 +100,12 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.cyan.shade50,
+                        color: AppColors.bgBrandSubtle,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Icon(
                         Icons.verified_user_outlined,
-                        color: Colors.cyan.shade800,
+                        color: AppColors.bgBrand,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -112,7 +113,7 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
                       child: Text(
                         'Cada rol puede tener permisos distintos para ver, crear, editar o borrar dentro del sistema.',
                         style: TextStyle(
-                          color: Colors.grey.shade700,
+                          color: AppColors.gray700,
                           height: 1.35,
                         ),
                       ),
@@ -190,7 +191,7 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
                   ...permissionSections.map(
                     (section) => Card(
                       elevation: 0,
-                      color: Colors.grey.shade50,
+                      color: AppColors.gray50,
                       margin: const EdgeInsets.only(bottom: 10),
                       child: Padding(
                         padding: const EdgeInsets.all(12),
@@ -202,7 +203,7 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
                                 Icon(
                                   section.icon,
                                   size: 18,
-                                  color: Colors.cyan.shade800,
+                                  color: AppColors.bgBrand,
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
@@ -261,7 +262,7 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
                 if (dialogContext.mounted) Navigator.pop(dialogContext);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.cyan.shade800,
+                backgroundColor: AppColors.bgBrand,
                 foregroundColor: Colors.white,
               ),
               child: const Text('Guardar'),
@@ -400,7 +401,7 @@ class _RoleCard extends StatelessWidget {
                         role.userAdmin
                             ? 'Administrador con acceso total'
                             : '${enabledCodes.length} permisos activos',
-                        style: TextStyle(color: Colors.grey.shade600),
+                        style: TextStyle(color: AppColors.gray600),
                       ),
                     ],
                   ),
@@ -427,16 +428,16 @@ class _RoleCard extends StatelessWidget {
                   ? [
                       Chip(
                         label: const Text('Acceso total'),
-                        backgroundColor: Colors.cyan.shade50,
-                        side: BorderSide(color: Colors.cyan.shade100),
+                        backgroundColor: AppColors.bgBrandSubtle,
+                        side: BorderSide(color: AppColors.teal100),
                       ),
                     ]
                   : enabledCodes
                         .map(
                           (code) => Chip(
                             label: Text(code),
-                            backgroundColor: Colors.grey.shade100,
-                            side: BorderSide(color: Colors.grey.shade200),
+                            backgroundColor: AppColors.gray100,
+                            side: BorderSide(color: AppColors.gray200),
                           ),
                         )
                         .toList(),

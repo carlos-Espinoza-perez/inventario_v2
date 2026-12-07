@@ -7,6 +7,7 @@ import 'package:inventario_v2/core/db/app_database.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/authorization_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/inventario_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 final productDetailProvider = FutureProvider.autoDispose
     .family<Producto?, String>((ref, id) async {
@@ -88,7 +89,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
     final productAsync = ref.watch(productDetailProvider(widget.productId));
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       body: productAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text('Error: $err')),
@@ -314,7 +315,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                             'Toca el movimiento para ver el detalle completo',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.blue.shade700,
+                              color: AppColors.textInfo,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -562,7 +563,7 @@ class _EditPriceSheetState extends ConsumerState<_EditPriceSheet> {
               _displaySize(widget.variant['talla']),
               _displayCode(widget.variant['sku']),
             ].join(' - '),
-            style: TextStyle(color: Colors.grey[700]),
+            style: TextStyle(color: AppColors.gray700),
           ),
           const SizedBox(height: 16),
           TextField(
@@ -666,7 +667,7 @@ class _ProductSummaryCard extends StatelessWidget {
                 width: 92,
                 height: 92,
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
+                  color: AppColors.gray100,
                   borderRadius: BorderRadius.circular(16),
                   image:
                       product.imagenUrl != null && product.imagenUrl!.isNotEmpty
@@ -680,7 +681,7 @@ class _ProductSummaryCard extends StatelessWidget {
                     ? Icon(
                         Icons.inventory_2_outlined,
                         size: 38,
-                        color: Colors.grey[600],
+                        color: AppColors.gray600,
                       )
                     : null,
               ),
@@ -694,7 +695,7 @@ class _ProductSummaryCard extends StatelessWidget {
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 19,
-                        color: Colors.black87,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -714,7 +715,7 @@ class _ProductSummaryCard extends StatelessWidget {
                           label: 'Precio',
                           value: priceLabel,
                           icon: Icons.sell_outlined,
-                          color: Colors.blue,
+                          color: AppColors.iconInfo,
                         ),
                       ],
                     ),
@@ -749,7 +750,7 @@ class _ProductSummaryCard extends StatelessWidget {
               'Tallas disponibles',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: Colors.black87,
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -787,10 +788,10 @@ class _VariantStockCard extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: Colors.blue.shade50,
+            backgroundColor: AppColors.bgInfoSubtle,
             child: Icon(
               Icons.inventory_2_outlined,
-              color: Colors.blue.shade700,
+              color: AppColors.textInfo,
             ),
           ),
           const SizedBox(width: 12),
@@ -802,13 +803,13 @@ class _VariantStockCard extends StatelessWidget {
                   _displaySize(variant['talla']),
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: Colors.black87,
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   _displayCode(variant['sku']),
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  style: TextStyle(fontSize: 12, color: AppColors.gray600),
                 ),
               ],
             ),
@@ -825,7 +826,7 @@ class _VariantStockCard extends StatelessWidget {
                   ),
                   Text(
                     priceLabel,
-                    style: TextStyle(color: Colors.blue.shade700),
+                    style: TextStyle(color: AppColors.textInfo),
                   ),
                 ],
               ),
@@ -863,10 +864,10 @@ class _PriceHistoryCard extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: Colors.green.shade50,
+            backgroundColor: AppColors.bgSuccessSubtle,
             child: Icon(
               Icons.price_change_outlined,
-              color: Colors.green.shade700,
+              color: AppColors.textSuccess,
             ),
           ),
           const SizedBox(width: 12),
@@ -885,7 +886,7 @@ class _PriceHistoryCard extends StatelessWidget {
                     if (date != null)
                       DateFormat('dd MMM yyyy, hh:mm a').format(date),
                   ].join(' • '),
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  style: TextStyle(fontSize: 12, color: AppColors.gray600),
                 ),
                 if ((row['descripcion']?.toString().trim() ?? '').isNotEmpty)
                   Padding(
@@ -894,7 +895,7 @@ class _PriceHistoryCard extends StatelessWidget {
                       row['descripcion'].toString(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+                      style: TextStyle(fontSize: 12, color: AppColors.gray500),
                     ),
                   ),
               ],
@@ -909,7 +910,7 @@ class _PriceHistoryCard extends StatelessWidget {
               ),
               Text(
                 '${_formatQuantity(qty)} unds',
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                style: TextStyle(fontSize: 12, color: AppColors.gray600),
               ),
             ],
           ),
@@ -939,8 +940,8 @@ class _KardexVariantTile extends StatelessWidget {
       dense: true,
       leading: CircleAvatar(
         radius: 14,
-        backgroundColor: Colors.grey.shade100,
-        child: Icon(Icons.check_rounded, size: 16, color: Colors.grey[700]),
+        backgroundColor: AppColors.gray100,
+        child: Icon(Icons.check_rounded, size: 16, color: AppColors.gray700),
       ),
       title: Text(titleParts.join(' - ')),
       subtitle: Text('${_formatQuantity(qty)} unds'),
@@ -968,10 +969,10 @@ class _SoftCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColors.gray200),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.035),
+            color: AppColors.textPrimary.withValues(alpha: 0.035),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -992,7 +993,7 @@ class _InfoPill extends StatelessWidget {
     required this.label,
     required this.value,
     required this.icon,
-    this.color = Colors.black54,
+    this.color = AppColors.textSecondary,
   });
 
   @override
@@ -1012,7 +1013,7 @@ class _InfoPill extends StatelessWidget {
             '$label: $value',
             style: TextStyle(
               fontSize: 11,
-              color: Colors.grey[800],
+              color: AppColors.gray800,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1038,13 +1039,13 @@ class _MetricTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.grey[50],
+        color: AppColors.gray50,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColors.gray200),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: Colors.grey[600]),
+          Icon(icon, size: 18, color: AppColors.gray600),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -1052,7 +1053,7 @@ class _MetricTile extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                  style: TextStyle(fontSize: 11, color: AppColors.gray600),
                 ),
                 Text(
                   value,
@@ -1080,10 +1081,10 @@ class _SizeChip extends StatelessWidget {
     return Chip(
       label: Text(label),
       visualDensity: VisualDensity.compact,
-      backgroundColor: Colors.blue.shade50,
-      side: BorderSide(color: Colors.blue.shade100),
+      backgroundColor: AppColors.bgInfoSubtle,
+      side: BorderSide(color: AppColors.blue100),
       labelStyle: TextStyle(
-        color: Colors.blue.shade800,
+        color: AppColors.textInfo,
         fontWeight: FontWeight.w700,
       ),
     );

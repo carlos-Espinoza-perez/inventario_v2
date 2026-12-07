@@ -9,6 +9,7 @@ import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/auth_provider.dart';
 import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:inventario_v2/features/sales/data/repositories/caja_repository.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 final gastosActivosProvider = FutureProvider.autoDispose
     .family<List<CajaMovimientosExtra>, String>((ref, cajaSesionId) async {
@@ -61,19 +62,19 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.green.shade50,
+              color: AppColors.bgSuccessSubtle,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.green),
+              border: Border.all(color: AppColors.iconSuccess),
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.fiber_manual_record, size: 10, color: Colors.green),
+                Icon(Icons.fiber_manual_record, size: 10, color: AppColors.iconSuccess),
                 SizedBox(width: 4),
                 Text(
                   'EN CURSO',
                   style: TextStyle(
-                    color: Colors.green,
+                    color: AppColors.iconSuccess,
                     fontWeight: FontWeight.bold,
                     fontSize: 10,
                   ),
@@ -112,7 +113,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
         });
 
         return Scaffold(
-          backgroundColor: Colors.grey[50],
+          backgroundColor: AppColors.gray50,
           bottomNavigationBar: isRegisterOpen
               ? Container(
                   padding: const EdgeInsets.all(20),
@@ -130,7 +131,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
                     child: ElevatedButton.icon(
                       onPressed: _showCloseRegisterDialog,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red.shade700,
+                        backgroundColor: AppColors.textDanger,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -169,7 +170,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
+                  color: AppColors.textPrimary.withValues(alpha: 0.05),
                   blurRadius: 20,
                   offset: const Offset(0, 5),
                 ),
@@ -178,7 +179,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
             child: Icon(
               Icons.point_of_sale,
               size: 80,
-              color: Colors.blueGrey.shade300,
+              color: AppColors.gray400,
             ),
           ),
           const SizedBox(height: 30),
@@ -187,7 +188,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: Colors.black87,
+              color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 10),
@@ -196,7 +197,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
             child: Text(
               'Inicia un nuevo periodo para comenzar a registrar ventas y movimientos.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(color: AppColors.gray500),
             ),
           ),
           const SizedBox(height: 40),
@@ -206,7 +207,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
             child: ElevatedButton(
               onPressed: _openRegister,
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue.shade800,
+                backgroundColor: AppColors.textInfo,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30),
                 ),
@@ -225,11 +226,11 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
           const SizedBox(height: 15),
           TextButton.icon(
             onPressed: () => context.push('/cash-register-history'),
-            icon: const Icon(Icons.history, color: Colors.blueGrey),
+            icon: const Icon(Icons.history, color: AppColors.gray600),
             label: const Text(
               'VER HISTORIAL DE CAJAS',
               style: TextStyle(
-                color: Colors.blueGrey,
+                color: AppColors.gray600,
                 fontWeight: FontWeight.bold,
                 fontSize: 12,
               ),
@@ -274,7 +275,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [Colors.indigo.shade900, Colors.blue.shade800],
+                        colors: [Colors.indigo.shade900, AppColors.textInfo],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -326,13 +327,13 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
                                     label: 'Ventas Efec. (+)',
                                     value: salesCash,
                                     icon: Icons.arrow_upward,
-                                    color: Colors.green.shade200,
+                                    color: AppColors.green100,
                                   ),
                                   _BalanceDetailItem(
                                     label: 'Gastos (-)',
                                     value: totalGastos,
                                     icon: Icons.arrow_downward,
-                                    color: Colors.orange.shade200,
+                                    color: AppColors.amber100,
                                   ),
                                 ],
                               ),
@@ -352,7 +353,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
                                       label: 'Fiado / Credito',
                                       value: credit,
                                       icon: Icons.receipt_long,
-                                      color: Colors.blue.shade200,
+                                      color: AppColors.blue100,
                                     ),
                                     _BalanceDetailItem(
                                       label: 'Ganancia Bruta',
@@ -413,7 +414,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 16,
-              color: Colors.black87,
+              color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 10),
@@ -422,7 +423,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.shade200),
+              border: Border.all(color: AppColors.gray200),
             ),
             child: Column(
               children: [
@@ -475,7 +476,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
                         ? null
                         : () => _addExpense(cajaSesionId),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.orange.shade800,
+                      backgroundColor: AppColors.textWarning,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -509,13 +510,13 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
-                  color: Colors.black87,
+                  color: AppColors.textPrimary,
                 ),
               ),
               if (openingDate != null)
                 Text(
                   DateFormat('dd MMM - HH:mm').format(openingDate),
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  style: TextStyle(fontSize: 12, color: AppColors.gray600),
                 ),
             ],
           ),
@@ -534,11 +535,11 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
                   ),
                   child: Column(
                     children: [
-                      Icon(Icons.history, color: Colors.grey[300], size: 40),
+                      Icon(Icons.history, color: AppColors.gray300, size: 40),
                       const SizedBox(height: 5),
                       Text(
                         'Sin gastos registrados',
-                        style: TextStyle(color: Colors.grey[400]),
+                        style: TextStyle(color: AppColors.gray400),
                       ),
                     ],
                   ),
@@ -558,7 +559,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
                       borderRadius: BorderRadius.circular(12),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.02),
+                          color: AppColors.textPrimary.withValues(alpha: 0.02),
                           blurRadius: 4,
                           offset: const Offset(0, 2),
                         ),
@@ -567,11 +568,11 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
                     child: ListTile(
                       dense: true,
                       leading: CircleAvatar(
-                        backgroundColor: Colors.red.shade50,
+                        backgroundColor: AppColors.bgDangerSubtle,
                         radius: 18,
                         child: Icon(
                           Icons.arrow_downward,
-                          color: Colors.red.shade800,
+                          color: AppColors.textDanger,
                           size: 16,
                         ),
                       ),
@@ -584,13 +585,13 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
                       ),
                       subtitle: Text(
                         DateFormat('HH:mm').format(expense.createdAt),
-                        style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                        style: TextStyle(fontSize: 11, color: AppColors.gray500),
                       ),
                       trailing: Text(
                         '- ${NumberFormat.simpleCurrency().format(expense.monto)}',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: Colors.red.shade700,
+                          color: AppColors.textDanger,
                           fontSize: 14,
                         ),
                       ),
@@ -618,7 +619,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Turno abierto correctamente'),
-            backgroundColor: Colors.green,
+            backgroundColor: AppColors.iconSuccess,
           ),
         );
       }
@@ -627,7 +628,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error al abrir caja: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.iconDanger,
           ),
         );
       }
@@ -672,14 +673,14 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Gasto registrado'),
-            backgroundColor: Colors.orange,
+            backgroundColor: AppColors.iconWarning,
           ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text('Error: $e'), backgroundColor: AppColors.iconDanger),
         );
       }
     } finally {
@@ -728,7 +729,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
             },
             child: const Text(
               'CONFIRMAR',
-              style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+              style: TextStyle(color: AppColors.iconDanger, fontWeight: FontWeight.bold),
             ),
           ),
         ],

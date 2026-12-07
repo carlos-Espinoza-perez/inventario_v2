@@ -7,6 +7,7 @@ import 'package:inventario_v2/core/db/models/report_models.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 final cashAuditProvider = FutureProvider.autoDispose<List<CashAuditDrift>>((
   ref,
@@ -51,7 +52,7 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
     final auditAsync = ref.watch(cashAuditProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       body: auditAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
@@ -76,12 +77,12 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: Colors.blueGrey,
+                      color: AppColors.gray600,
                     ),
                   ),
                   Text(
                     'Ultimos ${cerradas.take(7).length} cierres',
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    style: const TextStyle(fontSize: 12, color: AppColors.gray500),
                   ),
                   const SizedBox(height: 20),
                   Container(
@@ -95,7 +96,7 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
                       BarChartData(
                         borderData: FlBorderData(
                           show: true,
-                          border: Border.all(color: Colors.grey.shade100),
+                          border: Border.all(color: AppColors.gray100),
                         ),
                         titlesData: FlTitlesData(
                           bottomTitles: AxisTitles(
@@ -113,7 +114,7 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
                                     DateFormat('dd/MM').format(cerradas[idx].openedAt),
                                     style: const TextStyle(
                                       fontSize: 9,
-                                      color: Colors.grey,
+                                      color: AppColors.gray500,
                                     ),
                                   ),
                                 );
@@ -136,9 +137,9 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
                         ),
                         barGroups: List.generate(cerradas.take(7).length, (i) {
                           final diff = cerradas[i].diferencia;
-                          var color = Colors.green;
-                          if (diff < 0) color = Colors.red;
-                          if (diff > 0) color = Colors.blue;
+                          var color = AppColors.iconSuccess;
+                          if (diff < 0) color = AppColors.iconDanger;
+                          if (diff > 0) color = AppColors.iconInfo;
                           return BarChartGroupData(
                             x: i,
                             barRods: [
@@ -161,7 +162,7 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.blueGrey,
+                    color: AppColors.gray600,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -171,7 +172,7 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
                       child: _AuditCard(
                         label: 'Cierres Perfectos',
                         value: '$pctPerfectos%',
-                        color: Colors.green,
+                        color: AppColors.iconSuccess,
                         icon: Icons.check_circle,
                       ),
                     ),
@@ -183,8 +184,8 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
                           faltanteAcumulado,
                         ),
                         color: faltanteAcumulado == 0
-                            ? Colors.green
-                            : Colors.red,
+                            ? AppColors.iconSuccess
+                            : AppColors.iconDanger,
                         icon: faltanteAcumulado == 0
                             ? Icons.check_circle
                             : Icons.warning,
@@ -198,7 +199,7 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.blueGrey,
+                    color: AppColors.gray600,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -214,13 +215,13 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
                       final isAbierta = s.estado == 'abierta';
                       Color diffColor;
                       if (isAbierta) {
-                        diffColor = Colors.orange;
+                        diffColor = AppColors.iconWarning;
                       } else if (s.diferencia > 0) {
-                        diffColor = Colors.blue;
+                        diffColor = AppColors.iconInfo;
                       } else if (s.diferencia < 0) {
-                        diffColor = Colors.red;
+                        diffColor = AppColors.iconDanger;
                       } else {
-                        diffColor = Colors.green;
+                        diffColor = AppColors.iconSuccess;
                       }
 
                       return InkWell(
@@ -232,7 +233,7 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.grey.shade100),
+                            border: Border.all(color: AppColors.gray100),
                           ),
                           child: Row(
                             children: [
@@ -272,8 +273,8 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: isAbierta
-                                            ? Colors.orange[800]
-                                            : Colors.grey,
+                                            ? AppColors.textWarning
+                                            : AppColors.gray500,
                                       ),
                                     ),
                                   ],
@@ -354,7 +355,7 @@ class _AuditCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             label,
-            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+            style: TextStyle(fontSize: 12, color: AppColors.gray600),
             textAlign: TextAlign.center,
           ),
         ],

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/auth_provider.dart';
 import 'package:inventario_v2/features/auth/presentation/widgets/headline_custom.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class FormCompanyCreate extends ConsumerStatefulWidget {
   const FormCompanyCreate({super.key});
@@ -61,7 +62,7 @@ class _FormCompanyCreateState extends ConsumerState<FormCompanyCreate> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black,
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -89,7 +90,7 @@ class _FormCompanyCreateState extends ConsumerState<FormCompanyCreate> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black,
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -117,7 +118,7 @@ class _FormCompanyCreateState extends ConsumerState<FormCompanyCreate> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black,
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -147,7 +148,7 @@ class _FormCompanyCreateState extends ConsumerState<FormCompanyCreate> {
                     _onSubmit();
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.teal,
+                    backgroundColor: AppColors.bgBrand,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(55),

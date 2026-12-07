@@ -10,6 +10,7 @@ import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
 
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 final salesListProvider = FutureProvider.autoDispose<List<SalesListItemDrift>>((ref) async {
   // Se re-ejecuta cuando termina una sincronización exitosa con el servidor
@@ -41,12 +42,12 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
       actions: [
         IconButton(
           onPressed: () => context.push('/cash-register-history'),
-          icon: const Icon(Icons.point_of_sale_sharp, color: Colors.blueGrey),
+          icon: const Icon(Icons.point_of_sale_sharp, color: AppColors.gray600),
           tooltip: 'Corte de Caja / Arqueo',
         ),
         IconButton(
           onPressed: () => context.push('/reports'),
-          icon: const Icon(Icons.bar_chart, color: Colors.black87),
+          icon: const Icon(Icons.bar_chart, color: AppColors.textPrimary),
           tooltip: 'Estadisticas',
         ),
       ],
@@ -79,10 +80,10 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
     final isCajaAbierta = dashboardState?.cajaAbierta != null;
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(isCajaAbierta ? '/pos' : '/cash-register'),
-        backgroundColor: Colors.blue[700],
+        backgroundColor: AppColors.textInfo,
         icon: const Icon(Icons.add_shopping_cart, color: Colors.white),
         label: const Text(
           'NUEVA VENTA',
@@ -100,7 +101,7 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
+                  color: AppColors.textPrimary.withValues(alpha: 0.04),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -113,9 +114,9 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
                   onChanged: (val) => setState(() => _searchQuery = val),
                   decoration: InputDecoration(
                     hintText: 'Buscar por cliente o #Ticket...',
-                    prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                    prefixIcon: const Icon(Icons.search, color: AppColors.gray500),
                     filled: true,
-                    fillColor: Colors.grey[100],
+                    fillColor: AppColors.gray100,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
@@ -139,20 +140,20 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
                       _StatusFilterChip(
                         label: 'Pagado',
                         isSelected: _selectedStatus == 'Pagado',
-                        color: Colors.green,
+                        color: AppColors.iconSuccess,
                         onTap: () => setState(() => _selectedStatus = 'Pagado'),
                       ),
                       _StatusFilterChip(
                         label: 'Pendiente',
                         isSelected: _selectedStatus == 'Pendiente',
-                        color: Colors.orange,
+                        color: AppColors.iconWarning,
                         onTap: () =>
                             setState(() => _selectedStatus = 'Pendiente'),
                       ),
                       _StatusFilterChip(
                         label: 'Anulado',
                         isSelected: _selectedStatus == 'Anulado',
-                        color: Colors.red,
+                        color: AppColors.iconDanger,
                         onTap: () => setState(() => _selectedStatus = 'Anulado'),
                       ),
                     ],
@@ -173,12 +174,12 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
                         Icon(
                           Icons.receipt_long_outlined,
                           size: 60,
-                          color: Colors.grey[300],
+                          color: AppColors.gray300,
                         ),
                         const SizedBox(height: 10),
                         Text(
                           'No se encontraron ventas',
-                          style: TextStyle(color: Colors.grey[500]),
+                          style: TextStyle(color: AppColors.gray500),
                         ),
                       ],
                     ),
@@ -216,20 +217,20 @@ class _SaleHistoryCard extends StatelessWidget {
     Color statusBg;
     switch (sale.status) {
       case 'Pagado':
-        statusColor = Colors.green.shade700;
-        statusBg = Colors.green.shade50;
+        statusColor = AppColors.textSuccess;
+        statusBg = AppColors.bgSuccessSubtle;
         break;
       case 'Pendiente':
-        statusColor = Colors.orange.shade800;
-        statusBg = Colors.orange.shade50;
+        statusColor = AppColors.textWarning;
+        statusBg = AppColors.bgWarningSubtle;
         break;
       case 'Anulado':
-        statusColor = Colors.red.shade700;
-        statusBg = Colors.red.shade50;
+        statusColor = AppColors.textDanger;
+        statusBg = AppColors.bgDangerSubtle;
         break;
       default:
-        statusColor = Colors.grey;
-        statusBg = Colors.grey.shade100;
+        statusColor = AppColors.gray500;
+        statusBg = AppColors.gray100;
     }
 
     return Container(
@@ -237,10 +238,10 @@ class _SaleHistoryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade100),
+        border: Border.all(color: AppColors.gray100),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: AppColors.textPrimary.withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -271,7 +272,7 @@ class _SaleHistoryCard extends StatelessWidget {
                         Text(
                           DateFormat('dd MMM - hh:mm a').format(sale.date),
                           style: TextStyle(
-                            color: Colors.grey[500],
+                            color: AppColors.gray500,
                             fontSize: 11,
                           ),
                         ),
@@ -307,12 +308,12 @@ class _SaleHistoryCard extends StatelessWidget {
                     Row(
                       children: [
                         CircleAvatar(
-                          backgroundColor: Colors.blue.shade50,
+                          backgroundColor: AppColors.bgInfoSubtle,
                           radius: 18,
                           child: Icon(
                             Icons.person,
                             size: 18,
-                            color: Colors.blue.shade700,
+                            color: AppColors.textInfo,
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -329,7 +330,7 @@ class _SaleHistoryCard extends StatelessWidget {
                             Text(
                               '${sale.itemsCount} Productos',
                               style: TextStyle(
-                                color: Colors.grey[500],
+                                color: AppColors.gray500,
                                 fontSize: 12,
                               ),
                             ),
@@ -364,7 +365,7 @@ class _StatusFilterChip extends StatelessWidget {
   const _StatusFilterChip({
     required this.label,
     required this.isSelected,
-    this.color = Colors.blue,
+    this.color = AppColors.iconInfo,
     required this.onTap,
   });
 
@@ -381,13 +382,13 @@ class _StatusFilterChip extends StatelessWidget {
             color: isSelected ? color.withValues(alpha: 0.1) : Colors.white,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isSelected ? color : Colors.grey.shade300,
+              color: isSelected ? color : AppColors.gray300,
             ),
           ),
           child: Text(
             label,
             style: TextStyle(
-              color: isSelected ? color : Colors.grey[600],
+              color: isSelected ? color : AppColors.gray600,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
               fontSize: 13,
             ),

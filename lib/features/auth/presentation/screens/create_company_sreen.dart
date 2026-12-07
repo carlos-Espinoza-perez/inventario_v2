@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventario_v2/features/auth/presentation/widgets/all_reserved_login.dart';
 import 'package:inventario_v2/features/auth/presentation/widgets/form_company_create.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class CreateCompanyScreen extends ConsumerWidget {
   const CreateCompanyScreen({super.key});
@@ -20,13 +21,13 @@ class CreateCompanyScreen extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(22),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
+                    color: AppColors.textPrimary.withValues(alpha: 0.1),
                     offset: const Offset(0, 20),
                     blurRadius: 25,
                     spreadRadius: -5,
                   ),
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
+                    color: AppColors.textPrimary.withValues(alpha: 0.1),
                     offset: const Offset(0, 8),
                     blurRadius: 10,
                     spreadRadius: -6,

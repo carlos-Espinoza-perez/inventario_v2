@@ -7,6 +7,7 @@ import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 final financialReportProvider = FutureProvider.autoDispose<FinancialReportDrift>((
   ref,
@@ -60,7 +61,7 @@ class _FinancialReportScreenState extends ConsumerState<FinancialReportScreen>
     final mesLabel = DateFormat('MMMM yyyy').format(DateTime.now());
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       body: reportAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
@@ -76,11 +77,11 @@ class _FinancialReportScreenState extends ConsumerState<FinancialReportScreen>
                   gradient: LinearGradient(
                     colors: [
                       report.utilidadNeta >= 0
-                          ? Colors.green.shade800
-                          : Colors.red.shade800,
+                          ? AppColors.textSuccess
+                          : AppColors.textDanger,
                       report.utilidadNeta >= 0
-                          ? Colors.green.shade600
-                          : Colors.red.shade600,
+                          ? AppColors.iconSuccess
+                          : AppColors.bgDanger,
                     ],
                   ),
                   borderRadius: BorderRadius.circular(20),
@@ -133,7 +134,7 @@ class _FinancialReportScreenState extends ConsumerState<FinancialReportScreen>
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.blueGrey,
+                  color: AppColors.gray600,
                 ),
               ),
               const SizedBox(height: 10),
@@ -148,26 +149,26 @@ class _FinancialReportScreenState extends ConsumerState<FinancialReportScreen>
                     _FinanceRow(
                       label: 'Ingresos Totales (+)',
                       amount: report.ingresos,
-                      color: Colors.blue,
+                      color: AppColors.iconInfo,
                     ),
                     const Divider(),
                     _FinanceRow(
                       label: 'Costo de Venta (-)',
                       amount: report.costoVenta,
-                      color: Colors.red.shade300,
+                      color: AppColors.red100,
                     ),
                     _FinanceRow(
                       label: 'Gastos Operativos (-)',
                       amount: report.gastosOperativos,
-                      color: Colors.orange.shade300,
+                      color: AppColors.amber100,
                     ),
                     const Divider(thickness: 2),
                     _FinanceRow(
                       label: 'GANANCIA REAL (=)',
                       amount: report.utilidadNeta,
                       color: report.utilidadNeta >= 0
-                          ? Colors.green
-                          : Colors.red,
+                          ? AppColors.iconSuccess
+                          : AppColors.iconDanger,
                       isBold: true,
                       fontSize: 18,
                     ),
@@ -181,7 +182,7 @@ class _FinancialReportScreenState extends ConsumerState<FinancialReportScreen>
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.blueGrey,
+                    color: AppColors.gray600,
                   ),
                 ),
                 const SizedBox(height: 15),
@@ -193,7 +194,7 @@ class _FinancialReportScreenState extends ConsumerState<FinancialReportScreen>
                       centerSpaceRadius: 40,
                       sections: [
                         PieChartSectionData(
-                          color: Colors.red.shade300,
+                          color: AppColors.red100,
                           value: report.costoVenta,
                           title:
                               '${((report.costoVenta / report.ingresos) * 100).toStringAsFixed(0)}%',
@@ -206,7 +207,7 @@ class _FinancialReportScreenState extends ConsumerState<FinancialReportScreen>
                         ),
                         if (report.gastosOperativos > 0)
                           PieChartSectionData(
-                            color: Colors.orange.shade300,
+                            color: AppColors.amber100,
                             value: report.gastosOperativos,
                             title:
                                 '${((report.gastosOperativos / report.ingresos) * 100).toStringAsFixed(0)}%',
@@ -219,7 +220,7 @@ class _FinancialReportScreenState extends ConsumerState<FinancialReportScreen>
                           ),
                         if (report.utilidadNeta > 0)
                           PieChartSectionData(
-                            color: Colors.green,
+                            color: AppColors.iconSuccess,
                             value: report.utilidadNeta,
                             title: '${report.margen.toStringAsFixed(0)}%',
                             radius: 55,
@@ -237,14 +238,14 @@ class _FinancialReportScreenState extends ConsumerState<FinancialReportScreen>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _LegendDot(color: Colors.red.shade300, label: 'Costo Venta'),
+                    _LegendDot(color: AppColors.red100, label: 'Costo Venta'),
                     const SizedBox(width: 16),
                     _LegendDot(
-                      color: Colors.orange.shade300,
+                      color: AppColors.amber100,
                       label: 'Gastos Op.',
                     ),
                     const SizedBox(width: 16),
-                    _LegendDot(color: Colors.green, label: 'Ganancia'),
+                    _LegendDot(color: AppColors.iconSuccess, label: 'Ganancia'),
                   ],
                 ),
               ],
@@ -284,7 +285,7 @@ class _FinanceRow extends StatelessWidget {
             style: TextStyle(
               fontSize: fontSize,
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-              color: Colors.black87,
+              color: AppColors.textPrimary,
             ),
           ),
           Text(
@@ -312,7 +313,7 @@ class _LegendDot extends StatelessWidget {
       children: [
         CircleAvatar(radius: 5, backgroundColor: color),
         const SizedBox(width: 5),
-        Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+        Text(label, style: const TextStyle(fontSize: 11, color: AppColors.gray500)),
       ],
     );
   }

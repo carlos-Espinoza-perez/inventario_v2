@@ -11,6 +11,7 @@ import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/db/app_database.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:inventario_v2/features/inventory/presentation/widgets/warehouse_item.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class WarehouseScreen extends ConsumerStatefulWidget {
   const WarehouseScreen({super.key});
@@ -57,7 +58,7 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
+                  color: AppColors.textPrimary.withValues(alpha: 0.03),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -71,7 +72,7 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -81,13 +82,13 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                     _CatalogActionItem(
                       icon: Icons.inventory_2_outlined,
                       label: "Productos",
-                      color: Colors.blue,
+                      color: AppColors.iconInfo,
                       onTap: () => context.push('/product-list'),
                     ),
                     _CatalogActionItem(
                       icon: Icons.category_outlined,
                       label: "Categorías",
-                      color: Colors.cyan,
+                      color: AppColors.bgBrand,
                       onTap: () => context.push('/category-manage'),
                     ),
                     _CatalogActionItem(
@@ -112,14 +113,14 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black87,
+                  color: AppColors.textPrimary,
                 ),
               ),
               Material(
-                color: Colors.blue,
+                color: AppColors.iconInfo,
                 shape: const CircleBorder(),
                 elevation: 4,
-                shadowColor: Colors.blue.withValues(alpha: 0.4),
+                shadowColor: AppColors.iconInfo.withValues(alpha: 0.4),
                 child: InkWell(
                   onTap: () {
                     // Navegar a crear (Implementaremos esto luego)
@@ -144,7 +145,7 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
+                  color: AppColors.textPrimary.withValues(alpha: 0.03),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -157,8 +158,8 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
               },
               decoration: InputDecoration(
                 hintText: "Buscar por nombre...",
-                hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
-                prefixIcon: Icon(Icons.search, color: Colors.grey[400]),
+                hintStyle: TextStyle(color: AppColors.gray400, fontSize: 14),
+                prefixIcon: Icon(Icons.search, color: AppColors.gray400),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -186,12 +187,12 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                         Icon(
                           Icons.warehouse_outlined,
                           size: 60,
-                          color: Colors.grey[300],
+                          color: AppColors.gray300,
                         ),
                         const SizedBox(height: 10),
                         Text(
                           "No hay bodegas encontradas",
-                          style: TextStyle(color: Colors.grey[500]),
+                          style: TextStyle(color: AppColors.gray500),
                         ),
                       ],
                     ),
@@ -299,7 +300,7 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text('Accesos de la bodega actualizados correctamente.'),
-                          backgroundColor: Colors.green,
+                          backgroundColor: AppColors.iconSuccess,
                         ),
                       );
                     }
@@ -308,14 +309,14 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                       ScaffoldMessenger.of(ctx).showSnackBar(
                         SnackBar(
                           content: Text('Error al guardar accesos: $e'),
-                          backgroundColor: Colors.red,
+                          backgroundColor: AppColors.iconDanger,
                         ),
                       );
                     }
                   }
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue.shade800,
+                  backgroundColor: AppColors.textInfo,
                   foregroundColor: Colors.white,
                 ),
                 child: const Text('Guardar'),
@@ -329,7 +330,7 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error al cargar datos: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.iconDanger,
           ),
         );
       }
@@ -373,7 +374,7 @@ class _CatalogActionItem extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
-                color: Colors.grey[800],
+                color: AppColors.gray800,
               ),
             ),
           ],

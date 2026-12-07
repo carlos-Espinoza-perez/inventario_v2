@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:inventario_v2/features/auth/presentation/widgets/all_reserved_login.dart';
 import 'package:inventario_v2/features/auth/presentation/widgets/form_user_create.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class CreateUserScreen extends StatelessWidget {
   const CreateUserScreen({super.key});
@@ -19,13 +20,13 @@ class CreateUserScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(22),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
+                    color: AppColors.textPrimary.withValues(alpha: 0.1),
                     offset: const Offset(0, 20),
                     blurRadius: 25,
                     spreadRadius: -5,
                   ),
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
+                    color: AppColors.textPrimary.withValues(alpha: 0.1),
                     offset: const Offset(0, 8),
                     blurRadius: 10,
                     spreadRadius: -6,

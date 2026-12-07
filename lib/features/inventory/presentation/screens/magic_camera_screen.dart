@@ -4,6 +4,7 @@ import 'package:google_mlkit_image_labeling/google_mlkit_image_labeling.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventario_v2/core/services/app_logger.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 // -----------------------------------------------------------------------------
 // 🧠 BASE DE DATOS LÓGICA (Tu diccionario)
@@ -267,7 +268,7 @@ class _MagicCameraScreenState extends State<MagicCameraScreen> {
     // 1. Si no está lista, mostramos carga
     if (_controller == null || !_controller!.value.isInitialized) {
       return const Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: AppColors.textPrimary,
         body: Center(child: CircularProgressIndicator()),
       );
     }
@@ -290,7 +291,7 @@ class _MagicCameraScreenState extends State<MagicCameraScreen> {
     if (scale < 1) scale = 1 / scale;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.textPrimary,
       body: Stack(
         children: [
           // 1. CÁMARA CON CORRECCIÓN DE ESCALA (Transform.scale)
@@ -310,7 +311,7 @@ class _MagicCameraScreenState extends State<MagicCameraScreen> {
                   child: Row(
                     children: [
                       CircleAvatar(
-                        backgroundColor: Colors.black45,
+                        backgroundColor: AppColors.textMuted,
                         child: const BackButton(color: Colors.white),
                       ),
                       const Spacer(),
@@ -330,7 +331,7 @@ class _MagicCameraScreenState extends State<MagicCameraScreen> {
                             vertical: 12,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.black87,
+                            color: AppColors.textPrimary,
                             borderRadius: BorderRadius.circular(30),
                           ),
                           child: Row(

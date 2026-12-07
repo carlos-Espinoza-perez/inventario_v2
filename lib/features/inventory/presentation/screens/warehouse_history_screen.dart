@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import '../providers/warehouse_history_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class WarehouseHistoryScreen extends ConsumerStatefulWidget {
   final String warehouseId;
@@ -28,7 +29,7 @@ class _WarehouseHistoryScreenState
       actions: [
         IconButton(
           onPressed: () {},
-          icon: const Icon(Icons.calendar_today_rounded, color: Colors.black87),
+          icon: const Icon(Icons.calendar_today_rounded, color: AppColors.textPrimary),
         ),
       ],
     );
@@ -70,7 +71,7 @@ class _WarehouseHistoryScreenState
     );
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       body: Column(
         children: [
           // 1. FILTROS RÁPIDOS
@@ -90,21 +91,21 @@ class _WarehouseHistoryScreenState
                     label: "Entradas",
                     isActive: _selectedFilter == 'Entradas',
                     icon: Icons.arrow_downward_rounded,
-                    color: Colors.green,
+                    color: AppColors.iconSuccess,
                     onTap: () => setState(() => _selectedFilter = 'Entradas'),
                   ),
                   _FilterTab(
                     label: "Salidas",
                     isActive: _selectedFilter == 'Salidas',
                     icon: Icons.arrow_upward_rounded,
-                    color: Colors.red,
+                    color: AppColors.iconDanger,
                     onTap: () => setState(() => _selectedFilter = 'Salidas'),
                   ),
                   _FilterTab(
                     label: "Pendientes",
                     isActive: _selectedFilter == 'Pendientes',
                     icon: Icons.pending_actions_rounded,
-                    color: Colors.orange,
+                    color: AppColors.iconWarning,
                     onTap: () => setState(() => _selectedFilter = 'Pendientes'),
                   ),
                 ],
@@ -164,13 +165,13 @@ class _MovementCard extends StatelessWidget {
     IconData icon;
 
     if (isTraslado) {
-      themeColor = Colors.blue;
+      themeColor = AppColors.iconInfo;
       icon = Icons.swap_horiz_rounded;
     } else if (isEntrada) {
-      themeColor = Colors.green;
+      themeColor = AppColors.iconSuccess;
       icon = Icons.arrow_downward_rounded;
     } else {
-      themeColor = Colors.red;
+      themeColor = AppColors.iconDanger;
       icon = Icons.arrow_upward_rounded;
     }
 
@@ -183,7 +184,7 @@ class _MovementCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: AppColors.textPrimary.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -215,7 +216,7 @@ class _MovementCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: Colors.grey[100],
+                color: AppColors.gray100,
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
@@ -223,7 +224,7 @@ class _MovementCard extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black54,
+                  color: AppColors.textSecondary,
                 ),
               ),
             ),
@@ -238,7 +239,7 @@ class _MovementCard extends StatelessWidget {
             children: [
               Text(
                 movement['referencia'],
-                style: const TextStyle(color: Colors.black87, fontSize: 13),
+                style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
               ),
               const SizedBox(height: 4),
               Row(
@@ -246,19 +247,19 @@ class _MovementCard extends StatelessWidget {
                   Icon(
                     Icons.access_time_rounded,
                     size: 12,
-                    color: Colors.grey[400],
+                    color: AppColors.gray400,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     dateStr,
-                    style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+                    style: TextStyle(fontSize: 12, color: AppColors.gray500),
                   ),
                   const Spacer(),
                   Text(
                     movement['usuario'],
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.grey[400],
+                      color: AppColors.gray400,
                       fontStyle: FontStyle.italic,
                     ),
                   ),
@@ -294,7 +295,7 @@ class _FilterTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeColor = color ?? Colors.black87;
+    final activeColor = color ?? AppColors.textPrimary;
 
     return GestureDetector(
       onTap: onTap,
@@ -305,7 +306,7 @@ class _FilterTab extends StatelessWidget {
           color: isActive ? activeColor.withValues(alpha: 0.1) : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isActive ? activeColor : Colors.grey.shade300,
+            color: isActive ? activeColor : AppColors.gray300,
           ),
         ),
         child: Row(
@@ -314,14 +315,14 @@ class _FilterTab extends StatelessWidget {
               Icon(
                 icon,
                 size: 16,
-                color: isActive ? activeColor : Colors.grey[600],
+                color: isActive ? activeColor : AppColors.gray600,
               ),
               const SizedBox(width: 6),
             ],
             Text(
               label,
               style: TextStyle(
-                color: isActive ? activeColor : Colors.grey[600],
+                color: isActive ? activeColor : AppColors.gray600,
                 fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
                 fontSize: 13,
               ),

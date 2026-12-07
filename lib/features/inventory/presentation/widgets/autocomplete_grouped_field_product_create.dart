@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class _GroupedOption {
   final String label;
@@ -112,15 +113,15 @@ class _OpenAutocompleteGroupedFieldState
               decoration: InputDecoration(
                 labelText: widget.label,
                 filled: true,
-                fillColor: Colors.grey[50],
+                fillColor: AppColors.gray50,
                 prefixIcon: Icon(
                   widget.icon,
                   size: 20,
-                  color: Colors.grey[500],
+                  color: AppColors.gray500,
                 ),
                 suffixIcon: const Icon(
                   Icons.arrow_drop_down,
-                  color: Colors.grey,
+                  color: AppColors.gray500,
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -128,7 +129,7 @@ class _OpenAutocompleteGroupedFieldState
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.cyan.shade800, width: 2),
+                  borderSide: BorderSide(color: AppColors.bgBrand, width: 2),
                 ),
               ),
             );
@@ -159,11 +160,11 @@ class _OpenAutocompleteGroupedFieldState
                       if (option.isHeader) {
                         return Container(
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                          color: Colors.grey[100],
+                          color: AppColors.gray100,
                           child: Text(
                             option.label.toUpperCase(),
                             style: TextStyle(
-                              color: Colors.cyan.shade900,
+                              color: AppColors.teal900,
                               fontWeight: FontWeight.bold,
                               fontSize: 11,
                               letterSpacing: 1.0,

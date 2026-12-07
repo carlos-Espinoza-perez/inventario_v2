@@ -4,6 +4,7 @@ import 'package:inventario_v2/core/db/app_database.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 /// Diagnóstico del secretario (F7.2/F8): métricas del día y trazas por turno
 /// (tools, tokens, latencia, payload enviado, errores). Todo es local
@@ -144,7 +145,7 @@ class _TraceTile extends StatelessWidget {
             ? scheme.error
             : isFallback
             ? scheme.tertiary
-            : Colors.green,
+            : AppColors.iconSuccess,
         size: 20,
       ),
       title: Text(

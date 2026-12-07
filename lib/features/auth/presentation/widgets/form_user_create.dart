@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/auth_provider.dart';
 import 'package:inventario_v2/features/auth/presentation/widgets/headline_custom.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class FormUserCreate extends ConsumerStatefulWidget {
   const FormUserCreate({super.key});
@@ -60,7 +61,7 @@ class _FormUserCreateState extends ConsumerState<FormUserCreate> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(msg),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.iconDanger,
             behavior: SnackBarBehavior.floating,
             duration: const Duration(seconds: 5),
           ),
@@ -89,7 +90,7 @@ class _FormUserCreateState extends ConsumerState<FormUserCreate> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black,
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -117,7 +118,7 @@ class _FormUserCreateState extends ConsumerState<FormUserCreate> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black,
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -145,7 +146,7 @@ class _FormUserCreateState extends ConsumerState<FormUserCreate> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black,
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -173,7 +174,7 @@ class _FormUserCreateState extends ConsumerState<FormUserCreate> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black,
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -201,9 +202,9 @@ class _FormUserCreateState extends ConsumerState<FormUserCreate> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _onSubmit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.teal,
+                    backgroundColor: AppColors.bgBrand,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: Colors.teal.withValues(alpha: 0.5),
+                    disabledBackgroundColor: AppColors.bgBrand.withValues(alpha: 0.5),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(55),
                     ),

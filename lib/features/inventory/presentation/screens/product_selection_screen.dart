@@ -15,6 +15,7 @@ import 'package:inventario_v2/features/inventory/data/providers/producto_provide
 
 import 'product_create_screen.dart';
 import 'product_detail_entry_screen.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 enum ProductSelectionMode { entry, transfer }
 
@@ -120,7 +121,7 @@ class _ProductSelectionScreenState
     }
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       body: SafeArea(
         child: Column(
           children: [
@@ -155,13 +156,13 @@ class _ProductSelectionScreenState
                           Icon(
                             Icons.inventory_2_outlined,
                             size: 64,
-                            color: Colors.grey[300],
+                            color: AppColors.gray300,
                           ),
                           const SizedBox(height: 12),
                           Text(
                             'No se encontraron productos',
                             style: TextStyle(
-                              color: Colors.grey[400],
+                              color: AppColors.gray400,
                               fontSize: 15,
                             ),
                           ),
@@ -203,7 +204,7 @@ class _ProductSelectionScreenState
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: AppColors.textPrimary.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -219,7 +220,7 @@ class _ProductSelectionScreenState
               child: Icon(
                 Icons.arrow_back_ios_new,
                 size: 20,
-                color: Colors.grey[700],
+                color: AppColors.gray700,
               ),
             ),
           ),
@@ -227,7 +228,7 @@ class _ProductSelectionScreenState
           Expanded(
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.grey[100],
+                color: AppColors.gray100,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: TextField(
@@ -239,7 +240,7 @@ class _ProductSelectionScreenState
                       : 'Buscar producto para trasladar...',
                   prefixIcon: Icon(
                     Icons.search,
-                    color: Colors.grey[400],
+                    color: AppColors.gray400,
                     size: 20,
                   ),
                   suffixIcon:
@@ -248,7 +249,7 @@ class _ProductSelectionScreenState
                           icon: Icon(
                             Icons.close,
                             size: 18,
-                            color: Colors.grey[500],
+                            color: AppColors.gray500,
                           ),
                           onPressed: () {
                             setState(() {
@@ -271,7 +272,7 @@ class _ProductSelectionScreenState
             child: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.orange.shade800,
+                color: AppColors.textWarning,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
@@ -307,7 +308,7 @@ class _ProductSelectionScreenState
       height: 220,
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 0),
       decoration: BoxDecoration(
-        color: Colors.black,
+        color: AppColors.textPrimary,
         borderRadius: BorderRadius.circular(16),
       ),
       clipBehavior: Clip.hardEdge,
@@ -317,7 +318,7 @@ class _ProductSelectionScreenState
             MobileScanner(onDetect: _onBarcodeDetected)
           else
             const Center(
-              child: CircularProgressIndicator(color: Colors.orange),
+              child: CircularProgressIndicator(color: AppColors.iconWarning),
             ),
           Positioned(
             bottom: 12,
@@ -330,7 +331,7 @@ class _ProductSelectionScreenState
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.black54,
+                  color: AppColors.textSecondary,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Text(
@@ -354,15 +355,15 @@ class _ProductSelectionScreenState
         selected: isSelected,
         onSelected: (_) => setState(() => _selectedCategoryId = id),
         backgroundColor: Colors.white,
-        selectedColor: Colors.cyan.shade100,
+        selectedColor: AppColors.teal100,
         labelStyle: TextStyle(
-          color: isSelected ? Colors.cyan.shade900 : Colors.black87,
+          color: isSelected ? AppColors.teal900 : AppColors.textPrimary,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(
-            color: isSelected ? Colors.cyan : Colors.grey.shade300,
+            color: isSelected ? AppColors.bgBrand : AppColors.gray300,
           ),
         ),
         showCheckmark: false,
@@ -433,7 +434,7 @@ class _ProductSelectionScreenState
           borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
+              color: AppColors.textPrimary.withValues(alpha: 0.04),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -460,7 +461,7 @@ class _ProductSelectionScreenState
                   children: [
                     Text(
                       categoryName,
-                      style: TextStyle(fontSize: 10, color: Colors.grey[600]),
+                      style: TextStyle(fontSize: 10, color: AppColors.gray600),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -483,15 +484,15 @@ class _ProductSelectionScreenState
                             style: TextStyle(
                               fontSize: 12,
                               color: item.cantidad > 0
-                                  ? Colors.green
-                                  : Colors.red,
+                                  ? AppColors.iconSuccess
+                                  : AppColors.iconDanger,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           Icon(
                             Icons.arrow_forward_ios,
                             size: 12,
-                            color: Colors.grey[400],
+                            color: AppColors.gray400,
                           ),
                         ],
                       )
@@ -500,7 +501,7 @@ class _ProductSelectionScreenState
                         alignment: Alignment.centerRight,
                         child: Icon(
                           Icons.add_circle,
-                          color: Colors.orange.shade800,
+                          color: AppColors.textWarning,
                         ),
                       ),
                   ],
@@ -528,7 +529,7 @@ class _ProductSelectionScreenState
         fit: BoxFit.cover,
         width: double.infinity,
         placeholder: (context, url) =>
-            Center(child: Icon(Icons.image, color: Colors.grey[300], size: 40)),
+            Center(child: Icon(Icons.image, color: AppColors.gray300, size: 40)),
         errorWidget: (context, url, error) => _buildPlaceholder(),
       );
     }
@@ -539,7 +540,7 @@ class _ProductSelectionScreenState
     return Icon(
       Icons.checkroom,
       size: 60,
-      color: Colors.cyan.shade800.withValues(alpha: 0.5),
+      color: AppColors.bgBrand.withValues(alpha: 0.5),
     );
   }
 
@@ -657,7 +658,7 @@ class _ProductSelectionScreenState
         } catch (e) {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('$e'), backgroundColor: Colors.red.shade700),
+            SnackBar(content: Text('$e'), backgroundColor: AppColors.textDanger),
           );
         }
         return;
@@ -711,17 +712,17 @@ class _UnknownBarcodeSheet extends StatelessWidget {
             Text(
               barcode,
               style: TextStyle(
-                color: Colors.cyan.shade800,
+                color: AppColors.bgBrand,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 18),
             ListTile(
               leading: CircleAvatar(
-                backgroundColor: Colors.orange.shade50,
+                backgroundColor: AppColors.bgWarningSubtle,
                 child: Icon(
                   Icons.add_box_outlined,
-                  color: Colors.orange.shade800,
+                  color: AppColors.textWarning,
                 ),
               ),
               title: const Text('Crear producto desde cero'),
@@ -730,8 +731,8 @@ class _UnknownBarcodeSheet extends StatelessWidget {
             ),
             ListTile(
               leading: CircleAvatar(
-                backgroundColor: Colors.cyan.shade50,
-                child: Icon(Icons.link, color: Colors.cyan.shade800),
+                backgroundColor: AppColors.bgBrandSubtle,
+                child: Icon(Icons.link, color: AppColors.bgBrand),
               ),
               title: const Text('Asignar a producto existente'),
               subtitle: const Text(
@@ -803,7 +804,7 @@ class _ProductPickerSheetState extends ConsumerState<_ProductPickerSheet> {
                     return Center(
                       child: Text(
                         'No se encontraron productos',
-                        style: TextStyle(color: Colors.grey.shade500),
+                        style: TextStyle(color: AppColors.gray500),
                       ),
                     );
                   }
@@ -921,7 +922,7 @@ class _VariantSelectorSheetState extends State<_VariantSelectorSheet> {
                             IconButton(
                               icon: const Icon(
                                 Icons.remove_circle_outline,
-                                color: Colors.red,
+                                color: AppColors.iconDanger,
                               ),
                               onPressed: currentQty > 0
                                   ? () => setState(
@@ -933,7 +934,7 @@ class _VariantSelectorSheetState extends State<_VariantSelectorSheet> {
                             IconButton(
                               icon: const Icon(
                                 Icons.add_circle,
-                                color: Colors.green,
+                                color: AppColors.iconSuccess,
                               ),
                               onPressed: currentQty < totalStock
                                   ? () => setState(
@@ -955,8 +956,8 @@ class _VariantSelectorSheetState extends State<_VariantSelectorSheet> {
                 onPressed: tiposItems > 0 ? _confirmSelection : null,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: tiposItems > 0
-                      ? Colors.cyan.shade800
-                      : Colors.grey,
+                      ? AppColors.bgBrand
+                      : AppColors.gray500,
                 ),
                 child: const Text(
                   'AGREGAR SELECCION',

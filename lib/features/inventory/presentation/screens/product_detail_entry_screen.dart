@@ -10,6 +10,7 @@ import 'package:inventario_v2/core/services/app_logger.dart';
 
 import 'package:inventario_v2/features/inventory/data/providers/inventario_provider.dart';
 import 'package:inventario_v2/features/inventory/presentation/widgets/product_label_widget.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class ProductEntryArgs {
   final String productId;
@@ -293,10 +294,10 @@ class _ProductDetailEntryScreenState
     final groupedItems = _getGroupedItems();
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: Colors.cyan.shade800,
+        backgroundColor: AppColors.bgBrand,
         elevation: 0,
         title: asyncData.when(
           loading: () =>
@@ -335,7 +336,7 @@ class _ProductDetailEntryScreenState
               onPressed: () => asyncData.hasValue
                   ? _finishProductEntry(asyncData.value!)
                   : null,
-              backgroundColor: Colors.cyan.shade900,
+              backgroundColor: AppColors.teal900,
               icon: const Icon(Icons.save, color: Colors.white),
               label: Text(
                 "GUARDAR (${_generatedItems.length})",
@@ -366,7 +367,7 @@ class _ProductDetailEntryScreenState
                   horizontal: 20,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.cyan.shade800,
+                  color: AppColors.bgBrand,
                   borderRadius: const BorderRadius.vertical(
                     bottom: Radius.circular(24),
                   ),
@@ -440,7 +441,7 @@ class _ProductDetailEntryScreenState
                         child: ElevatedButton.icon(
                           onPressed: () => _openAddSizesModal(data),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.orange.shade800,
+                            backgroundColor: AppColors.textWarning,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(
@@ -660,16 +661,16 @@ class _ProductDetailEntryScreenState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColors.gray200),
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: CircleAvatar(
-          backgroundColor: Colors.cyan.shade50,
+          backgroundColor: AppColors.bgBrandSubtle,
           child: Text(
             group['size'],
             style: TextStyle(
-              color: Colors.cyan.shade900,
+              color: AppColors.teal900,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -690,14 +691,14 @@ class _ProductDetailEntryScreenState
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: Colors.green.shade50,
+                color: AppColors.bgSuccessSubtle,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.green.shade200),
+                border: Border.all(color: AppColors.green100),
               ),
               child: Text(
                 "x$count",
                 style: TextStyle(
-                  color: Colors.green.shade800,
+                  color: AppColors.textSuccess,
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
                 ),
@@ -714,7 +715,7 @@ class _ProductDetailEntryScreenState
                 isPrinted ? "Etiquetas Generadas" : "No impreso",
                 style: TextStyle(
                   fontSize: 11,
-                  color: isPrinted ? Colors.green : Colors.orange,
+                  color: isPrinted ? AppColors.iconSuccess : AppColors.iconWarning,
                 ),
               ),
             ),
@@ -795,14 +796,14 @@ class _ProductDetailEntryScreenState
 
   void _showErrorSnack(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: Colors.red.shade700),
+      SnackBar(content: Text(msg), backgroundColor: AppColors.textDanger),
     );
   }
 
   Widget _buildSectionTitle(String title) => Text(
     title,
     style: TextStyle(
-      color: Colors.grey.shade800,
+      color: AppColors.gray800,
       fontWeight: FontWeight.bold,
       fontSize: 14,
     ),
@@ -919,7 +920,7 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
 
   void _showError(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: Colors.red.shade700),
+      SnackBar(content: Text(msg), backgroundColor: AppColors.textDanger),
     );
   }
 
@@ -940,13 +941,13 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
   Widget build(BuildContext context) {
     final int qty = int.tryParse(_qtyCtrl.text) ?? 0;
     String confirmationText = "";
-    Color confirmationColor = Colors.grey.shade100;
+    Color confirmationColor = AppColors.gray100;
     IconData confirmationIcon = Icons.print_disabled;
-    Color confirmationTextColor = Colors.grey;
+    Color confirmationTextColor = AppColors.gray500;
 
     if (_shouldPrint && qty > 0) {
-      confirmationColor = Colors.green.shade50;
-      confirmationTextColor = Colors.green.shade800;
+      confirmationColor = AppColors.bgSuccessSubtle;
+      confirmationTextColor = AppColors.textSuccess;
       confirmationIcon = Icons.print;
       confirmationText = _onePerLot
           ? "Se imprimirá 1 etiqueta para todo el lote."
@@ -995,7 +996,7 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
                   return ChoiceChip(
                     label: Text(talla),
                     selected: _selectedSize == talla,
-                    selectedColor: Colors.orange.shade100,
+                    selectedColor: AppColors.amber100,
                     onSelected: (_) => setState(() => _selectedSize = talla),
                   );
                 },
@@ -1070,7 +1071,7 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300),
+                border: Border.all(color: AppColors.gray300),
               ),
               child: Column(
                 children: [
@@ -1081,7 +1082,7 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
                           label: "Generar nuevo",
                           icon: Icons.auto_awesome,
                           isSelected: _qrMode == QrMode.generate,
-                          color: Colors.cyan.shade800,
+                          color: AppColors.bgBrand,
                           onTap: () => setState(() {
                             _qrMode = QrMode.generate;
                             _scannedCode = null;
@@ -1111,7 +1112,7 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
                               children: [
                                 Icon(
                                   Icons.check_circle,
-                                  color: Colors.green.shade700,
+                                  color: AppColors.textSuccess,
                                   size: 20,
                                 ),
                                 const SizedBox(width: 8),
@@ -1168,7 +1169,7 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300),
+                border: Border.all(color: AppColors.gray300),
               ),
               child: Column(
                 children: [
@@ -1181,7 +1182,7 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
                       ),
                     ),
                     value: _shouldPrint,
-                    activeThumbColor: Colors.orange.shade800,
+                    activeThumbColor: AppColors.textWarning,
                     onChanged: (val) => setState(() => _shouldPrint = val),
                   ),
                   if (_shouldPrint) ...[
@@ -1195,7 +1196,7 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
                               style: TextStyle(fontSize: 13),
                             ),
                             value: _showPrice,
-                            activeColor: Colors.cyan.shade800,
+                            activeColor: AppColors.bgBrand,
                             controlAffinity: ListTileControlAffinity.leading,
                             contentPadding: EdgeInsets.zero,
                             onChanged: (val) =>
@@ -1236,9 +1237,9 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
                 color: confirmationColor,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: confirmationColor == Colors.grey.shade100
-                      ? Colors.grey.shade300
-                      : Colors.green.shade200,
+                  color: confirmationColor == AppColors.gray100
+                      ? AppColors.gray300
+                      : AppColors.green100,
                 ),
               ),
               child: Row(
@@ -1292,7 +1293,7 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange.shade800,
+                  backgroundColor: AppColors.textWarning,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
@@ -1342,14 +1343,14 @@ class _QrModeButton extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Icon(icon, color: isSelected ? color : Colors.grey, size: 22),
+            Icon(icon, color: isSelected ? color : AppColors.gray500, size: 22),
             const SizedBox(height: 4),
             Text(
               label,
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected ? color : Colors.grey,
+                color: isSelected ? color : AppColors.gray500,
               ),
               textAlign: TextAlign.center,
             ),
@@ -1376,9 +1377,9 @@ class _BarcodeScannerPageState extends State<_BarcodeScannerPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.textPrimary,
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: AppColors.textPrimary,
         foregroundColor: Colors.white,
         title: const Text(
           "Escanear código",
@@ -1409,7 +1410,7 @@ class _BarcodeScannerPageState extends State<_BarcodeScannerPage> {
               width: 260,
               height: 130,
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.orange, width: 2.5),
+                border: Border.all(color: AppColors.iconWarning, width: 2.5),
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
@@ -1427,7 +1428,7 @@ class _BarcodeScannerPageState extends State<_BarcodeScannerPage> {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.black54,
+                  color: AppColors.textSecondary,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Text(

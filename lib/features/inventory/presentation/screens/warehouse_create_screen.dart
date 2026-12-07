@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:inventario_v2/core/presentation/widgets/custom_button.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class WarehouseCreateScreen extends ConsumerStatefulWidget {
   const WarehouseCreateScreen({super.key});
@@ -58,7 +59,7 @@ class _WarehouseCreateScreenState extends ConsumerState<WarehouseCreateScreen> {
               Text('Bodega creada exitosamente'),
             ],
           ),
-          backgroundColor: Colors.green,
+          backgroundColor: AppColors.iconSuccess,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -68,7 +69,7 @@ class _WarehouseCreateScreenState extends ConsumerState<WarehouseCreateScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error al guardar: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.iconDanger,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -92,7 +93,7 @@ class _WarehouseCreateScreenState extends ConsumerState<WarehouseCreateScreen> {
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
+                      color: AppColors.textPrimary.withValues(alpha: 0.03),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -139,18 +140,18 @@ class _WarehouseCreateScreenState extends ConsumerState<WarehouseCreateScreen> {
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
-                            color: Colors.black87,
+                            color: AppColors.textPrimary,
                           ),
                         ),
                         subtitle: Text(
                           'Habilita funciones de caja y facturacion para esta ubicacion',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey[500],
+                            color: AppColors.gray500,
                           ),
                         ),
                         value: _esPuntoVenta,
-                        activeThumbColor: Colors.blue,
+                        activeThumbColor: AppColors.iconInfo,
                         onChanged: (bool value) {
                           setState(() => _esPuntoVenta = value);
                         },
@@ -166,7 +167,7 @@ class _WarehouseCreateScreenState extends ConsumerState<WarehouseCreateScreen> {
                 isLoading: _isLoading,
                 isFullWidth: true,
                 height: 55,
-                color: Colors.blue,
+                color: AppColors.iconInfo,
                 onPressed: _guardarBodega,
               ),
             ],
@@ -204,7 +205,7 @@ class _CustomTextField extends StatelessWidget {
           style: const TextStyle(
             fontWeight: FontWeight.w600,
             fontSize: 14,
-            color: Colors.black87,
+            color: AppColors.textPrimary,
           ),
         ),
         const SizedBox(height: 8),
@@ -215,31 +216,31 @@ class _CustomTextField extends StatelessWidget {
           style: const TextStyle(fontSize: 15),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
+            hintStyle: TextStyle(color: AppColors.gray400, fontSize: 14),
             prefixIcon: icon != null
-                ? Icon(icon, color: Colors.grey[400], size: 20)
+                ? Icon(icon, color: AppColors.gray400, size: 20)
                 : null,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 14,
             ),
             filled: true,
-            fillColor: Colors.grey[50],
+            fillColor: AppColors.gray50,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
+              borderSide: BorderSide(color: AppColors.gray300),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
+              borderSide: BorderSide(color: AppColors.gray300),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.blue, width: 1.5),
+              borderSide: const BorderSide(color: AppColors.iconInfo, width: 1.5),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.red.shade200),
+              borderSide: BorderSide(color: AppColors.red100),
             ),
           ),
         ),

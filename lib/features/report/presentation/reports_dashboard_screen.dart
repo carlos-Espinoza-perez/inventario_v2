@@ -7,6 +7,7 @@ import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 final todayStatsProvider = FutureProvider.autoDispose<ReportDashboardStatsDrift>((
   ref,
@@ -31,21 +32,21 @@ class _ReportsDashboardScreenState
       'title': 'Ventas',
       'subtitle': 'Historial, tendencias y productos top',
       'icon': Icons.bar_chart,
-      'color': Colors.blue,
+      'color': AppColors.iconInfo,
       'route': '/reports/sales',
     },
     {
       'title': 'Inventario',
       'subtitle': 'Valoracion, stock bajo y movimientos',
       'icon': Icons.inventory_2,
-      'color': Colors.orange,
+      'color': AppColors.iconWarning,
       'route': '/reports/inventory',
     },
     {
       'title': 'Finanzas',
       'subtitle': 'Ganancias, gastos y margenes',
       'icon': Icons.pie_chart,
-      'color': Colors.green,
+      'color': AppColors.iconSuccess,
       'route': '/reports/financial',
     },
     {
@@ -59,7 +60,7 @@ class _ReportsDashboardScreenState
       'title': 'Cierres de Caja',
       'subtitle': 'Auditoria de turnos pasados',
       'icon': Icons.receipt_long,
-      'color': Colors.teal,
+      'color': AppColors.bgBrand,
       'route': '/reports/cash-history',
     },
   ];
@@ -83,7 +84,7 @@ class _ReportsDashboardScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -94,7 +95,7 @@ class _ReportsDashboardScreenState
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 18,
-                color: Colors.black87,
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 12),
@@ -109,7 +110,7 @@ class _ReportsDashboardScreenState
                           title: 'Ventas Hoy',
                           value: 0,
                           icon: Icons.trending_up,
-                          color: Colors.blue,
+                          color: AppColors.iconInfo,
                           isLoading: true,
                         ),
                       ),
@@ -119,7 +120,7 @@ class _ReportsDashboardScreenState
                           title: 'Utilidad',
                           value: 0,
                           icon: Icons.attach_money,
-                          color: Colors.green,
+                          color: AppColors.iconSuccess,
                           isLoading: true,
                         ),
                       ),
@@ -127,7 +128,7 @@ class _ReportsDashboardScreenState
                   ),
                   error: (e, _) => Text(
                     'Error: $e',
-                    style: const TextStyle(color: Colors.red),
+                    style: const TextStyle(color: AppColors.iconDanger),
                   ),
                   data: (stats) => Row(
                     children: [
@@ -136,7 +137,7 @@ class _ReportsDashboardScreenState
                           title: 'Ventas Hoy',
                           value: stats.ventasHoy,
                           icon: Icons.trending_up,
-                          color: Colors.blue,
+                          color: AppColors.iconInfo,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -145,7 +146,7 @@ class _ReportsDashboardScreenState
                           title: 'Utilidad',
                           value: stats.utilidadHoy,
                           icon: Icons.attach_money,
-                          color: Colors.green,
+                          color: AppColors.iconSuccess,
                         ),
                       ),
                     ],
@@ -159,7 +160,7 @@ class _ReportsDashboardScreenState
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 18,
-                color: Colors.black87,
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 12),
@@ -222,7 +223,7 @@ class _FlashCard extends StatelessWidget {
               Text(
                 title,
                 style: TextStyle(
-                  color: Colors.grey[600],
+                  color: AppColors.gray600,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                 ),
@@ -237,7 +238,7 @@ class _FlashCard extends StatelessWidget {
             style: const TextStyle(
               fontWeight: FontWeight.w900,
               fontSize: 22,
-              color: Colors.black87,
+              color: AppColors.textPrimary,
             ),
           ),
         ],
@@ -258,7 +259,7 @@ class _ReportMenuItem extends StatelessWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.grey.shade200),
+        side: BorderSide(color: AppColors.gray200),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -290,12 +291,12 @@ class _ReportMenuItem extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       item['subtitle'] as String,
-                      style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                      style: TextStyle(color: AppColors.gray500, fontSize: 12),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey[300]),
+              Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.gray300),
             ],
           ),
         ),

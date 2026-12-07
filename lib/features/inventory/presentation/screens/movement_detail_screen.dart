@@ -5,6 +5,7 @@ import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/features/inventory/presentation/providers/movement_detail_provider.dart';
 import '../../utils/pdf_generator.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class MovementDetailScreen extends ConsumerStatefulWidget {
   final String movementId;
@@ -51,11 +52,11 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
             actions: [
               if (data['tipo'] != 'TRASLADO')
                 IconButton(
-                  icon: const Icon(Icons.share_outlined, color: Colors.black),
+                  icon: const Icon(Icons.share_outlined, color: AppColors.textPrimary),
                   onPressed: () {}, // Compartir
                 ),
               IconButton(
-                icon: const Icon(Icons.print_outlined, color: Colors.black),
+                icon: const Icon(Icons.print_outlined, color: AppColors.textPrimary),
                 onPressed: () {
                   if (_currentData != null) {
                     PdfGenerator.generateMovementPdf(_currentData!);
@@ -73,7 +74,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
     final currency = NumberFormat.currency(symbol: "C\$ ", decimalDigits: 2);
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       body: movementAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) => Center(child: Text("Error: $err")),
@@ -191,7 +192,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
               ),
               Text(
                 DateFormat('dd MMM yyyy, hh:mm a').format(data['fecha']),
-                style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                style: TextStyle(color: AppColors.gray500, fontSize: 12),
               ),
             ],
           ),
@@ -200,12 +201,12 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
             data['tipo'] == 'TRASLADO'
                 ? "Valor Total Transferido"
                 : "Monto Total",
-            style: TextStyle(color: Colors.grey[500], fontSize: 12),
+            style: TextStyle(color: AppColors.gray500, fontSize: 12),
           ),
           Text(
             currency.format(total),
             style: const TextStyle(
-              color: Colors.black87,
+              color: AppColors.textPrimary,
               fontSize: 28,
               fontWeight: FontWeight.w900,
               letterSpacing: -0.5,
@@ -236,7 +237,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
                   "ORIGEN",
                   style: TextStyle(
                     fontSize: 10,
-                    color: Colors.grey[500],
+                    color: AppColors.gray500,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -246,7 +247,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
                     const Icon(
                       Icons.warehouse_rounded,
                       size: 18,
-                      color: Colors.grey,
+                      color: AppColors.gray500,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -267,7 +268,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
                   "DESTINO",
                   style: TextStyle(
                     fontSize: 10,
-                    color: Colors.grey[500],
+                    color: AppColors.gray500,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -302,8 +303,8 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
       child: Row(
         children: [
           CircleAvatar(
-            backgroundColor: Colors.orange.shade50,
-            child: const Icon(Icons.person, color: Colors.orange),
+            backgroundColor: AppColors.bgWarningSubtle,
+            child: const Icon(Icons.person, color: AppColors.iconWarning),
           ),
           const SizedBox(width: 12),
           Column(
@@ -311,7 +312,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
             children: [
               Text(
                 "Cliente",
-                style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+                style: TextStyle(fontSize: 10, color: AppColors.gray500),
               ),
               Text(
                 data['cliente'] ?? "N/A",
@@ -326,7 +327,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.grey[100],
+              color: AppColors.gray100,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
@@ -334,7 +335,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
                 const Icon(
                   Icons.payments_outlined,
                   size: 16,
-                  color: Colors.grey,
+                  color: AppColors.gray500,
                 ),
                 const SizedBox(width: 4),
                 Text(
@@ -367,12 +368,12 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.green.shade50,
+                  color: AppColors.bgSuccessSubtle,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(
                   Icons.local_shipping_outlined,
-                  color: Colors.green,
+                  color: AppColors.iconSuccess,
                 ),
               ),
               const SizedBox(width: 12),
@@ -381,7 +382,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
                 children: [
                   Text(
                     "Proveedor",
-                    style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+                    style: TextStyle(fontSize: 10, color: AppColors.gray500),
                   ),
                   Text(
                     data['proveedor'] ?? "N/A",
@@ -397,9 +398,9 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
           const Divider(height: 24),
           Row(
             children: [
-              const Icon(Icons.receipt_long, size: 16, color: Colors.grey),
+              const Icon(Icons.receipt_long, size: 16, color: AppColors.gray500),
               const SizedBox(width: 6),
-              const Text("Referencia:", style: TextStyle(color: Colors.grey)),
+              const Text("Referencia:", style: TextStyle(color: AppColors.gray500)),
               const SizedBox(width: 6),
               Text(
                 data['referencia_externa'] ?? "N/A",
@@ -427,22 +428,22 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.blue.shade50.withValues(alpha: 0.5),
+        color: AppColors.bgInfoSubtle.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.blue.shade100),
+        border: Border.all(color: AppColors.blue100),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
-              Icon(Icons.local_shipping, size: 18, color: Colors.blue),
+              Icon(Icons.local_shipping, size: 18, color: AppColors.iconInfo),
               SizedBox(width: 8),
               Text(
                 "Costos Logísticos & Flete",
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: Colors.blue,
+                  color: AppColors.iconInfo,
                 ),
               ),
             ],
@@ -467,7 +468,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
             "* El costo de envío representa un incremento del ${incremento.toStringAsFixed(1)}% distribuido entre los productos.",
             style: TextStyle(
               fontSize: 10,
-              color: Colors.blue.shade800,
+              color: AppColors.textInfo,
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -488,7 +489,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
         Text(
           label,
           style: TextStyle(
-            color: isTotal ? Colors.black : Colors.grey[700],
+            color: isTotal ? AppColors.textPrimary : AppColors.gray700,
             fontWeight: (isTotal || isBold)
                 ? FontWeight.bold
                 : FontWeight.normal,
@@ -497,7 +498,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
         Text(
           value,
           style: TextStyle(
-            color: isTotal ? Colors.black : Colors.grey[800],
+            color: isTotal ? AppColors.textPrimary : AppColors.gray800,
             fontWeight: (isTotal || isBold)
                 ? FontWeight.bold
                 : FontWeight.normal,
@@ -535,10 +536,10 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
                 children: [
                   CircleAvatar(
                     radius: 20,
-                    backgroundColor: Colors.blue.shade50,
+                    backgroundColor: AppColors.bgInfoSubtle,
                     child: Icon(
                       Icons.inventory_2_outlined,
-                      color: Colors.blue.shade700,
+                      color: AppColors.textInfo,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -555,7 +556,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 15,
-                            color: Colors.black87,
+                            color: AppColors.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -590,11 +591,11 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
                       ),
                       Text(
                         "${_formatQuantity(_readNum(item['cantidad']) ?? 0)} unds",
-                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                        style: TextStyle(fontSize: 12, color: AppColors.gray600),
                       ),
                       Text(
                         "Unit: ${currency.format(item['precio_compra'] ?? item['precio_unitario'])}",
-                        style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+                        style: TextStyle(fontSize: 10, color: AppColors.gray500),
                       ),
                     ],
                   ),
@@ -625,9 +626,9 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.grey[50],
+                      color: AppColors.gray50,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.grey.shade200),
+                      border: Border.all(color: AppColors.gray200),
                     ),
                     child: Row(
                       children: [
@@ -637,7 +638,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
                           child: Icon(
                             Icons.sell_outlined,
                             size: 15,
-                            color: Colors.grey[700],
+                            color: AppColors.gray700,
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -652,7 +653,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
                                 ].join(' - '),
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.grey[800],
+                                  color: AppColors.gray800,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -662,7 +663,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: Colors.grey[500],
+                                  color: AppColors.gray500,
                                 ),
                               ),
                             ],
@@ -674,14 +675,14 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.blue.shade50,
+                            color: AppColors.bgInfoSubtle,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             "${_formatQuantity(qty)}x",
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.blue.shade700,
+                              color: AppColors.textInfo,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -691,7 +692,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
                           precioStr,
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey[700],
+                            color: AppColors.gray700,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -792,13 +793,13 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
   Color _getColorByType(String type) {
     switch (type) {
       case 'COMPRA':
-        return Colors.green;
+        return AppColors.iconSuccess;
       case 'VENTA':
-        return Colors.red;
+        return AppColors.iconDanger;
       case 'TRASLADO':
-        return Colors.blue;
+        return AppColors.iconInfo;
       default:
-        return Colors.grey;
+        return AppColors.gray500;
     }
   }
 }
@@ -822,10 +823,10 @@ class _SoftCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColors.gray200),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.035),
+            color: AppColors.textPrimary.withValues(alpha: 0.035),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -847,13 +848,13 @@ class _InfoChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.grey[100],
+        color: AppColors.gray100,
         borderRadius: BorderRadius.circular(9),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: Colors.grey[700]),
+          Icon(icon, size: 13, color: AppColors.gray700),
           const SizedBox(width: 4),
           Text(
             text,
@@ -861,7 +862,7 @@ class _InfoChip extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 11,
-              color: Colors.grey[800],
+              color: AppColors.gray800,
               fontWeight: FontWeight.w700,
             ),
           ),

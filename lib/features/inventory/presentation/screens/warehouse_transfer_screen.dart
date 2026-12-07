@@ -8,6 +8,7 @@ import 'package:inventario_v2/features/inventory/data/providers/inventario_provi
 import 'package:inventario_v2/features/inventory/domain/use_cases/registrar_traslado_use_case.dart';
 import 'package:inventario_v2/features/inventory/presentation/screens/barcode_capture_screen.dart';
 import 'package:inventario_v2/features/inventory/presentation/screens/product_selection_screen.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class WarehouseTransferScreen extends ConsumerStatefulWidget {
   final String bodegaOrigenId;
@@ -39,7 +40,7 @@ class _WarehouseTransferScreenState
     final bodegasAsync = ref.watch(bodegaListProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.gray50,
       bottomNavigationBar: Container(
         padding: const EdgeInsets.all(20),
         decoration: const BoxDecoration(
@@ -61,7 +62,7 @@ class _WarehouseTransferScreenState
                 ? null
                 : _finalizeTransfer,
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.cyan.shade900,
+              backgroundColor: AppColors.teal900,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
             ),
@@ -229,7 +230,7 @@ class _WarehouseTransferScreenState
           ),
           if (_isLoading)
             Container(
-              color: Colors.black.withValues(alpha: 0.3),
+              color: AppColors.textPrimary.withValues(alpha: 0.3),
               child: const Center(
                 child: CircularProgressIndicator(color: Colors.white),
               ),
@@ -279,16 +280,16 @@ class _WarehouseTransferScreenState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColors.gray200),
       ),
       child: Column(
         children: [
-          Icon(Icons.move_down_rounded, size: 48, color: Colors.grey.shade300),
+          Icon(Icons.move_down_rounded, size: 48, color: AppColors.gray300),
           const SizedBox(height: 16),
           Text(
             'No hay items en el traslado',
             style: TextStyle(
-              color: Colors.grey.shade500,
+              color: AppColors.gray500,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -303,7 +304,7 @@ class _WarehouseTransferScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Selecciona primero la bodega de origen'),
-          backgroundColor: Colors.orange,
+          backgroundColor: AppColors.iconWarning,
         ),
       );
       return;
@@ -335,7 +336,7 @@ class _WarehouseTransferScreenState
           content: Text(
             'No se encontro stock disponible para el codigo: $normalizedCode',
           ),
-          backgroundColor: Colors.orange,
+          backgroundColor: AppColors.iconWarning,
         ),
       );
       return;
@@ -402,7 +403,7 @@ class _WarehouseTransferScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('La bodega origen y destino no pueden ser iguales.'),
-          backgroundColor: Colors.orange,
+          backgroundColor: AppColors.iconWarning,
         ),
       );
       return;
@@ -412,7 +413,7 @@ class _WarehouseTransferScreenState
     if (validationError != null) {
       setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(validationError), backgroundColor: Colors.red),
+        SnackBar(content: Text(validationError), backgroundColor: AppColors.iconDanger),
       );
       return;
     }
@@ -433,7 +434,7 @@ class _WarehouseTransferScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Traslado registrado correctamente'),
-          backgroundColor: Colors.green,
+          backgroundColor: AppColors.iconSuccess,
         ),
       );
       Navigator.pop(context);
@@ -442,7 +443,7 @@ class _WarehouseTransferScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(_inventoryErrorMessage(e)),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.iconDanger,
         ),
       );
     } finally {
@@ -564,8 +565,8 @@ class _TransferItemCardState extends State<_TransferItemCard> {
           Row(
             children: [
               CircleAvatar(
-                backgroundColor: Colors.orange.shade50,
-                foregroundColor: Colors.orange.shade700,
+                backgroundColor: AppColors.bgWarningSubtle,
+                foregroundColor: AppColors.iconWarning,
                 child: const Icon(Icons.inventory_2_outlined, size: 20),
               ),
               const SizedBox(width: 12),
@@ -606,8 +607,8 @@ class _TransferItemCardState extends State<_TransferItemCard> {
                               decoration: BoxDecoration(
                                 color:
                                     widget.item['size'].toString() == 'General'
-                                    ? Colors.grey[100]
-                                    : Colors.blue[50],
+                                    ? AppColors.gray100
+                                    : AppColors.bgInfoSubtle,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -617,8 +618,8 @@ class _TransferItemCardState extends State<_TransferItemCard> {
                                   color:
                                       widget.item['size'].toString() ==
                                           'General'
-                                      ? Colors.grey[600]
-                                      : Colors.blue[700],
+                                      ? AppColors.gray600
+                                      : AppColors.textInfo,
                                   fontWeight: FontWeight.bold,
                                 ),
                                 maxLines: 1,
