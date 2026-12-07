@@ -115,12 +115,12 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen>
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [Colors.indigo.shade800, Colors.indigo.shade500],
+                    colors: [AppColors.teal800, AppColors.teal600],
                   ),
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.indigo.withValues(alpha: 0.3),
+                      color: AppColors.bgBrand.withValues(alpha: 0.3),
                       blurRadius: 10,
                       offset: const Offset(0, 5),
                     ),

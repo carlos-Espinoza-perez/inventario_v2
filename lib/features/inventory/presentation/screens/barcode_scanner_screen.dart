@@ -64,7 +64,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
           IconButton(
             icon: Icon(
               _torchOn ? Icons.flashlight_on : Icons.flashlight_off,
-              color: _torchOn ? Colors.yellow : Colors.white70,
+              color: _torchOn ? AppColors.iconWarning : Colors.white70,
             ),
             onPressed: () => setState(() => _torchOn = !_torchOn),
           ),
@@ -86,7 +86,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [AppColors.textPrimary, Color(0xFF111111)],
+                  colors: [AppColors.textPrimary, AppColors.gray900],
                 ),
               ),
             ),
@@ -296,7 +296,7 @@ class _ProductResultCard extends StatelessWidget {
                         _InfoChip(
                           label: result.variante.color!,
                           icon: Icons.circle,
-                          color: Colors.purple.shade600,
+                          color: AppColors.iconInfo,
                         ),
                     ],
                   ),

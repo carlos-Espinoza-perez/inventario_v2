@@ -171,7 +171,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
                       "Abono Inicial (Opcional)",
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: Colors.brown,
+                        color: AppColors.textWarning,
                       ),
                     ),
                     const SizedBox(height: 8),

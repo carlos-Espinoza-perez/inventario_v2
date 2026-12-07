@@ -104,7 +104,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Entrada de inventario registrada con exito'),
-          backgroundColor: AppColors.iconSuccess,
+          backgroundColor: AppColors.textSuccess,
         ),
       );
       Navigator.pop(context);
@@ -648,7 +648,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                 IconButton(
                   icon: const Icon(
                     Icons.delete_outline,
-                    color: Colors.redAccent,
+                    color: AppColors.iconDanger,
                     size: 22,
                   ),
                   onPressed: _isLoading

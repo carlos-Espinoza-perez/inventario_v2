@@ -27,7 +27,10 @@ class TopAppBarDashboard extends ConsumerWidget implements PreferredSizeWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appBarState = ref.watch(appBarProvider);
     final bool isDashboardRoot = location == '/dashboard';
-    final bool showBackButton = appBarState.showBackButton || !isDashboardRoot;
+    // Las raíces de las pestañas no llevan flecha atrás (Figma: App Bar raíz).
+    const tabRoots = {'/dashboard', '/warehouse', '/sales', '/reports', '/secretary'};
+    final bool isTabRoot = tabRoots.contains(location);
+    final bool showBackButton = !isTabRoot;
 
     String title = appBarState.title;
     String? subtitle = appBarState.subtitle;

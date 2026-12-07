@@ -266,10 +266,10 @@ class _BrandSection extends StatelessWidget {
                 leading: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.indigo.shade50,
+                    color: AppColors.bgBrandSubtle,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(Icons.sell_outlined, color: Colors.indigo.shade700),
+                  child: Icon(Icons.sell_outlined, color: AppColors.teal700),
                 ),
                 title: Text(
                   brand,

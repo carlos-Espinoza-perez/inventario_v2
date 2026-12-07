@@ -59,7 +59,7 @@ class _WarehouseCreateScreenState extends ConsumerState<WarehouseCreateScreen> {
               Text('Bodega creada exitosamente'),
             ],
           ),
-          backgroundColor: AppColors.iconSuccess,
+          backgroundColor: AppColors.textSuccess,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -130,7 +130,7 @@ class _WarehouseCreateScreenState extends ConsumerState<WarehouseCreateScreen> {
                       maxLines: 3,
                     ),
                     const SizedBox(height: 20),
-                    const Divider(height: 1, color: Color(0xFFEEEEEE)),
+                    const Divider(height: 1, color: AppColors.gray200),
                     Padding(
                       padding: const EdgeInsets.only(top: 15.0, bottom: 5.0),
                       child: SwitchListTile.adaptive(

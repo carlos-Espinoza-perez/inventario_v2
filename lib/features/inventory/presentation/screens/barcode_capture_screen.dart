@@ -43,7 +43,7 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
                   );
                 case TorchState.on:
                   return IconButton(
-                    icon: const Icon(Icons.flash_on, color: Colors.yellow),
+                    icon: const Icon(Icons.flash_on, color: AppColors.iconWarning),
                     onPressed: () => _controller.toggleTorch(),
                   );
                 default:

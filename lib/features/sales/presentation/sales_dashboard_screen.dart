@@ -83,7 +83,7 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
       backgroundColor: AppColors.gray50,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(isCajaAbierta ? '/pos' : '/cash-register'),
-        backgroundColor: AppColors.textInfo,
+        backgroundColor: AppColors.bgBrand,
         icon: const Icon(Icons.add_shopping_cart, color: Colors.white),
         label: const Text(
           'NUEVA VENTA',

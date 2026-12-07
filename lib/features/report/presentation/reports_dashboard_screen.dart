@@ -53,7 +53,7 @@ class _ReportsDashboardScreenState
       'title': 'Cuentas x Cobrar',
       'subtitle': 'Estado de clientes y creditos',
       'icon': Icons.account_balance_wallet,
-      'color': Colors.purple,
+      'color': AppColors.iconInfo,
       'route': '/reports/receivables',
     },
     {

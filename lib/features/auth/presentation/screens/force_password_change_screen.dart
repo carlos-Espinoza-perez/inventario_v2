@@ -44,7 +44,7 @@ class _ForcePasswordChangeScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Contrasena actualizada correctamente.'),
-          backgroundColor: AppColors.iconSuccess,
+          backgroundColor: AppColors.textSuccess,
         ),
       );
 
@@ -169,7 +169,7 @@ class _ForcePasswordChangeScreenState
                         child: ElevatedButton(
                           onPressed: _isLoading ? null : _changePassword,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.textInfo,
+                            backgroundColor: AppColors.bgBrand,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),

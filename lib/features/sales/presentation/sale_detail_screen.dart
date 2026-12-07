@@ -430,7 +430,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Abono registrado con exito'),
-              backgroundColor: AppColors.iconSuccess,
+              backgroundColor: AppColors.textSuccess,
             ),
           );
         },

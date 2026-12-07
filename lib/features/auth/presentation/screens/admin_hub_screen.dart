@@ -101,8 +101,8 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen>
             if (authState?.can(PermissionCode.roleRead) ?? false)
               _AdminCard(
                 icon: Icons.admin_panel_settings_outlined,
-                iconColor: Colors.purple,
-                iconBgColor: Colors.purple.shade50,
+                iconColor: AppColors.iconInfo,
+                iconBgColor: AppColors.bgInfoSubtle,
                 title: 'Roles y Permisos',
                 subtitle: '${data.roles.length} roles configurados',
                 description: 'Crear roles personalizados y asignar permisos '

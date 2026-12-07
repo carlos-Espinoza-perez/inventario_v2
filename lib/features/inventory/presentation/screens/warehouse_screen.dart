@@ -12,6 +12,10 @@ import 'package:inventario_v2/core/db/app_database.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:inventario_v2/features/inventory/presentation/widgets/warehouse_item.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_borders.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
+import 'package:inventario_v2/features/inventory/presentation/providers/warehouse_summary_provider.dart';
 
 class WarehouseScreen extends ConsumerStatefulWidget {
   const WarehouseScreen({super.key});
@@ -25,9 +29,9 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
   @override
   void configureAppBar() {
     ref.read(appBarProvider.notifier).setOptions(
-      title: 'Bodegas',
-      subtitle: 'Gestión de Almacenes',
-      showBackButton: true,
+      title: 'Inventario',
+      subtitle: null,
+      showBackButton: false,
       actions: [],
     );
   }
@@ -40,184 +44,120 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
 
   @override
   Widget build(BuildContext context) {
-
-    // 1. Escuchamos la lista de bodegas
     final bodegasAsync = ref.watch(bodegaListProvider);
+    final counts = ref.watch(catalogCountsProvider).valueOrNull;
     final authorization = ref.watch(authorizationStateProvider).value;
     final canUpdateStaff = authorization?.can(PermissionCode.staffUpdate) ?? false;
+    final canCreate = authorization?.can(PermissionCode.warehouseCreate) ?? false;
+    final bodegaId = ref.watch(currentBodegaProvider).valueOrNull?.id;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      child: Column(
-        children: [
-          // SECCIÓN DE CATÁLOGO GLOBAL
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.textPrimary.withValues(alpha: 0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          sliver: SliverToBoxAdapter(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  "Catálogo global",
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                // Catálogo global (Figma I17: tarjetas Productos / Categorías / Escanear)
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _CatalogCard(
+                          key: const Key('catalog_productos'),
+                          icon: Icons.inventory_2_outlined,
+                          title: 'Productos',
+                          caption: counts == null ? ' ' : '${counts.productos} registrados',
+                          onTap: () => context.push('/product-list'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _CatalogCard(
+                          key: const Key('catalog_categorias'),
+                          icon: Icons.category_outlined,
+                          title: 'Categorías',
+                          caption: counts == null ? ' ' : '${counts.categorias} registradas',
+                          onTap: () => context.push('/category-manage'),
+                          onLongPress: () => context.push('/category-tree'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _CatalogCard(
+                          key: const Key('catalog_escanear'),
+                          icon: Icons.qr_code_scanner,
+                          title: 'Escanear',
+                          caption: 'Buscar por código',
+                          onTap: () => context.push(
+                            bodegaId == null ? '/barcode-scanner' : '/barcode-scanner?bodegaId=$bodegaId',
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _CatalogActionItem(
-                      icon: Icons.inventory_2_outlined,
-                      label: "Productos",
-                      color: AppColors.iconInfo,
-                      onTap: () => context.push('/product-list'),
-                    ),
-                    _CatalogActionItem(
-                      icon: Icons.category_outlined,
-                      label: "Categorías",
-                      color: AppColors.bgBrand,
-                      onTap: () => context.push('/category-manage'),
-                    ),
-                    _CatalogActionItem(
-                      icon: Icons.account_tree_outlined,
-                      label: "Árbol",
-                      color: Colors.indigo,
-                      onTap: () => context.push('/category-tree'),
-                    ),
-                  ],
+                DsSectionHeader(
+                  'Bodegas',
+                  actionLabel: canCreate ? '+ Nueva bodega' : null,
+                  onAction: () => context.push('/warehouse-create'),
                 ),
+                TextField(
+                  key: const Key('warehouse_search'),
+                  onChanged: (value) => ref.read(bodegaSearchQueryProvider.notifier).state = value,
+                  decoration: const InputDecoration(
+                    hintText: 'Buscar bodega',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                ),
+                const SizedBox(height: 12),
               ],
             ),
           ),
-          const SizedBox(height: 24),
-
-          // HEADER (Igual a tu diseño)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                "Lista de bodegas",
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              Material(
-                color: AppColors.iconInfo,
-                shape: const CircleBorder(),
-                elevation: 4,
-                shadowColor: AppColors.iconInfo.withValues(alpha: 0.4),
-                child: InkWell(
-                  onTap: () {
-                    // Navegar a crear (Implementaremos esto luego)
-                    context.push('/warehouse-create');
-                  },
-                  customBorder: const CircleBorder(),
-                  child: const Padding(
-                    padding: EdgeInsets.all(10),
-                    child: Icon(Icons.add, color: Colors.white, size: 24),
+        ),
+        ...bodegasAsync.when(
+          loading: () => [const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))],
+          error: (err, stack) => [
+            SliverToBoxAdapter(
+              child: DsEmptyState(icon: Icons.error_outline, title: 'No se pudieron cargar las bodegas', description: '$err'),
+            ),
+          ],
+          data: (bodegas) {
+            if (bodegas.isEmpty) {
+              return [
+                SliverToBoxAdapter(
+                  child: DsEmptyState(
+                    icon: Icons.warehouse_outlined,
+                    title: 'No hay bodegas',
+                    description: 'Crea una bodega para registrar tu inventario.',
+                    actionLabel: canCreate ? 'Nueva bodega' : null,
+                    onAction: () => context.push('/warehouse-create'),
                   ),
                 ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 20),
-
-          // BUSCADOR CONECTADO
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.textPrimary.withValues(alpha: 0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: TextField(
-              onChanged: (value) {
-                // ACTUALIZAMOS EL PROVIDER DE BÚSQUEDA
-                ref.read(bodegaSearchQueryProvider.notifier).state = value;
-              },
-              decoration: InputDecoration(
-                hintText: "Buscar por nombre...",
-                hintStyle: TextStyle(color: AppColors.gray400, fontSize: 14),
-                prefixIcon: Icon(Icons.search, color: AppColors.gray400),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          // LISTA REACTIVA (AsyncValue)
-          Expanded(
-            child: bodegasAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(child: Text('Error: $err')),
-              data: (bodegas) {
-                if (bodegas.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.warehouse_outlined,
-                          size: 60,
-                          color: AppColors.gray300,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          "No hay bodegas encontradas",
-                          style: TextStyle(color: AppColors.gray500),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                return ListView.builder(
-                  physics: const BouncingScrollPhysics(),
+              ];
+            }
+            return [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                sliver: SliverList.separated(
                   itemCount: bodegas.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final bodega = bodegas[index];
                     return WarehouseItem(
-                      name: bodega.nombre,
+                      bodega: bodega,
                       onTap: () => _navegarABodega(context, bodega),
-                      onManageUsers: canUpdateStaff
-                          ? () => _showManageUsersDialog(context, bodega)
-                          : null,
+                      onManageUsers: canUpdateStaff ? () => _showManageUsersDialog(context, bodega) : null,
                     );
                   },
-                );
-              },
-            ),
-          ),
-        ],
-      ),
+                ),
+              ),
+            ];
+          },
+        ),
+      ],
     );
   }
 
@@ -300,7 +240,7 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text('Accesos de la bodega actualizados correctamente.'),
-                          backgroundColor: AppColors.iconSuccess,
+                          backgroundColor: AppColors.textSuccess,
                         ),
                       );
                     }
@@ -316,7 +256,7 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                   }
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.textInfo,
+                  backgroundColor: AppColors.bgBrand,
                   foregroundColor: Colors.white,
                 ),
                 child: const Text('Guardar'),
@@ -338,46 +278,44 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
   }
 }
 
-class _CatalogActionItem extends StatelessWidget {
+class _CatalogCard extends StatelessWidget {
+  const _CatalogCard({super.key, required this.icon, required this.title, required this.caption, required this.onTap, this.onLongPress});
   final IconData icon;
-  final String label;
-  final Color color;
+  final String title;
+  final String caption;
   final VoidCallback onTap;
-
-  const _CatalogActionItem({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
+    return Semantics(
+      button: true,
+      label: '$title. $caption',
+      child: Material(
+        color: AppColors.bgSurface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: AppBorders.r16,
+          side: BorderSide(color: AppColors.borderDefault),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DsIconTile(icon, size: 36),
+                  const SizedBox(height: 12),
+                  Text(title, style: AppTypography.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 2),
+                  Text(caption, style: AppTypography.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                ],
               ),
-              child: Icon(icon, color: color, size: 26),
             ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-                color: AppColors.gray800,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

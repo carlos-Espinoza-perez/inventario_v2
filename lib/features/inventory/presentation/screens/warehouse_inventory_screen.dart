@@ -294,7 +294,7 @@ class _WarehouseInventoryScreenState
 
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showActionModal(context),
-        backgroundColor: AppColors.iconInfo,
+        backgroundColor: AppColors.bgBrand,
         elevation: 4,
         icon: const Icon(Icons.bolt_rounded, color: Colors.white),
         label: const Text(

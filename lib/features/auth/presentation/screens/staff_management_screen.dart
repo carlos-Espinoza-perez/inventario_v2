@@ -499,7 +499,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.iconWarning,
+              backgroundColor: AppColors.textWarning,
               foregroundColor: Colors.white,
             ),
             child: const Text('Restablecer'),
@@ -683,7 +683,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Invitación reenviada a ${user.correo}'),
-          backgroundColor: AppColors.iconSuccess,
+          backgroundColor: AppColors.textSuccess,
         ),
       );
       return;

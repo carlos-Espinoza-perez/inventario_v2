@@ -170,7 +170,7 @@ class _WarehouseTransferScreenState
                                   alignment: Alignment.centerLeft,
                                   child: Text(
                                     'No hay bodegas disponibles para destino.',
-                                    style: TextStyle(color: Colors.redAccent),
+                                    style: TextStyle(color: AppColors.iconDanger),
                                   ),
                                 ),
                               ],
@@ -304,7 +304,7 @@ class _WarehouseTransferScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Selecciona primero la bodega de origen'),
-          backgroundColor: AppColors.iconWarning,
+          backgroundColor: AppColors.textWarning,
         ),
       );
       return;
@@ -336,7 +336,7 @@ class _WarehouseTransferScreenState
           content: Text(
             'No se encontro stock disponible para el codigo: $normalizedCode',
           ),
-          backgroundColor: AppColors.iconWarning,
+          backgroundColor: AppColors.textWarning,
         ),
       );
       return;
@@ -403,7 +403,7 @@ class _WarehouseTransferScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('La bodega origen y destino no pueden ser iguales.'),
-          backgroundColor: AppColors.iconWarning,
+          backgroundColor: AppColors.textWarning,
         ),
       );
       return;
@@ -434,7 +434,7 @@ class _WarehouseTransferScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Traslado registrado correctamente'),
-          backgroundColor: AppColors.iconSuccess,
+          backgroundColor: AppColors.textSuccess,
         ),
       );
       Navigator.pop(context);
@@ -640,7 +640,7 @@ class _TransferItemCardState extends State<_TransferItemCard> {
               ),
               IconButton(
                 onPressed: widget.onDelete,
-                icon: const Icon(Icons.close, color: Colors.redAccent),
+                icon: const Icon(Icons.close, color: AppColors.iconDanger),
               ),
             ],
           ),

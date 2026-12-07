@@ -244,7 +244,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(ErrorHandler.humanize(e)),
-                              backgroundColor: AppColors.iconWarning,
+                              backgroundColor: AppColors.textWarning,
                               behavior: SnackBarBehavior.floating,
                             ),
                           );
@@ -342,7 +342,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Contraseña actualizada correctamente'),
-          backgroundColor: AppColors.iconSuccess,
+          backgroundColor: AppColors.textSuccess,
         ),
       );
     } catch (e) {
@@ -470,7 +470,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
         ElevatedButton(
           onPressed: _isLoading ? null : _submit,
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.textInfo,
+            backgroundColor: AppColors.bgBrand,
             foregroundColor: Colors.white,
           ),
           child: _isLoading

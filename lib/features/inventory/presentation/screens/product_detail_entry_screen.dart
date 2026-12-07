@@ -726,7 +726,7 @@ class _ProductDetailEntryScreenState
                   "Precio Talla: \$${itemPrice.toStringAsFixed(2)}",
                   style: const TextStyle(
                     fontSize: 11,
-                    color: Colors.blueAccent,
+                    color: AppColors.bgBrand,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -734,7 +734,7 @@ class _ProductDetailEntryScreenState
           ],
         ),
         trailing: IconButton(
-          icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+          icon: const Icon(Icons.delete_outline, color: AppColors.iconDanger),
           onPressed: () {
             setState(() {
               _generatedItems.removeWhere((item) =>
@@ -1094,7 +1094,7 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
                           label: "Escanear producto",
                           icon: Icons.qr_code_scanner,
                           isSelected: _qrMode == QrMode.scan,
-                          color: Colors.deepPurple,
+                          color: AppColors.iconInfo,
                           onTap: () async {
                             setState(() => _qrMode = QrMode.scan);
                             await _openScanner();
@@ -1129,7 +1129,7 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
                                 IconButton(
                                   icon: const Icon(
                                     Icons.qr_code_scanner,
-                                    color: Colors.deepPurple,
+                                    color: AppColors.iconInfo,
                                     size: 20,
                                   ),
                                   tooltip: "Volver a escanear",
@@ -1143,14 +1143,14 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
                                 children: [
                                   Icon(
                                     Icons.camera_alt_outlined,
-                                    color: Colors.deepPurple.shade300,
+                                    color: AppColors.blue100,
                                     size: 20,
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
                                     "Toca para escanear el código",
                                     style: TextStyle(
-                                      color: Colors.deepPurple.shade400,
+                                      color: AppColors.iconInfo,
                                       fontSize: 13,
                                     ),
                                   ),
@@ -1214,7 +1214,7 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
                               style: TextStyle(fontSize: 10),
                             ),
                             value: _onePerLot,
-                            activeColor: Colors.purple.shade700,
+                            activeColor: AppColors.textInfo,
                             controlAffinity: ListTileControlAffinity.leading,
                             contentPadding: EdgeInsets.zero,
                             onChanged: (val) =>

@@ -74,7 +74,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
   static const _chartColors = [
     AppColors.iconInfo,
     AppColors.iconWarning,
-    Colors.purple,
+    AppColors.iconInfo,
     AppColors.iconSuccess,
     AppColors.iconDanger,
     AppColors.bgBrand,
@@ -267,7 +267,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                                       BarChartRodData(
                                         toY: report.ventasPorDia[i],
                                         color: isTouched
-                                            ? Colors.blueAccent
+                                            ? AppColors.bgBrand
                                             : AppColors.blue100,
                                         width: 22,
                                         borderRadius:

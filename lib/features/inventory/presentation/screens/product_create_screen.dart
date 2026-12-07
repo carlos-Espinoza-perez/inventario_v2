@@ -355,7 +355,7 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
                         _brandCtrl.text,
                         style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
                       ),
-                      backgroundColor: Colors.indigo.shade400,
+                      backgroundColor: AppColors.teal600,
                       onPressed: () => setState(() => _showAdvancedOptions = true),
                       onDeleted: () {
                         setState(() {

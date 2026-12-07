@@ -207,7 +207,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
             child: ElevatedButton(
               onPressed: _openRegister,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.textInfo,
+                backgroundColor: AppColors.bgBrand,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30),
                 ),
@@ -275,14 +275,14 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [Colors.indigo.shade900, AppColors.textInfo],
+                        colors: [AppColors.teal900, AppColors.textInfo],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.indigo.withValues(alpha: 0.4),
+                          color: AppColors.bgBrand.withValues(alpha: 0.4),
                           blurRadius: 10,
                           offset: const Offset(0, 5),
                         ),
@@ -359,7 +359,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
                                       label: 'Ganancia Bruta',
                                       value: gananciasEsperadas,
                                       icon: Icons.trending_up,
-                                      color: Colors.yellow.shade200,
+                                      color: AppColors.amber100,
                                     ),
                                   ],
                                 ),
@@ -384,13 +384,13 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
                                         label: 'Costo Total (-)',
                                         value: costoTotal,
                                         icon: Icons.inventory_2,
-                                        color: Colors.purple.shade200,
+                                        color: AppColors.blue100,
                                       ),
                                       _BalanceDetailItem(
                                         label: 'Ganancia Neta',
                                         value: gananciaNeta,
                                         icon: Icons.account_balance_wallet,
-                                        color: Colors.greenAccent.shade200,
+                                        color: AppColors.green100,
                                       ),
                                     ],
                                   );
@@ -619,7 +619,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Turno abierto correctamente'),
-            backgroundColor: AppColors.iconSuccess,
+            backgroundColor: AppColors.textSuccess,
           ),
         );
       }
@@ -673,7 +673,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Gasto registrado'),
-            backgroundColor: AppColors.iconWarning,
+            backgroundColor: AppColors.textWarning,
           ),
         );
       }

@@ -923,7 +923,7 @@ class _ProductDetailModalState extends State<_ProductDetailModal> {
                         }, _qty);
                       },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.iconSuccess,
+                  backgroundColor: AppColors.textSuccess,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
