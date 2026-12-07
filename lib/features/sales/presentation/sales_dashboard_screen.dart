@@ -4,15 +4,18 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:inventario_v2/core/db/models/report_models.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/auto_sync_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
-import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
-
-import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/utils/es_date.dart';
+import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
+import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 
-final salesListProvider = FutureProvider.autoDispose<List<SalesListItemDrift>>((ref) async {
+final salesListProvider =
+    FutureProvider.autoDispose<List<SalesListItemDrift>>((ref) async {
   // Se re-ejecuta cuando termina una sincronización exitosa con el servidor
   ref.watch(autoSyncProvider.select((s) => s.value?.lastSync));
 
@@ -20,6 +23,15 @@ final salesListProvider = FutureProvider.autoDispose<List<SalesListItemDrift>>((
   final validBodegaIds = await ref.watch(validBodegasIdsProvider.future);
   return db.salesDao.getSalesList(bodegaIds: validBodegaIds);
 });
+
+const _statuses = ['Todos', 'Pagado', 'Pendiente', 'Anulado'];
+
+DsTone _toneFor(String status) => switch (status) {
+      'Pagado' => DsTone.success,
+      'Pendiente' => DsTone.warning,
+      'Anulado' => DsTone.danger,
+      _ => DsTone.neutral,
+    };
 
 class SalesDashboardScreen extends ConsumerStatefulWidget {
   const SalesDashboardScreen({super.key});
@@ -37,32 +49,16 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
   @override
   void configureAppBar() {
     ref.read(appBarProvider.notifier).setOptions(
-      title: 'Gestion de Ventas',
-      showBackButton: true,
-      actions: [
-        IconButton(
-          onPressed: () => context.push('/cash-register-history'),
-          icon: const Icon(Icons.point_of_sale_sharp, color: AppColors.gray600),
-          tooltip: 'Corte de Caja / Arqueo',
-        ),
-        IconButton(
-          onPressed: () => context.push('/reports'),
-          icon: const Icon(Icons.bar_chart, color: AppColors.textPrimary),
-          tooltip: 'Estadisticas',
-        ),
-      ],
-    );
-  }
-
-  List<SalesListItemDrift> _filterSales(List<SalesListItemDrift> allSales) {
-    return allSales.where((sale) {
-      final matchesSearch =
-          sale.client.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          sale.id.toLowerCase().contains(_searchQuery.toLowerCase());
-      final matchesStatus =
-          _selectedStatus == 'Todos' || sale.status == _selectedStatus;
-      return matchesSearch && matchesStatus;
-    }).toList();
+          title: 'Ventas',
+          showBackButton: false,
+          actions: [
+            IconButton(
+              onPressed: () => context.push('/reports'),
+              icon: const Icon(Icons.bar_chart_rounded),
+              tooltip: 'Estadísticas',
+            ),
+          ],
+        );
   }
 
   @override
@@ -74,328 +70,286 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
     });
   }
 
+  List<SalesListItemDrift> _filter(List<SalesListItemDrift> all) {
+    final q = _searchQuery.trim().toLowerCase();
+    return all.where((s) {
+      final matchesSearch = q.isEmpty ||
+          s.client.toLowerCase().contains(q) ||
+          s.id.toLowerCase().contains(q);
+      final matchesStatus =
+          _selectedStatus == 'Todos' || s.status == _selectedStatus;
+      return matchesSearch && matchesStatus;
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final dashboardState = ref.watch(dashboardProvider).value;
     final isCajaAbierta = dashboardState?.cajaAbierta != null;
+    final salesAsync = ref.watch(salesListProvider);
+    final money = NumberFormat.simpleCurrency();
 
     return Scaffold(
-      backgroundColor: AppColors.gray50,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push(isCajaAbierta ? '/pos' : '/cash-register'),
-        backgroundColor: AppColors.bgBrand,
-        icon: const Icon(Icons.add_shopping_cart, color: Colors.white),
-        label: const Text(
-          'NUEVA VENTA',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-      ),
-      body: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(20),
+      backgroundColor: AppColors.bgCanvas,
+      body: RefreshIndicator(
+        onRefresh: () async => ref.invalidate(salesListProvider),
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              sliver: SliverList.list(
+                children: [
+                  FilledButton.icon(
+                    key: const Key('sales_nueva_venta'),
+                    onPressed: () => context
+                        .push(isCajaAbierta ? '/pos' : '/cash-register'),
+                    icon: const Icon(Icons.add_shopping_cart_rounded),
+                    label: Text(isCajaAbierta
+                        ? 'Nueva venta'
+                        : 'Abrir caja para vender'),
+                  ),
+                  const SizedBox(height: 12),
+                  _TodaySummary(
+                    sales: salesAsync.value ?? const [],
+                    money: money,
+                    cajaAbierta: isCajaAbierta,
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('sales_caja'),
+                          onPressed: () => context.push('/cash-register'),
+                          icon: const Icon(Icons.point_of_sale_rounded),
+                          label: const Text('Caja'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('sales_cortes'),
+                          onPressed: () =>
+                              context.push('/cash-register-history'),
+                          icon: const Icon(Icons.history_rounded),
+                          label: const Text('Cortes'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const DsSectionHeader('Historial',
+                      padding: EdgeInsets.only(top: 24, bottom: 8)),
+                  TextField(
+                    key: const Key('sales_search'),
+                    onChanged: (v) => setState(() => _searchQuery = v),
+                    decoration: const InputDecoration(
+                      hintText: 'Buscar cliente o # de ticket',
+                      prefixIcon: Icon(Icons.search_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final s in _statuses)
+                        ChoiceChip(
+                          key: Key('sales_filter_$s'),
+                          label: Text(s),
+                          selected: _selectedStatus == s,
+                          onSelected: (_) =>
+                              setState(() => _selectedStatus = s),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.textPrimary.withValues(alpha: 0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+            ),
+            ...salesAsync.when(
+              data: (all) {
+                final sales = _filter(all);
+                if (sales.isEmpty) {
+                  return [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: DsEmptyState(
+                        icon: Icons.receipt_long_outlined,
+                        title: all.isEmpty
+                            ? 'Aún no hay ventas'
+                            : 'Sin resultados',
+                        description: all.isEmpty
+                            ? 'Las ventas que registres aparecerán aquí.'
+                            : 'Prueba con otro nombre o estado.',
+                      ),
+                    ),
+                  ];
+                }
+                return _groupedSlivers(sales, money);
+              },
+              loading: () => const [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(child: CircularProgressIndicator()),
                 ),
               ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  onChanged: (val) => setState(() => _searchQuery = val),
-                  decoration: InputDecoration(
-                    hintText: 'Buscar por cliente o #Ticket...',
-                    prefixIcon: const Icon(Icons.search, color: AppColors.gray500),
-                    filled: true,
-                    fillColor: AppColors.gray100,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      vertical: 0,
-                      horizontal: 16,
+              error: (err, _) => [
+                SliverPadding(
+                  padding: const EdgeInsets.all(16),
+                  sliver: SliverToBoxAdapter(
+                    child: DsBanner(
+                      tone: DsTone.danger,
+                      icon: Icons.error_outline_rounded,
+                      title: 'No pudimos cargar las ventas',
+                      message: '$err',
+                      actionLabel: 'Reintentar',
+                      onAction: () => ref.invalidate(salesListProvider),
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
+              ],
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _groupedSlivers(
+      List<SalesListItemDrift> sales, NumberFormat money) {
+    final groups = <DateTime, List<SalesListItemDrift>>{};
+    for (final s in sales) {
+      final day = DateTime(s.date.year, s.date.month, s.date.day);
+      groups.putIfAbsent(day, () => []).add(s);
+    }
+    final today = DateTime.now();
+    final todayKey = DateTime(today.year, today.month, today.day);
+    String label(DateTime d) {
+      final diff = todayKey.difference(d).inDays;
+      if (diff == 0) return 'Hoy';
+      if (diff == 1) return 'Ayer';
+      return EsDate.diaLargo(d);
+    }
+
+    return [
+      for (final entry in groups.entries)
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8, top: 4),
+                  child: Text(
+                    label(entry.key).toUpperCase(),
+                    style: AppTypography.overline
+                        .copyWith(color: AppColors.textSecondary),
+                  ),
+                ),
+                DsCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
                     children: [
-                      _StatusFilterChip(
-                        label: 'Todos',
-                        isSelected: _selectedStatus == 'Todos',
-                        onTap: () => setState(() => _selectedStatus = 'Todos'),
-                      ),
-                      _StatusFilterChip(
-                        label: 'Pagado',
-                        isSelected: _selectedStatus == 'Pagado',
-                        color: AppColors.iconSuccess,
-                        onTap: () => setState(() => _selectedStatus = 'Pagado'),
-                      ),
-                      _StatusFilterChip(
-                        label: 'Pendiente',
-                        isSelected: _selectedStatus == 'Pendiente',
-                        color: AppColors.iconWarning,
-                        onTap: () =>
-                            setState(() => _selectedStatus = 'Pendiente'),
-                      ),
-                      _StatusFilterChip(
-                        label: 'Anulado',
-                        isSelected: _selectedStatus == 'Anulado',
-                        color: AppColors.iconDanger,
-                        onTap: () => setState(() => _selectedStatus = 'Anulado'),
-                      ),
+                      for (var i = 0; i < entry.value.length; i++) ...[
+                        if (i > 0) const Divider(height: 1, indent: 68),
+                        _SaleRow(sale: entry.value[i], money: money),
+                      ],
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          Expanded(
-            child: ref.watch(salesListProvider).when(
-              data: (allSales) {
-                final filteredSales = _filterSales(allSales);
-                if (filteredSales.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.receipt_long_outlined,
-                          size: 60,
-                          color: AppColors.gray300,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'No se encontraron ventas',
-                          style: TextStyle(color: AppColors.gray500),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                return ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: filteredSales.length,
-                  itemBuilder: (context, index) {
-                    final sale = filteredSales[index];
-                    return _SaleHistoryCard(sale: sale);
-                  },
-                );
-              },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) =>
-                  Center(child: Text('Error al cargar ventas: $err')),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SaleHistoryCard extends StatelessWidget {
-  final SalesListItemDrift sale;
-
-  const _SaleHistoryCard({required this.sale});
-
-  @override
-  Widget build(BuildContext context) {
-    Color statusColor;
-    Color statusBg;
-    switch (sale.status) {
-      case 'Pagado':
-        statusColor = AppColors.textSuccess;
-        statusBg = AppColors.bgSuccessSubtle;
-        break;
-      case 'Pendiente':
-        statusColor = AppColors.textWarning;
-        statusBg = AppColors.bgWarningSubtle;
-        break;
-      case 'Anulado':
-        statusColor = AppColors.textDanger;
-        statusBg = AppColors.bgDangerSubtle;
-        break;
-      default:
-        statusColor = AppColors.gray500;
-        statusBg = AppColors.gray100;
-    }
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.gray100),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.textPrimary.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => context.push('/sales-detail/${sale.fullId}'),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          sale.id,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                        Text(
-                          DateFormat('dd MMM - hh:mm a').format(sale.date),
-                          style: TextStyle(
-                            color: AppColors.gray500,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusBg,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        sale.status,
-                        style: TextStyle(
-                          color: statusColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Divider(height: 1),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          backgroundColor: AppColors.bgInfoSubtle,
-                          radius: 18,
-                          child: Icon(
-                            Icons.person,
-                            size: 18,
-                            color: AppColors.textInfo,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              sale.client,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                              ),
-                            ),
-                            Text(
-                              '${sale.itemsCount} Productos',
-                              style: TextStyle(
-                                color: AppColors.gray500,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    Text(
-                      NumberFormat.simpleCurrency().format(sale.total),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
         ),
-      ),
-    );
+    ];
   }
 }
 
-class _StatusFilterChip extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _StatusFilterChip({
-    required this.label,
-    required this.isSelected,
-    this.color = AppColors.iconInfo,
-    required this.onTap,
+class _TodaySummary extends StatelessWidget {
+  const _TodaySummary({
+    required this.sales,
+    required this.money,
+    required this.cajaAbierta,
   });
 
+  final List<SalesListItemDrift> sales;
+  final NumberFormat money;
+  final bool cajaAbierta;
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: isSelected ? color.withValues(alpha: 0.1) : Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isSelected ? color : AppColors.gray300,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: isSelected ? color : AppColors.gray600,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-              fontSize: 13,
-            ),
-          ),
+    final now = DateTime.now();
+    final today = sales.where((s) =>
+        s.status != 'Anulado' &&
+        s.date.year == now.year &&
+        s.date.month == now.month &&
+        s.date.day == now.day);
+    final total = today.fold<double>(0, (a, s) => a + s.total);
+    final pendientes = sales.where((s) => s.status == 'Pendiente').length;
+
+    return LayoutBuilder(builder: (context, c) {
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      final stack = c.maxWidth < 340 || scale > 1.6;
+      final a = DsKpiCard(
+        key: const Key('sales_kpi_hoy'),
+        label: 'Vendido hoy',
+        value: money.format(total),
+        caption: '${today.length} ${today.length == 1 ? 'venta' : 'ventas'}',
+        icon: Icons.trending_up_rounded,
+        tone: DsTone.brand,
+        highlighted: true,
+      );
+      final b = DsKpiCard(
+        key: const Key('sales_kpi_pendientes'),
+        label: 'Por cobrar',
+        value: '$pendientes',
+        caption: cajaAbierta ? 'Caja abierta' : 'Caja cerrada',
+        icon: Icons.schedule_rounded,
+        tone: pendientes > 0 ? DsTone.warning : DsTone.neutral,
+      );
+      if (stack) {
+        return Column(children: [a, const SizedBox(height: 12), b]);
+      }
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: a),
+            const SizedBox(width: 12),
+            Expanded(child: b),
+          ],
         ),
-      ),
-    );
+      );
+    });
   }
 }
 
+class _SaleRow extends StatelessWidget {
+  const _SaleRow({required this.sale, required this.money});
+
+  final SalesListItemDrift sale;
+  final NumberFormat money;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = _toneFor(sale.status);
+    final anulada = sale.status == 'Anulado';
+    return DsListRow(
+      key: Key('sale_${sale.fullId}'),
+      leading: const DsIconTile(Icons.receipt_long_rounded,
+          tone: DsTone.neutral),
+      title: sale.client,
+      subtitle:
+          '${sale.id} · ${EsDate.hora(sale.date)} · ${sale.itemsCount} ${sale.itemsCount == 1 ? 'producto' : 'productos'}',
+      trailing: DsAmount(
+        money.format(sale.total),
+        color: anulada ? AppColors.textMuted : AppColors.textPrimary,
+        badge: DsBadge(sale.status, tone: tone),
+      ),
+      showChevron: false,
+      onTap: () => context.push('/sales-detail/${sale.fullId}'),
+    );
+  }
+}
