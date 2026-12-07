@@ -8,6 +8,7 @@ import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:inventario_v2/features/sales/presentation/sales_dashboard_screen.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 final saleDetailProvider =
     FutureProvider.autoDispose.family<SaleDetailDrift, String>((
@@ -159,7 +160,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                         style: TextStyle(color: AppColors.gray500, fontSize: 12),
                       ),
                       Text(
-                        NumberFormat.simpleCurrency().format(sale.venta.totalVenta),
+                        Money.full.format(sale.venta.totalVenta),
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 32,
@@ -275,7 +276,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                                 style: const TextStyle(fontSize: 11),
                               ),
                         trailing: Text(
-                          NumberFormat.simpleCurrency().format(item.precioUnitario),
+                          Money.full.format(item.precioUnitario),
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       );
@@ -294,14 +295,14 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                     children: [
                       _SummaryRow(
                         label: 'Subtotal',
-                        value: NumberFormat.simpleCurrency().format(
+                        value: Money.full.format(
                           sale.venta.totalVenta,
                         ),
                       ),
                       const SizedBox(height: 8),
                       _SummaryRow(
                         label: 'Impuestos',
-                        value: NumberFormat.simpleCurrency().format(0),
+                        value: Money.full.format(0),
                       ),
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 12),
@@ -309,7 +310,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                       ),
                       _SummaryRow(
                         label: 'TOTAL A PAGAR',
-                        value: NumberFormat.simpleCurrency().format(
+                        value: Money.full.format(
                           sale.venta.totalVenta,
                         ),
                         isBold: true,
@@ -334,7 +335,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                             children: [
                               _SummaryRow(
                                 label: 'Total Abonado (-)',
-                                value: NumberFormat.simpleCurrency().format(
+                                value: Money.full.format(
                                   sale.venta.totalPagado,
                                 ),
                                 textColor: AppColors.textSuccess,
@@ -342,7 +343,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                               const Divider(),
                               _SummaryRow(
                                 label: 'SALDO PENDIENTE',
-                                value: NumberFormat.simpleCurrency().format(
+                                value: Money.full.format(
                                   balance,
                                 ),
                                 isBold: true,
@@ -380,7 +381,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                             size: 20,
                           ),
                           title: Text(
-                            NumberFormat.simpleCurrency().format(payment.monto),
+                            Money.full.format(payment.monto),
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           subtitle: Text(
@@ -498,7 +499,7 @@ class _AddPaymentModalContentState extends State<_AddPaymentModalContent> {
           ),
           const SizedBox(height: 10),
           Text(
-            'Saldo actual: ${NumberFormat.simpleCurrency().format(widget.currentBalance)}',
+            'Saldo actual: ${Money.full.format(widget.currentBalance)}',
             style: TextStyle(color: AppColors.gray600),
           ),
           const SizedBox(height: 20),
@@ -526,7 +527,7 @@ class _AddPaymentModalContentState extends State<_AddPaymentModalContent> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                        'Monto invalido. Debe ser mayor a 0 y menor o igual a ${NumberFormat.simpleCurrency().format(widget.currentBalance)}',
+                        'Monto invalido. Debe ser mayor a 0 y menor o igual a ${Money.full.format(widget.currentBalance)}',
                       ),
                       backgroundColor: AppColors.iconDanger,
                     ),

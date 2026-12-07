@@ -6,6 +6,7 @@ import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 class InventoryReportModel {
   final double valorTotal;
@@ -141,7 +142,7 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen>
                         ),
                         const SizedBox(height: 5),
                         Text(
-                          '\$ ${report.valorTotal.toStringAsFixed(2)}',
+                          Money.format(report.valorTotal),
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w900,

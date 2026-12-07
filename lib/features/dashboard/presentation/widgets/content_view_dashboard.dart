@@ -11,6 +11,7 @@ import 'package:inventario_v2/core/utils/es_date.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/authorization_provider.dart';
 import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 /// Contenido de Inicio (Figma: M11 · Inicio).
 class ContentViewDashboard extends ConsumerWidget {
@@ -20,7 +21,7 @@ class ContentViewDashboard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final money = NumberFormat.simpleCurrency();
+    final money = Money.full;
     final auth = ref.watch(authorizationStateProvider).value;
     bool can(String p) => auth?.can(p) ?? false;
 

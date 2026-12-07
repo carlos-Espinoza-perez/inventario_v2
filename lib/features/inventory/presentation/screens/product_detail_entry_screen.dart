@@ -11,6 +11,7 @@ import 'package:inventario_v2/core/services/app_logger.dart';
 import 'package:inventario_v2/features/inventory/data/providers/inventario_provider.dart';
 import 'package:inventario_v2/features/inventory/presentation/widgets/product_label_widget.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 class ProductEntryArgs {
   final String productId;
@@ -377,13 +378,13 @@ class _ProductDetailEntryScreenState
                     _buildHeaderInfoItem(
                       icon: Icons.history,
                       label: "Último Costo",
-                      value: "\$${data.ultimoCosto.toStringAsFixed(2)}",
+                      value: Money.format(data.ultimoCosto),
                     ),
                     const Spacer(),
                     _buildHeaderInfoItem(
                       icon: Icons.sell_outlined,
                       label: "Última Venta",
-                      value: "\$${data.ultimoPrecioVenta.toStringAsFixed(2)}",
+                      value: Money.format(data.ultimoPrecioVenta),
                     ),
                   ],
                 ),
@@ -723,7 +724,7 @@ class _ProductDetailEntryScreenState
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
-                  "Precio Talla: \$${itemPrice.toStringAsFixed(2)}",
+                  "Precio talla: ${Money.format(itemPrice)}",
                   style: const TextStyle(
                     fontSize: 11,
                     color: AppColors.bgBrand,

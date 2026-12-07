@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
@@ -13,6 +12,7 @@ import 'package:inventario_v2/features/inventory/presentation/screens/barcode_ca
 import 'package:inventario_v2/features/sales/presentation/cash_register_screen.dart';
 import 'package:inventario_v2/features/sales/presentation/checkout_screen.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 class PosScreen extends ConsumerStatefulWidget {
   const PosScreen({super.key});
@@ -269,7 +269,7 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
                                         style: TextStyle(color: Colors.white70, fontSize: 13),
                                       ),
                                       Text(
-                                        NumberFormat.simpleCurrency().format(_total),
+                                        Money.full.format(_total),
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontWeight: FontWeight.bold,
@@ -673,7 +673,7 @@ class _ProductGridCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                NumberFormat.simpleCurrency().format(product.precioMinimo),
+                Money.full.format(product.precioMinimo),
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.textSuccess),
               ),
               const SizedBox(height: 8),

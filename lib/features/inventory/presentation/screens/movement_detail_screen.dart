@@ -6,6 +6,7 @@ import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/features/inventory/presentation/providers/movement_detail_provider.dart';
 import '../../utils/pdf_generator.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 class MovementDetailScreen extends ConsumerStatefulWidget {
   final String movementId;
@@ -71,7 +72,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
   @override
   Widget build(BuildContext context) {
     final movementAsync = ref.watch(movementDetailProvider(widget.movementId));
-    final currency = NumberFormat.currency(symbol: "C\$ ", decimalDigits: 2);
+    final currency = Money.full;
 
     return Scaffold(
       backgroundColor: AppColors.gray50,

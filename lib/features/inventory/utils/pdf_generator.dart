@@ -3,11 +3,12 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf/widgets.dart' show TableHelper;
 import 'package:printing/printing.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 class PdfGenerator {
   static Future<void> generateMovementPdf(Map<String, dynamic> data) async {
     final pdf = pw.Document();
-    final currency = NumberFormat.currency(symbol: "C\$ ", decimalDigits: 2);
+    final currency = Money.full;
 
     final String title = data['tipo'];
     final String fecha = DateFormat(

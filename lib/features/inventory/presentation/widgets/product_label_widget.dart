@@ -139,7 +139,7 @@ class ProductLabelWidget extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              "\$${price.toStringAsFixed(0)}",
+                              "C\$ ${price.toStringAsFixed(0)}",
                               style: const TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w900,

@@ -7,6 +7,7 @@ import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/features/sales/data/repositories/caja_repository.dart';
 import 'package:inventario_v2/features/sales/presentation/cash_register_detail_screen.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 final historialCajasProvider = FutureProvider.autoDispose<List<CajaSesione>>((
   ref,
@@ -169,7 +170,7 @@ class _SessionItem extends StatelessWidget {
           ],
         ),
         title: Text(
-          NumberFormat.simpleCurrency().format(session.totalEfectivoReal),
+          Money.full.format(session.totalEfectivoReal),
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
         subtitle: Column(
@@ -198,7 +199,7 @@ class _SessionItem extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  'Inicial: ${NumberFormat.simpleCurrency().format(session.montoInicial)}',
+                  'Inicial: ${Money.full.format(session.montoInicial)}',
                   style: TextStyle(
                     fontSize: 11,
                     color: AppColors.gray600,
@@ -213,7 +214,7 @@ class _SessionItem extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  'Ventas: ${NumberFormat.simpleCurrency().format(session.totalVentasSistema)}',
+                  'Ventas: ${Money.full.format(session.totalVentasSistema)}',
                   style: TextStyle(
                     fontSize: 11,
                     color: AppColors.gray600,

@@ -7,6 +7,7 @@ import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 class SalesReportModel {
   final List<double> ventasPorDia;
@@ -143,7 +144,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                               ),
                             ),
                             Text(
-                              NumberFormat.simpleCurrency().format(
+                              Money.full.format(
                                 report.totalSemana,
                               ),
                               style: const TextStyle(
@@ -203,7 +204,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                                           rod,
                                           rodIndex,
                                         ) => BarTooltipItem(
-                                          NumberFormat.compactSimpleCurrency()
+                                          Money.compactFormat
                                               .format(rod.toY),
                                           const TextStyle(
                                             color: Colors.white,
@@ -379,7 +380,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen>
                           ),
                         ),
                         trailing: Text(
-                          NumberFormat.simpleCurrency().format(
+                          Money.full.format(
                             item['ganancia'],
                           ),
                           style: const TextStyle(

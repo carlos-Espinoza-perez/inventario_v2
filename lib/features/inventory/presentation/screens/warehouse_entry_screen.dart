@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:inventario_v2/core/db/models/product_catalog_models.dart';
 import 'package:inventario_v2/core/db/exceptions/dao_exceptions.dart';
 import 'package:inventario_v2/core/presentation/widgets/custom_text_field.dart';
@@ -14,6 +13,7 @@ import 'product_detail_entry_screen.dart';
 import 'product_selection_screen.dart';
 import 'package:inventario_v2/features/inventory/presentation/providers/warehouse_entry_draft_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 class WarehouseEntryScreen extends ConsumerStatefulWidget {
   final String bodegaId;
@@ -176,7 +176,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
             label: Text(
               _isLoading
                   ? 'GUARDANDO...'
-                  : 'FINALIZAR ENTRADA (${NumberFormat.simpleCurrency().format(_totalInvestment(orderLines))})',
+                  : 'FINALIZAR ENTRADA (${Money.full.format(_totalInvestment(orderLines))})',
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
           ),
@@ -395,7 +395,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                                 children: [
                                   Text(producto.codigoPersonalizado ?? 'Sin código'),
                                   Text(
-                                    'Stock: ${item.stock} | Precio: \$${item.precioVenta.toStringAsFixed(2)} | Costo: \$${item.costoPromedio.toStringAsFixed(2)}',
+                                    'Stock: ${item.stock} | Precio: ${Money.format(item.precioVenta)} | Costo: ${Money.format(item.costoPromedio)}',
                                     style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                                   ),
                                 ],
@@ -496,7 +496,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
     final cost = _totalInvestment(orderLines);
     final sales = _expectedSales(orderLines);
     final profit = sales - cost;
-    final currency = NumberFormat.simpleCurrency();
+    final currency = Money.full;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -620,13 +620,13 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      NumberFormat.simpleCurrency().format(totalLine),
+                      Money.full.format(totalLine),
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 16,
                       ),
                     ),
-                    Text('Costo: \$$cost'),
+                    Text('Costo: C\$ $cost'),
                   ],
                 ),
               ],

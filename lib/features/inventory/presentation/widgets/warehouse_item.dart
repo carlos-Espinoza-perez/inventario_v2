@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:inventario_v2/core/db/app_database.dart';
 import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
 import 'package:inventario_v2/core/theme/app_typography.dart';
 import 'package:inventario_v2/features/inventory/presentation/providers/warehouse_summary_provider.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 /// Tarjeta de bodega con unidades, valor al costo y stock bajo (Figma I17).
 class WarehouseItem extends ConsumerWidget {
@@ -23,7 +23,7 @@ class WarehouseItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(warehouseSummaryProvider(bodega.id)).valueOrNull;
-    final money = NumberFormat.simpleCurrency();
+    final money = Money.full;
     String qty(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
     final subtitle = (bodega.descripcion?.trim().isNotEmpty ?? false)
         ? bodega.descripcion!.trim()

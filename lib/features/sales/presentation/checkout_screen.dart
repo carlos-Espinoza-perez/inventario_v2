@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:inventario_v2/core/db/exceptions/dao_exceptions.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/services/app_logger.dart';
 import 'package:inventario_v2/features/sales/domain/use_cases/registrar_venta_use_case.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
   final List<Map<String, dynamic>> cartItems;
@@ -98,7 +98,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
                     title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                     subtitle: Text('Variante: $size', style: const TextStyle(fontSize: 11)),
                     trailing: Text(
-                      '${qty}x ${NumberFormat.simpleCurrency().format(price)}',
+                      '${qty}x ${Money.full.format(price)}',
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                   );
@@ -220,7 +220,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
                         ),
                       ),
                       Text(
-                        NumberFormat.simpleCurrency().format(widget.total),
+                        Money.full.format(widget.total),
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 18,
@@ -251,7 +251,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
                           ),
                         ),
                         Text(
-                          NumberFormat.simpleCurrency().format(_pendingBalance),
+                          Money.full.format(_pendingBalance),
                           style: const TextStyle(
                             fontWeight: FontWeight.w900,
                             fontSize: 20,
@@ -343,7 +343,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
               const SizedBox(height: 10),
               Text(
                 _saleType == "Fiado"
-                    ? "Saldo pendiente: ${NumberFormat.simpleCurrency().format(_pendingBalance)}"
+                    ? "Saldo pendiente: ${Money.full.format(_pendingBalance)}"
                     : "Cobro total realizado correctamente.",
               ),
             ],
@@ -444,7 +444,7 @@ class _SummaryRow extends StatelessWidget {
       children: [
         Text(label, style: TextStyle(color: AppColors.gray700)),
         Text(
-          NumberFormat.simpleCurrency().format(value),
+          Money.full.format(value),
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: isNegative ? AppColors.iconDanger : AppColors.textPrimary,

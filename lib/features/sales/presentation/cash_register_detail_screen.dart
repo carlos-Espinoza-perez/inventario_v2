@@ -7,6 +7,7 @@ import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/features/sales/data/repositories/caja_repository.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 final cashRegisterDetailProvider = FutureProvider.family
     .autoDispose<CashSessionDetailDrift, String>((ref, sessionId) async {
@@ -105,7 +106,7 @@ class _CashRegisterDetailScreenState
                       if (diff != 0) ...[
                         const SizedBox(height: 5),
                         Text(
-                          '${diff > 0 ? '+' : ''}${NumberFormat.simpleCurrency().format(diff)}',
+                          '${diff > 0 ? '+' : ''}${Money.full.format(diff)}',
                           style: TextStyle(
                             color: statusColor,
                             fontWeight: FontWeight.w900,
@@ -249,7 +250,7 @@ class _CashRegisterDetailScreenState
                             DateFormat('hh:mm a').format(item.fecha),
                           ),
                           trailing: Text(
-                            '- ${NumberFormat.simpleCurrency().format(item.monto)}',
+                            '- ${Money.full.format(item.monto)}',
                             style: const TextStyle(
                               color: AppColors.iconDanger,
                               fontWeight: FontWeight.bold,
@@ -299,7 +300,7 @@ class _CashRegisterDetailScreenState
                             '${item.id} - ${DateFormat('hh:mm a').format(item.date)}',
                           ),
                           trailing: Text(
-                            NumberFormat.simpleCurrency().format(item.total),
+                            Money.full.format(item.total),
                             style: const TextStyle(
                               color: AppColors.iconSuccess,
                               fontWeight: FontWeight.bold,
@@ -405,7 +406,7 @@ class _MathRow extends StatelessWidget {
             ),
           ),
           Text(
-            NumberFormat.simpleCurrency().format(amount),
+            Money.full.format(amount),
             style: TextStyle(
               fontWeight: (isResult || isBold)
                   ? FontWeight.bold
@@ -450,7 +451,7 @@ class _StatCard extends StatelessWidget {
           Text(label, style: TextStyle(fontSize: 12, color: AppColors.gray600)),
           const SizedBox(height: 4),
           Text(
-            NumberFormat.compactSimpleCurrency().format(amount),
+            Money.compactFormat.format(amount),
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
         ],

@@ -13,6 +13,7 @@ import 'package:inventario_v2/core/theme/app_typography.dart';
 import 'package:inventario_v2/core/utils/es_date.dart';
 import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 final salesListProvider = FutureProvider.autoDispose<List<SalesListItemDrift>>((
   ref,
@@ -91,7 +92,7 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
     final dashboardState = ref.watch(dashboardProvider).value;
     final isCajaAbierta = dashboardState?.cajaAbierta != null;
     final salesAsync = ref.watch(salesListProvider);
-    final money = NumberFormat.simpleCurrency();
+    final money = Money.full;
 
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,

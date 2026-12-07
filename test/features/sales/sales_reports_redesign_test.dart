@@ -110,8 +110,8 @@ void main() {
   group('Reportes', () {
     testWidgets('muestra KPIs de hoy y navega a cada reporte', (tester) async {
       await pump(tester, const ReportsDashboardScreen(), '/reports');
-      expect(find.text('\$200.00'), findsOneWidget);
-      expect(find.text('\$64.50'), findsOneWidget);
+      expect(find.text('C\$ 200.00'), findsOneWidget);
+      expect(find.text('C\$ 64.50'), findsOneWidget);
       await tester.tap(find.byKey(const Key('report_finanzas')));
       await tester.pumpAndSettle();
       expect(find.text('ruta /reports/financial'), findsOneWidget);

@@ -8,6 +8,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:inventario_v2/core/db/models/product_catalog_models.dart';
 import 'package:inventario_v2/features/inventory/data/providers/codigo_producto_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 class BarcodeScannerScreen extends ConsumerStatefulWidget {
   final String? bodegaId;
@@ -311,7 +312,7 @@ class _ProductResultCard extends StatelessWidget {
                           border: Border.all(color: AppColors.green100),
                         ),
                         child: Text(
-                          precio > 0 ? '\$${precio.toStringAsFixed(2)}' : 'Sin precio',
+                          precio > 0 ? Money.format(precio) : 'Sin precio',
                           style: TextStyle(
                             color: AppColors.textSuccess,
                             fontWeight: FontWeight.bold,

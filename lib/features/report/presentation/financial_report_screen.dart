@@ -8,6 +8,7 @@ import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 final financialReportProvider = FutureProvider.autoDispose<FinancialReportDrift>((
   ref,
@@ -98,7 +99,7 @@ class _FinancialReportScreenState extends ConsumerState<FinancialReportScreen>
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      NumberFormat.simpleCurrency().format(report.utilidadNeta),
+                      Money.full.format(report.utilidadNeta),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 36,
@@ -289,7 +290,7 @@ class _FinanceRow extends StatelessWidget {
             ),
           ),
           Text(
-            NumberFormat.simpleCurrency().format(amount),
+            Money.full.format(amount),
             style: TextStyle(
               fontSize: fontSize,
               fontWeight: FontWeight.bold,

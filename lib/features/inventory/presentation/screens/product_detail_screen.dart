@@ -8,6 +8,7 @@ import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/authorization_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/inventario_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 final productDetailProvider = FutureProvider.autoDispose
     .family<Producto?, String>((ref, id) async {
@@ -1091,7 +1092,7 @@ class _SizeChip extends StatelessWidget {
   }
 }
 
-String _money(double value) => 'C\$ ${value.toStringAsFixed(2)}';
+String _money(double value) => Money.format(value);
 
 String _formatPriceInput(double value) {
   if (value.truncateToDouble() == value) return value.toStringAsFixed(0);

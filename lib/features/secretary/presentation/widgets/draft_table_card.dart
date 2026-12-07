@@ -7,6 +7,7 @@ import 'package:inventario_v2/core/db/app_database.dart';
 import '../providers/draft_provider.dart';
 import '../providers/secretary_chat_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 /// Tabla temporal del borrador, embebida en el chat. Editable: corregir
 /// cantidad/costo/precio, resolver candidatos y eliminar filas. La edición
@@ -88,7 +89,7 @@ class DraftTableCard extends ConsumerWidget {
                 ),
               const Spacer(),
               Text(
-                'Total: \$${total.toStringAsFixed(2)}',
+                'Total: ${Money.format(total)}',
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ],
@@ -185,7 +186,7 @@ class _DraftItemRow extends ConsumerWidget {
               ),
             ),
             Text(
-              '${_qty(item.quantity)} × \$${(monto ?? 0).toStringAsFixed(2)}',
+              '${_qty(item.quantity)} × ${Money.format(monto ?? 0)}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             if (editable)

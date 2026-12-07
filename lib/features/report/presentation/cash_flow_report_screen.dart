@@ -8,6 +8,7 @@ import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 final cashAuditProvider = FutureProvider.autoDispose<List<CashAuditDrift>>((
   ref,
@@ -180,7 +181,7 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
                     Expanded(
                       child: _AuditCard(
                         label: 'Faltante Acumulado',
-                        value: NumberFormat.compactSimpleCurrency().format(
+                        value: Money.compactFormat.format(
                           faltanteAcumulado,
                         ),
                         color: faltanteAcumulado == 0
@@ -284,7 +285,7 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Text(
-                                    NumberFormat.compactSimpleCurrency().format(
+                                    Money.compactFormat.format(
                                       s.totalVentas,
                                     ),
                                     style: const TextStyle(
@@ -294,7 +295,7 @@ class _CashFlowReportScreenState extends ConsumerState<CashFlowReportScreen>
                                   Text(
                                     isAbierta
                                         ? 'Activo'
-                                        : 'Dif: ${s.diferencia > 0 ? '+' : ''}${NumberFormat.compactSimpleCurrency().format(s.diferencia)}',
+                                        : 'Dif: ${s.diferencia > 0 ? '+' : ''}${Money.compactFormat.format(s.diferencia)}',
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: diffColor,

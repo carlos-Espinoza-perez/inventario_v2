@@ -8,6 +8,7 @@ import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 final receivablesProvider =
     FutureProvider.autoDispose<List<ReceivableClientDrift>>((ref) async {
@@ -95,7 +96,7 @@ class _ReceivablesReportScreenState
                             ),
                             const SizedBox(height: 5),
                             Text(
-                              NumberFormat.simpleCurrency().format(totalDebt),
+                              Money.full.format(totalDebt),
                               style: TextStyle(
                                 color: AppColors.textDanger,
                                 fontWeight: FontWeight.w900,
@@ -212,7 +213,7 @@ class _ReceivablesReportScreenState
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                NumberFormat.simpleCurrency().format(
+                                Money.full.format(
                                   client.totalDebt,
                                 ),
                                 style: const TextStyle(

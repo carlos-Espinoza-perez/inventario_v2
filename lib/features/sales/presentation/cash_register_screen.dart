@@ -10,6 +10,7 @@ import 'package:inventario_v2/features/auth/presentation/providers/auth_provider
 import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:inventario_v2/features/sales/data/repositories/caja_repository.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 final gastosActivosProvider = FutureProvider.autoDispose
     .family<List<CajaMovimientosExtra>, String>((ref, cajaSesionId) async {
@@ -302,7 +303,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
                         ),
                         const SizedBox(height: 5),
                         Text(
-                          NumberFormat.simpleCurrency().format(balance),
+                          Money.full.format(balance),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 40,
@@ -588,7 +589,7 @@ class _CashRegisterScreenState extends ConsumerState<CashRegisterScreen>
                         style: TextStyle(fontSize: 11, color: AppColors.gray500),
                       ),
                       trailing: Text(
-                        '- ${NumberFormat.simpleCurrency().format(expense.monto)}',
+                        '- ${Money.full.format(expense.monto)}',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: AppColors.textDanger,
@@ -768,7 +769,7 @@ class _BalanceDetailItem extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          NumberFormat.compactSimpleCurrency().format(value),
+          Money.compactFormat.format(value),
           style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,

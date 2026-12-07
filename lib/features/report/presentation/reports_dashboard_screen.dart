@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:inventario_v2/core/db/models/report_models.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
 import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
@@ -9,6 +8,7 @@ import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 final todayStatsProvider =
     FutureProvider.autoDispose<ReportDashboardStatsDrift>((ref) async {
@@ -103,7 +103,7 @@ class _ReportsDashboardScreenState extends ConsumerState<ReportsDashboardScreen>
   @override
   Widget build(BuildContext context) {
     final statsAsync = ref.watch(todayStatsProvider);
-    final money = NumberFormat.simpleCurrency();
+    final money = Money.full;
 
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,

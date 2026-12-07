@@ -12,6 +12,7 @@ import 'package:inventario_v2/features/inventory/data/providers/categoria_provid
 import 'package:inventario_v2/core/theme/app_colors.dart';
 import 'package:inventario_v2/core/theme/app_typography.dart';
 import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 class WarehouseInventoryScreen extends ConsumerStatefulWidget {
   final String warehouseId;
@@ -382,8 +383,8 @@ class _GroupedInventoryProduct {
     final sorted = [...precios]..sort();
     final min = sorted.first;
     final max = sorted.last;
-    if (min == max) return 'C\$ ${min.toStringAsFixed(2)}';
-    return 'C\$ ${min.toStringAsFixed(2)} - C\$ ${max.toStringAsFixed(2)}';
+    if (min == max) return Money.format(min);
+    return '${Money.format(min)} - ${Money.format(max)}';
   }
 
   static bool _isRealSize(String value) {
