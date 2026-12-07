@@ -23,8 +23,8 @@ class CustomButton extends StatelessWidget {
     this.icon,
     this.isLoading = false,
     this.isFullWidth = false,
-    this.height = 48.0,
-    this.borderRadius = 55.0, // pill
+    this.height = 52.0,
+    this.borderRadius = 12.0, // Figma: Button radius/md
     this.forceTextColor,
   });
 

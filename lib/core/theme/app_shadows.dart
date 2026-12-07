@@ -1,50 +1,34 @@
 import 'package:flutter/material.dart';
 
+/// Sombras del sistema de diseño v2 (estilos de efecto "Shadow/*" de Figma).
+/// Todas usan gray/900 (#111827) con distinta opacidad.
 class AppShadows {
   AppShadows._();
 
-  // --- Sombra Sutil (Tarjetas, botones, elementos en reposo) ---
+  static const Color _ink = Color(0xFF111827);
+
+  /// Shadow/Subtle — tarjetas y elementos en reposo.
   static final List<BoxShadow> subtle = [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.04),
-      blurRadius: 10,
-      offset: const Offset(0, 4),
-    ),
+    BoxShadow(color: _ink.withValues(alpha: 0x0A / 255), blurRadius: 10, offset: const Offset(0, 4)),
   ];
 
-  // --- Sombra Media (Tarjetas destacadas o modales pequeños) ---
+  /// Shadow/Medium — tarjetas destacadas o menús pequeños.
   static final List<BoxShadow> medium = [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.08),
-      blurRadius: 16,
-      offset: const Offset(0, 6),
-    ),
+    BoxShadow(color: _ink.withValues(alpha: 0x14 / 255), blurRadius: 16, offset: const Offset(0, 6)),
   ];
 
-  // --- Sombra Fuerte (Modales, menús flotantes, bottom sheets) ---
+  /// Shadow/Elevated — modales, hojas inferiores y menús flotantes.
   static final List<BoxShadow> elevated = [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.12),
-      blurRadius: 24,
-      offset: const Offset(0, 8),
-    ),
+    BoxShadow(color: _ink.withValues(alpha: 0x1F / 255), blurRadius: 24, offset: const Offset(0, 8)),
   ];
 
-  // --- Sombra Invertida (Bottom navigation o barras inferiores) ---
+  /// Shadow/Bottom bar — barra de navegación inferior.
   static final List<BoxShadow> bottomBar = [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.05),
-      blurRadius: 10,
-      offset: const Offset(0, -4),
-    ),
+    BoxShadow(color: _ink.withValues(alpha: 0x0F / 255), blurRadius: 12, offset: const Offset(0, -4)),
   ];
 
-  // --- Sombra de Color Primario (Para botones o elementos de acento) ---
+  /// Sombra de acento para elementos de color.
   static List<BoxShadow> primaryAccent(Color color) => [
-    BoxShadow(
-      color: color.withValues(alpha: 0.3),
-      blurRadius: 10,
-      offset: const Offset(0, 6),
-    ),
-  ];
+        BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 6)),
+      ];
 }
