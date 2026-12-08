@@ -18,25 +18,25 @@ class VoiceHud extends ConsumerWidget {
 
     final (icon, label, color) = switch (voice.phase) {
       VoicePhase.listening => (
-          Icons.mic,
-          'Escuchando… tocá el círculo para enviar ya',
-          scheme.primary,
-        ),
+        Icons.mic,
+        'Escuchando… tocá el círculo para enviar ya',
+        scheme.primary,
+      ),
       VoicePhase.thinking => (
-          Icons.more_horiz,
-          chat.runningTool != null ? 'Consultando datos…' : 'Pensando…',
-          scheme.tertiary,
-        ),
+        Icons.more_horiz,
+        chat.runningTool != null ? 'Consultando datos…' : 'Pensando…',
+        scheme.tertiary,
+      ),
       VoicePhase.speaking => (
-          Icons.volume_up,
-          'Hablando (tocá para interrumpir)',
-          scheme.secondary,
-        ),
+        Icons.volume_up,
+        'Hablando (tocá para interrumpir)',
+        scheme.secondary,
+      ),
       VoicePhase.idle => (
-          Icons.mic_off,
-          'En pausa. Tocá el micrófono para hablar.',
-          scheme.outline,
-        ),
+        Icons.mic_off,
+        'En pausa. Tocá el micrófono para hablar.',
+        scheme.outline,
+      ),
     };
 
     final displayText = switch (voice.phase) {
@@ -81,7 +81,8 @@ class VoiceHud extends ConsumerWidget {
                 level: voice.phase == VoicePhase.listening
                     ? voice.soundLevel
                     : 0,
-                animate: voice.phase == VoicePhase.listening ||
+                animate:
+                    voice.phase == VoicePhase.listening ||
                     voice.phase == VoicePhase.speaking,
                 child: voice.phase == VoicePhase.thinking
                     ? SizedBox(
@@ -106,10 +107,10 @@ class VoiceHud extends ConsumerWidget {
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: voice.error != null
-                          ? scheme.error
-                          : scheme.onSurfaceVariant,
-                    ),
+                  color: voice.error != null
+                      ? scheme.error
+                      : scheme.onSurfaceVariant,
+                ),
               ),
             ),
             const Spacer(),

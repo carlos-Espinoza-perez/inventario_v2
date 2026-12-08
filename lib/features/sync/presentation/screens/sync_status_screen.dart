@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:inventario_v2/core/presentation/widgets/custom_card.dart';
-import 'package:inventario_v2/core/presentation/widgets/custom_status_badge.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/utils/es_date.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/auto_sync_provider.dart';
@@ -20,23 +21,25 @@ class _SyncStatusScreenState extends ConsumerState<SyncStatusScreen>
     with AppBarConfigMixin {
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
-      title: 'Estado de Sincronización',
-      showBackButton: true,
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.receipt_long, color: AppColors.textPrimary),
-          onPressed: () => context.push('/log-viewer'),
-          tooltip: 'Ver Logs del Sistema',
-        ),
-        IconButton(
-          icon: const Icon(Icons.refresh, color: AppColors.textPrimary),
-          onPressed: () =>
-              ref.read(syncStatusReportProvider.notifier).refreshStats(),
-          tooltip: 'Recargar Contadores',
-        ),
-      ],
-    );
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(
+          title: 'Sincronización',
+          showBackButton: true,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.receipt_long_outlined),
+              onPressed: () => context.push('/log-viewer'),
+              tooltip: 'Registro del sistema',
+            ),
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              onPressed: () =>
+                  ref.read(syncStatusReportProvider.notifier).refreshStats(),
+              tooltip: 'Recargar contadores',
+            ),
+          ],
+        );
   }
 
   @override
@@ -53,206 +56,200 @@ class _SyncStatusScreenState extends ConsumerState<SyncStatusScreen>
     final lastError = syncState.value?.lastError;
 
     final statsAsync = ref.watch(syncStatusReportProvider);
+    final stats = statsAsync.value ?? const [];
+    final pending = stats.fold<int>(0, (a, s) => a + s.pending);
+    final errors = stats.fold<int>(0, (a, s) => a + s.errors);
+
+    final (statusTitle, statusTone, statusIcon) = isSyncing
+        ? ('Sincronizando…', DsTone.info, Icons.sync)
+        : lastError != null
+        ? ('Hubo un problema', DsTone.danger, Icons.cloud_off_outlined)
+        : pending > 0
+        ? ('Hay cambios por subir', DsTone.warning, Icons.cloud_upload_outlined)
+        : ('Todo sincronizado', DsTone.success, Icons.cloud_done_outlined);
 
     return Scaffold(
-      backgroundColor: AppColors.gray100,
+      backgroundColor: AppColors.bgCanvas,
       body: RefreshIndicator(
         onRefresh: () async {
           await ref.read(syncStatusReportProvider.notifier).refreshStats();
         },
-        child: SingleChildScrollView(
+        child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Panel Superior de Acciones Rápidas
-              CustomCard(
-                backgroundColor: isSyncing ? AppColors.bgInfoSubtle : Colors.white,
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          backgroundColor: isSyncing ? AppColors.iconInfo : AppColors.iconSuccess,
-                          child: Icon(
-                            isSyncing ? Icons.sync : Icons.cloud_done,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                isSyncing ? "Sincronizando en segundo plano..." : "Motor de Sincronización Activo",
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                lastSync != null
-                                    ? "Última sincronización: ${lastSync.hour.toString().padLeft(2, '0')}:${lastSync.minute.toString().padLeft(2, '0')}:${lastSync.second.toString().padLeft(2, '0')}"
-                                    : "Esperando primer ciclo...",
-                                style: TextStyle(color: AppColors.gray600, fontSize: 12),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (lastError != null) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.bgDangerSubtle,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          children: [
+            DsCard(
+              key: const ValueKey('ss_estado'),
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      DsIconTile(statusIcon, tone: statusTone, size: 48),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.warning_amber, color: AppColors.iconDanger, size: 20),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                lastError,
-                                style: TextStyle(color: AppColors.textDanger, fontSize: 12),
+                            Text(
+                              statusTitle,
+                              style: AppTypography.titleMedium.copyWith(
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              lastSync != null
+                                  ? 'Última vez ${EsDate.hora(lastSync)}'
+                                  : 'Esperando el primer ciclo',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColors.textSecondary,
                               ),
                             ),
                           ],
                         ),
                       ),
                     ],
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: isSyncing
-                                ? null
-                                : () async {
-                                    await ref.read(autoSyncProvider.notifier).runFullSync();
-                                    await ref.read(syncStatusReportProvider.notifier).refreshStats();
-                                  },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.bgBrand,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            ),
-                            icon: const Icon(Icons.cloud_sync),
-                            label: const Text("FORZAR SINCRONIZACIÓN", style: TextStyle(fontWeight: FontWeight.bold)),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        OutlinedButton.icon(
-                          onPressed: () => context.push('/log-viewer'),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          icon: const Icon(Icons.terminal),
-                          label: const Text("Ver Logs"),
-                        ),
-                      ],
+                  ),
+                  if (lastError != null) ...[
+                    const SizedBox(height: 12),
+                    DsBanner(
+                      title: 'Último error',
+                      message: lastError,
+                      tone: DsTone.danger,
+                      icon: Icons.warning_amber,
                     ),
                   ],
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    key: const ValueKey('ss_sincronizar'),
+                    onPressed: isSyncing
+                        ? null
+                        : () async {
+                            await ref
+                                .read(autoSyncProvider.notifier)
+                                .runFullSync();
+                            await ref
+                                .read(syncStatusReportProvider.notifier)
+                                .refreshStats();
+                          },
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    icon: const Icon(Icons.cloud_sync_outlined),
+                    label: const Text('Sincronizar ahora'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: DsKpiCard(
+                    key: const ValueKey('ss_kpi_pendientes'),
+                    label: 'Por subir',
+                    value: '$pending',
+                    icon: Icons.cloud_upload_outlined,
+                    tone: pending > 0 ? DsTone.warning : DsTone.neutral,
+                  ),
                 ),
-              ),
-
-              const SizedBox(height: 24),
-              const Text(
-                "DESGLOSE POR TABLAS",
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 12),
-
-              statsAsync.when(
-                loading: () => const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())),
-                error: (err, _) => Center(child: Text("Error al cargar contadores: $err", style: const TextStyle(color: AppColors.iconDanger))),
-                data: (stats) {
-                  return ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: stats.length,
-                    itemBuilder: (context, index) {
-                      final s = stats[index];
-                      return CustomCard(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DsKpiCard(
+                    key: const ValueKey('ss_kpi_errores'),
+                    label: 'Con error',
+                    value: '$errors',
+                    icon: Icons.error_outline,
+                    tone: errors > 0 ? DsTone.danger : DsTone.neutral,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            const DsSectionHeader('Detalle por tabla'),
+            const SizedBox(height: 8),
+            ...statsAsync.when(
+              loading: () => const [
+                Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              ],
+              error: (err, _) => [
+                DsBanner(
+                  title: 'No se pudieron cargar los contadores',
+                  message: '$err',
+                  tone: DsTone.danger,
+                  icon: Icons.error_outline,
+                ),
+              ],
+              data: (stats) => stats
+                  .map(
+                    (s) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: DsCard(
+                        key: ValueKey('ss_tabla_${s.tableName}'),
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
                                     s.displayName,
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.textPrimary),
+                                    style: AppTypography.titleSmall.copyWith(
+                                      color: AppColors.textPrimary,
+                                    ),
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    "Tabla SQLite: ${s.tableName}",
-                                    style: TextStyle(color: AppColors.gray500, fontSize: 12),
+                                ),
+                                Text(
+                                  '${s.total}',
+                                  style: AppTypography.titleSmall.copyWith(
+                                    color: AppColors.textPrimary,
                                   ),
-                                ],
+                                ),
+                              ],
+                            ),
+                            Text(
+                              s.tableName,
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColors.textMuted,
                               ),
                             ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
                               children: [
-                                Text(
-                                  "${s.total} registros",
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                ),
-                                const SizedBox(height: 6),
-                                Row(
-                                  children: [
-                                    if (s.synced > 0)
-                                      Padding(
-                                        padding: const EdgeInsets.only(left: 4),
-                                        child: CustomStatusBadge(
-                                          status: "${s.synced} web",
-                                          fontColor: AppColors.textSuccess,
-                                          backgroundColor: AppColors.bgSuccessSubtle,
-                                        ),
-                                      ),
-                                    if (s.pending > 0)
-                                      Padding(
-                                        padding: const EdgeInsets.only(left: 4),
-                                        child: CustomStatusBadge(
-                                          status: "${s.pending} pend",
-                                          fontColor: AppColors.textWarning,
-                                          backgroundColor: AppColors.bgWarningSubtle,
-                                        ),
-                                      ),
-                                    if (s.errors > 0)
-                                      Padding(
-                                        padding: const EdgeInsets.only(left: 4),
-                                        child: CustomStatusBadge(
-                                          status: "${s.errors} err",
-                                          fontColor: AppColors.textDanger,
-                                          backgroundColor: AppColors.bgDangerSubtle,
-                                        ),
-                                      ),
-                                    if (s.total == 0)
-                                      const CustomStatusBadge(
-                                        status: "Vacía",
-                                        fontColor: AppColors.gray500,
-                                        backgroundColor: Colors.black12,
-                                      ),
-                                  ],
-                                ),
+                                if (s.synced > 0)
+                                  DsBadge(
+                                    '${s.synced} en la nube',
+                                    tone: DsTone.success,
+                                  ),
+                                if (s.pending > 0)
+                                  DsBadge(
+                                    '${s.pending} por subir',
+                                    tone: DsTone.warning,
+                                  ),
+                                if (s.errors > 0)
+                                  DsBadge(
+                                    '${s.errors} con error',
+                                    tone: DsTone.danger,
+                                  ),
+                                if (s.total == 0)
+                                  const DsBadge('Vacía', tone: DsTone.neutral),
                               ],
                             ),
                           ],
                         ),
-                      );
-                    },
-                  );
-                },
-              ),
-            ],
-          ),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
         ),
       ),
     );

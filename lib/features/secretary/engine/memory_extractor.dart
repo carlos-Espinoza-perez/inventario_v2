@@ -17,14 +17,16 @@ class MemoryExtractor {
   final SecretaryLlmClient _llm;
 
   MemoryExtractor(this._db, [SecretaryLlmClient? llm])
-      : _llm = llm ?? SecretaryLlmClient();
+    : _llm = llm ?? SecretaryLlmClient();
 
   /// Analiza los últimos mensajes de la sesión y persiste memorias nuevas.
   Future<void> extractFromSession(String sessionId) async {
     try {
       final ctx = await _db.secretaryDao.getRequiredContext();
-      final messages =
-          await _db.secretaryDao.getLastMessages(sessionId, limit: 16);
+      final messages = await _db.secretaryDao.getLastMessages(
+        sessionId,
+        limit: 16,
+      );
       // Solo turnos de texto reales; sin suficiente material no hay nada
       // que aprender.
       final turns = messages.where((m) => m.content.trim().isNotEmpty).toList();
@@ -36,13 +38,17 @@ class MemoryExtractor {
       );
 
       final conversation = turns
-          .map((m) => '${m.role == 'user' ? 'Usuario' : 'Secretario'}: ${m.content}')
+          .map(
+            (m) =>
+                '${m.role == 'user' ? 'Usuario' : 'Secretario'}: ${m.content}',
+          )
           .join('\n');
       final existingList = existing
           .map((m) => '{"id": "${m.id}", "content": ${jsonEncode(m.content)}}')
           .join(',\n');
 
-      final prompt = '''
+      final prompt =
+          '''
 Eres el módulo de memoria de un asistente de inventario. Analiza la conversación y extrae SOLO hechos duraderos sobre el usuario o su negocio que sirvan en futuras conversaciones (preferencias, reglas de trabajo, datos del negocio, correcciones). NO extraigas datos puntuales de una transacción (cantidades, ventas del día) ni nada ya cubierto por una memoria existente idéntica.
 
 MEMORIAS EXISTENTES:
@@ -91,9 +97,7 @@ Si no hay hechos nuevos responde [].''';
             id: const Uuid().v4(),
             empresaId: ctx.empresaId,
             usuarioId: ctx.usuarioId,
-            scope: Value(
-              raw['scope'] == 'business' ? 'business' : 'user',
-            ),
+            scope: Value(raw['scope'] == 'business' ? 'business' : 'user'),
             category: switch (raw['category']?.toString()) {
               'preference' => 'preference',
               'rule' => 'rule',

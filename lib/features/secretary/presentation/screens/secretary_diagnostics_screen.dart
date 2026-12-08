@@ -5,6 +5,7 @@ import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 
 /// Diagnóstico del secretario (F7.2/F8): métricas del día y trazas por turno
 /// (tools, tokens, latencia, payload enviado, errores). Todo es local
@@ -45,6 +46,7 @@ class _SecretaryDiagnosticsScreenState
         .getRecentTraces();
 
     return Scaffold(
+      backgroundColor: AppColors.bgCanvas,
       body: FutureBuilder<List<ChatTurnTrace>>(
         future: tracesFuture,
         builder: (context, snapshot) {
@@ -54,7 +56,11 @@ class _SecretaryDiagnosticsScreenState
           final traces = snapshot.data!;
           if (traces.isEmpty) {
             return const Center(
-              child: Text('Sin trazas todavía. Usá el chat y volvé.'),
+              child: DsEmptyState(
+                title: 'Sin trazas todavía',
+                description: 'Usá el chat y volvé para ver métricas.',
+                icon: Icons.insights_outlined,
+              ),
             );
           }
 
@@ -85,33 +91,69 @@ class _SecretaryDiagnosticsScreenState
               .where((t) => t.model == 'dictation_fallback')
               .length;
 
+          final textScale = MediaQuery.textScalerOf(context).scale(1);
+          final kpis = [
+            DsKpiCard(
+              key: const ValueKey('sd_kpi_turnos'),
+              label: 'Turnos hoy',
+              value: '${turns.length}',
+              caption: errors > 0 ? '$errors con error' : 'Sin errores',
+              icon: Icons.forum_outlined,
+              tone: errors > 0 ? DsTone.warning : DsTone.brand,
+            ),
+            DsKpiCard(
+              key: const ValueKey('sd_kpi_latencia'),
+              label: 'Latencia promedio',
+              value: '$avgLatency ms',
+              icon: Icons.timer_outlined,
+              tone: DsTone.info,
+            ),
+            DsKpiCard(
+              key: const ValueKey('sd_kpi_tokens'),
+              label: 'Tokens',
+              value: '${tokensIn + tokensOut}',
+              caption: '$tokensIn entrada · $tokensOut salida',
+              icon: Icons.data_usage,
+              tone: DsTone.neutral,
+            ),
+            DsKpiCard(
+              key: const ValueKey('sd_kpi_costo'),
+              label: 'Costo estimado (USD)',
+              value: '\$${cost.toStringAsFixed(4)}',
+              caption: '$fallbacks dictados con respaldo',
+              icon: Icons.attach_money,
+              tone: DsTone.neutral,
+            ),
+          ];
+
           return ListView(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Hoy',
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: 6),
-                      Text('Turnos: ${turns.length} · Errores: $errors'),
-                      Text(
-                        'Tokens: $tokensIn entrada / $tokensOut salida '
-                        '(~\$${cost.toStringAsFixed(4)})',
-                      ),
-                      Text('Latencia promedio: $avgLatency ms'),
-                      Text('Dictado → fallback LLM: $fallbacks segmentos'),
-                    ],
-                  ),
-                ),
+              LayoutBuilder(
+                builder: (context, c) {
+                  final columns = (c.maxWidth / 180).floor().clamp(1, 4);
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: kpis.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      mainAxisExtent: 124 * textScale.clamp(1.0, 2.2),
+                    ),
+                    itemBuilder: (_, i) => kpis[i],
+                  );
+                },
               ),
+              const SizedBox(height: 24),
+              const DsSectionHeader('Últimos turnos'),
               const SizedBox(height: 8),
-              for (final t in traces) _TraceTile(trace: t),
+              for (final t in traces)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _TraceTile(trace: t),
+                ),
             ],
           );
         },
@@ -127,40 +169,33 @@ class _TraceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final isFallback = trace.model == 'dictation_fallback';
     final hasError = trace.errorText != null;
     final hh = trace.createdAt.hour.toString().padLeft(2, '0');
     final mm = trace.createdAt.minute.toString().padLeft(2, '0');
 
-    return ListTile(
-      dense: true,
-      leading: Icon(
+    return DsListRow(
+      key: ValueKey('sd_traza_${trace.id}'),
+      leading: DsIconTile(
         hasError
             ? Icons.error_outline
             : isFallback
             ? Icons.record_voice_over_outlined
             : Icons.check_circle_outline,
-        color: hasError
-            ? scheme.error
+        tone: hasError
+            ? DsTone.danger
             : isFallback
-            ? scheme.tertiary
-            : AppColors.iconSuccess,
-        size: 20,
+            ? DsTone.info
+            : DsTone.success,
       ),
-      title: Text(
-        isFallback
-            ? 'Dictado → fallback: "${trace.toolCallsJson ?? ''}"'
-            : hasError
-            ? 'Turno con error'
-            : 'Turno OK · ${trace.latencyMs ?? '-'} ms',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Text(
-        '$hh:$mm · ${trace.tokensIn ?? 0}/${trace.tokensOut ?? 0} tok · '
-        'ref ${trace.id.substring(0, 8)}',
-      ),
+      title: (isFallback
+          ? 'Dictado → fallback: "${trace.toolCallsJson ?? ''}"'
+          : hasError
+          ? 'Turno con error'
+          : 'Turno OK · ${trace.latencyMs ?? '-'} ms'),
+      subtitle:
+          '$hh:$mm · ${trace.tokensIn ?? 0}/${trace.tokensOut ?? 0} tok · '
+          'ref ${trace.id.substring(0, 8)}',
       onTap: () => _showDetail(context),
     );
   }

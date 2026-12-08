@@ -199,25 +199,16 @@ class _FormUserCreateState extends ConsumerState<FormUserCreate> {
 
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
+                child: FilledButton(
                   onPressed: _isLoading ? null : _onSubmit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.bgBrand,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: AppColors.bgBrand.withValues(
-                      alpha: 0.5,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(55),
-                    ),
-                    minimumSize: const Size(double.infinity, 50),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
                   ),
                   child: _isLoading
                       ? const SizedBox(
                           height: 24,
                           width: 24,
                           child: CircularProgressIndicator(
-                            color: Colors.white,
                             strokeWidth: 2.5,
                           ),
                         )

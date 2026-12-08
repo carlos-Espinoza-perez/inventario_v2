@@ -56,9 +56,11 @@ class SyncStatusReport extends _$SyncStatusReport {
       final displayName = t.$2;
 
       try {
-        final rows = await db.customSelect(
-          "SELECT sync_status, COUNT(*) as cnt FROM $tableName GROUP BY sync_status",
-        ).get();
+        final rows = await db
+            .customSelect(
+              "SELECT sync_status, COUNT(*) as cnt FROM $tableName GROUP BY sync_status",
+            )
+            .get();
 
         int synced = 0;
         int pending = 0;

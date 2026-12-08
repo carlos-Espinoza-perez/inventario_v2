@@ -45,16 +45,17 @@ class EntityResolver {
     // elegía un producto silenciosamente aunque hubiera varios parecidos
     // ("gorra" → Gorra Roja sin preguntar); el nombre debe pasar por la
     // lógica de catálogo, que sí detecta ambigüedad.
-    final byCode = await (_db.select(_db.productos)
-          ..where(
-            (t) =>
-                t.empresaId.equals(empresaId) &
-                t.estado.equals(true) &
-                (t.codigoPersonalizado.equals(query.trim()) |
-                    t.codigoPersonalizado.equals(normalizedQuery)),
-          )
-          ..limit(1))
-        .getSingleOrNull();
+    final byCode =
+        await (_db.select(_db.productos)
+              ..where(
+                (t) =>
+                    t.empresaId.equals(empresaId) &
+                    t.estado.equals(true) &
+                    (t.codigoPersonalizado.equals(query.trim()) |
+                        t.codigoPersonalizado.equals(normalizedQuery)),
+              )
+              ..limit(1))
+            .getSingleOrNull();
     if (byCode != null) return EntityResolverResult.resolved(byCode);
 
     // Buscar por nombre parcial y por nombres parecidos en el catalogo.
@@ -100,10 +101,7 @@ class EntityResolver {
     if (query.trim().isEmpty) return EntityResolverResult.notFound();
 
     final normalizedQuery = _normalize(query);
-    final todos = await _db.salesDao.searchClientes(
-      normalizedQuery,
-      empresaId,
-    );
+    final todos = await _db.salesDao.searchClientes(normalizedQuery, empresaId);
 
     final matches = todos
         .where(

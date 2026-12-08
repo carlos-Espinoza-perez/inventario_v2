@@ -31,16 +31,17 @@ class ToolResult {
   factory ToolResult.error(String message) =>
       ToolResult(status: ToolResultStatus.error, errorMessage: message);
 
-  factory ToolResult.askUser(String question) =>
-      ToolResult(status: ToolResultStatus.requiresUserInput, userQuestion: question);
+  factory ToolResult.askUser(String question) => ToolResult(
+    status: ToolResultStatus.requiresUserInput,
+    userQuestion: question,
+  );
 
   Map<String, dynamic> toContext() => {
-        'status': status.name,
-        if (data != null) 'data': _serialize(data),
-        if (errorMessage != null) 'error': errorMessage,
-        if (candidates != null)
-          'candidates': candidates!.map(_serialize).toList(),
-      };
+    'status': status.name,
+    if (data != null) 'data': _serialize(data),
+    if (errorMessage != null) 'error': errorMessage,
+    if (candidates != null) 'candidates': candidates!.map(_serialize).toList(),
+  };
 
   static dynamic _serialize(dynamic d) {
     if (d == null || d is String || d is num || d is bool) return d;

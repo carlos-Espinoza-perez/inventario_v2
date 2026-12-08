@@ -23,11 +23,11 @@ class RawDraftItem {
   });
 
   factory RawDraftItem.fromJson(Map<String, dynamic> j) => RawDraftItem(
-        nombre: j['nombre']?.toString() ?? '',
-        cantidad: (j['cantidad'] as num?)?.toDouble() ?? 0,
-        costoUnitario: (j['costoUnitario'] as num?)?.toDouble(),
-        precioUnitario: (j['precioUnitario'] as num?)?.toDouble(),
-      );
+    nombre: j['nombre']?.toString() ?? '',
+    cantidad: (j['cantidad'] as num?)?.toDouble() ?? 0,
+    costoUnitario: (j['costoUnitario'] as num?)?.toDouble(),
+    precioUnitario: (j['precioUnitario'] as num?)?.toDouble(),
+  );
 }
 
 /// Motor genérico de borradores: crea/edita tablas temporales y delega la
@@ -41,9 +41,9 @@ class DraftEngine {
     required AppDatabase db,
     required EntityResolver resolver,
     required List<DraftTypeAdapter> adapters,
-  })  : _db = db,
-        _resolver = resolver,
-        _adapters = {for (final a in adapters) a.type: a};
+  }) : _db = db,
+       _resolver = resolver,
+       _adapters = {for (final a in adapters) a.type: a};
 
   bool supportsType(String draftType) => _adapters.containsKey(draftType);
 
@@ -160,16 +160,18 @@ class DraftEngine {
     // defaults de costo/precio del producto (igual que en addItems); si no,
     // quedaría sin precio y el borrador no validaría.
     if (productoId != null) {
-      final producto = await (_db.select(_db.productos)
-            ..where((t) => t.id.equals(productoId))
-            ..limit(1))
-          .getSingleOrNull();
+      final producto =
+          await (_db.select(_db.productos)
+                ..where((t) => t.id.equals(productoId))
+                ..limit(1))
+              .getSingleOrNull();
       if (producto != null) {
         nombreResuelto ??= producto.nombre;
-        final item = await (_db.select(_db.secretaryDraftItems)
-              ..where((t) => t.id.equals(itemId))
-              ..limit(1))
-            .getSingleOrNull();
+        final item =
+            await (_db.select(_db.secretaryDraftItems)
+                  ..where((t) => t.id.equals(itemId))
+                  ..limit(1))
+                .getSingleOrNull();
         final draft = item != null
             ? await _db.secretaryDao.getDraftById(item.draftId)
             : null;
@@ -186,19 +188,25 @@ class DraftEngine {
       itemId,
       SecretaryDraftItemsCompanion(
         quantity: cantidad != null ? Value(cantidad) : const Value.absent(),
-        unitCost:
-            costoUnitario != null ? Value(costoUnitario) : const Value.absent(),
+        unitCost: costoUnitario != null
+            ? Value(costoUnitario)
+            : const Value.absent(),
         unitPrice: precioUnitario != null
             ? Value(precioUnitario)
             : const Value.absent(),
-        productId: productoId != null ? Value(productoId) : const Value.absent(),
+        productId: productoId != null
+            ? Value(productoId)
+            : const Value.absent(),
         resolvedName: nombreResuelto != null
             ? Value(nombreResuelto)
             : const Value.absent(),
         // Si se asigna producto, la fila queda lista.
-        status: productoId != null ? const Value('ready') : const Value.absent(),
-        candidatesJson:
-            productoId != null ? const Value(null) : const Value.absent(),
+        status: productoId != null
+            ? const Value('ready')
+            : const Value.absent(),
+        candidatesJson: productoId != null
+            ? const Value(null)
+            : const Value.absent(),
       ),
     );
   }
@@ -247,8 +255,9 @@ class DraftEngine {
 
     final errors = <String>[];
     if (items.isEmpty) errors.add('El borrador no tiene ítems.');
-    final pendientes =
-        items.where((i) => i.status != 'ready' || i.productId == null).length;
+    final pendientes = items
+        .where((i) => i.status != 'ready' || i.productId == null)
+        .length;
     if (pendientes > 0) {
       errors.add('$pendientes ítem(s) pendientes de revisar/resolver.');
     }
@@ -272,8 +281,9 @@ class DraftEngine {
     final draft = (await _db.secretaryDao.getDraftById(draftId))!;
     final items = await _db.secretaryDao.getDraftItems(draftId);
 
-    final resultRef =
-        await _adapterFor(draft.draftType).execute(draft, items, context);
+    final resultRef = await _adapterFor(
+      draft.draftType,
+    ).execute(draft, items, context);
 
     await _db.secretaryDao.updateDraft(
       draftId,

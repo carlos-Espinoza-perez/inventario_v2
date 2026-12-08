@@ -19,7 +19,7 @@ class SecretaryLlmClient {
     try {
       accessToken =
           Supabase.instance.client.auth.currentSession?.accessToken ??
-              AppConstants.supabaseAnonKey;
+          AppConstants.supabaseAnonKey;
     } catch (_) {
       // Supabase sin inicializar (tests de integración): el anon key
       // igualmente pasa el verify_jwt del proxy.
@@ -111,8 +111,7 @@ class SecretaryLlmClient {
             if (fn != null) {
               final name = fn['name'] as String?;
               if (name != null) {
-                toolCallNames[index] =
-                    (toolCallNames[index] ?? '') + name;
+                toolCallNames[index] = (toolCallNames[index] ?? '') + name;
               }
               final args = fn['arguments'] as String?;
               if (args != null) {

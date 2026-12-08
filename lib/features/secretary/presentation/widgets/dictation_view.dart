@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
 
 import '../../voice/dictation_controller.dart';
 import 'draft_table_card.dart';
@@ -12,22 +15,21 @@ class DictationView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dictation = ref.watch(dictationProvider);
-    final scheme = Theme.of(context).colorScheme;
 
     final (micIcon, micColor, statusLabel) = switch (dictation.phase) {
       DictationPhase.listening => (
         Icons.mic,
-        scheme.primary,
+        AppColors.iconBrand,
         'Escuchando… decí "listo" para terminar',
       ),
       DictationPhase.processing => (
         Icons.more_horiz,
-        scheme.tertiary,
+        AppColors.iconInfo,
         'Procesando…',
       ),
       DictationPhase.paused => (
         Icons.mic_off,
-        scheme.outline,
+        AppColors.iconMuted,
         'En pausa. Tocá el micrófono para seguir.',
       ),
     };
@@ -37,6 +39,7 @@ class DictationView extends ConsumerWidget {
     // arriba. El cierre se hace con un control propio (ícono "X"), no con
     // el back del header, porque cerrar acá descarta el borrador dictado.
     return Scaffold(
+      backgroundColor: AppColors.bgCanvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -56,7 +59,9 @@ class DictationView extends ConsumerWidget {
                       dictation.draftType == 'venta'
                           ? 'Dictando venta'
                           : 'Dictando entrada',
-                      style: Theme.of(context).textTheme.titleMedium,
+                      style: AppTypography.titleMedium.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                   ),
                 ],
@@ -66,7 +71,7 @@ class DictationView extends ConsumerWidget {
               child: dictation.draftId == null
                   ? const Center(child: CircularProgressIndicator())
                   : SingleChildScrollView(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       child: DraftTableCard(draftId: dictation.draftId!),
                     ),
             ),
@@ -74,8 +79,8 @@ class DictationView extends ConsumerWidget {
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerLow,
-                border: Border(top: BorderSide(color: scheme.outlineVariant)),
+                color: AppColors.bgSurface,
+                border: Border(top: BorderSide(color: AppColors.borderDefault)),
               ),
               child: SafeArea(
                 top: false,
@@ -85,9 +90,11 @@ class DictationView extends ConsumerWidget {
                     if (dictation.error != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 6),
-                        child: Text(
-                          dictation.error!,
-                          style: TextStyle(color: scheme.error),
+                        child: DsBanner(
+                          title: 'Algo salió mal',
+                          message: dictation.error!,
+                          tone: DsTone.danger,
+                          icon: Icons.error_outline,
                         ),
                       )
                     else if (dictation.phase == DictationPhase.listening &&
@@ -98,7 +105,9 @@ class DictationView extends ConsumerWidget {
                           dictation.partialText,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: scheme.onSurfaceVariant),
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       )
                     else if (dictation.lastAck.isNotEmpty)
@@ -108,32 +117,36 @@ class DictationView extends ConsumerWidget {
                           dictation.lastAck,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: scheme.primary,
-                            fontWeight: FontWeight.w500,
+                          style: AppTypography.labelLarge.copyWith(
+                            color: AppColors.textBrand,
                           ),
                         ),
                       ),
                     Row(
                       children: [
-                        Text(
-                          statusLabel,
-                          style: Theme.of(context).textTheme.bodySmall,
+                        Expanded(
+                          child: Text(
+                            statusLabel,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
                         ),
-                        const Spacer(),
                         if (dictation.pendingFallbacks > 0) ...[
                           SizedBox(
                             width: 12,
                             height: 12,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: scheme.tertiary,
+                              color: AppColors.iconInfo,
                             ),
                           ),
                           const SizedBox(width: 4),
                           Text(
                             '${dictation.pendingFallbacks}',
-                            style: Theme.of(context).textTheme.bodySmall,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ],
                       ],
@@ -149,13 +162,20 @@ class DictationView extends ConsumerWidget {
                           icon: const Icon(Icons.delete_outline),
                           label: const Text('Cancelar'),
                         ),
-                        GestureDetector(
-                          onTap: () =>
-                              ref.read(dictationProvider.notifier).tapMic(),
-                          child: CircleAvatar(
-                            radius: 34,
-                            backgroundColor: micColor.withValues(alpha: 0.15),
-                            child: Icon(micIcon, size: 32, color: micColor),
+                        Semantics(
+                          button: true,
+                          label: dictation.phase == DictationPhase.paused
+                              ? 'Reanudar micrófono'
+                              : 'Pausar micrófono',
+                          child: GestureDetector(
+                            key: const ValueKey('dv_mic'),
+                            onTap: () =>
+                                ref.read(dictationProvider.notifier).tapMic(),
+                            child: CircleAvatar(
+                              radius: 34,
+                              backgroundColor: micColor.withValues(alpha: 0.15),
+                              child: Icon(micIcon, size: 32, color: micColor),
+                            ),
                           ),
                         ),
                         FilledButton.icon(

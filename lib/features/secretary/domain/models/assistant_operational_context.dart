@@ -2,15 +2,9 @@ class AssistantWarehouse {
   final String id;
   final String nombre;
 
-  const AssistantWarehouse({
-    required this.id,
-    required this.nombre,
-  });
+  const AssistantWarehouse({required this.id, required this.nombre});
 
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'nombre': nombre,
-      };
+  Map<String, dynamic> toJson() => {'id': id, 'nombre': nombre};
 }
 
 class AssistantOperationalContext {
@@ -54,14 +48,14 @@ class AssistantOperationalContext {
   }
 
   Map<String, dynamic> toContextMap() => {
-        'empresaId': empresaId,
-        'usuarioId': usuarioId,
-        'rolId': rolId,
-        'selectedWarehouseId': selectedWarehouseId,
-        'allowedWarehouseIds': allowedWarehouseIds.toList(),
-        'allowedWarehouses': allowedWarehouses.map((b) => b.toJson()).toList(),
-        'cajaSesionAbierta': cajaSesionAbierta,
-        'cajaId': cajaId,
-        'openCashSessionId': openCashSessionId,
-      };
+    'empresaId': empresaId,
+    'usuarioId': usuarioId,
+    'rolId': rolId,
+    'selectedWarehouseId': selectedWarehouseId,
+    'allowedWarehouseIds': allowedWarehouseIds.toList(),
+    'allowedWarehouses': allowedWarehouses.map((b) => b.toJson()).toList(),
+    'cajaSesionAbierta': cajaSesionAbierta,
+    'cajaId': cajaId,
+    'openCashSessionId': openCashSessionId,
+  };
 }

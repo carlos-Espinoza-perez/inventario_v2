@@ -25,13 +25,23 @@ class DictationParser {
   static DictationCommand? parseCommand(String text) {
     final norm = _normalize(text);
     const finishForms = {
-      'listo', 'ya esta', 'ya estuvo', 'termine', 'terminar', 'terminamos',
-      'finalizar', 'finaliza', 'confirmar', 'eso es todo', 'es todo',
+      'listo',
+      'ya esta',
+      'ya estuvo',
+      'termine',
+      'terminar',
+      'terminamos',
+      'finalizar',
+      'finaliza',
+      'confirmar',
+      'eso es todo',
+      'es todo',
     };
     if (finishForms.contains(norm)) return DictationCommand.finish;
 
-    final hasDelete = RegExp(r'\b(borra|borrar|quita|quitar|elimina|eliminar)\b')
-        .hasMatch(norm);
+    final hasDelete = RegExp(
+      r'\b(borra|borrar|quita|quitar|elimina|eliminar)\b',
+    ).hasMatch(norm);
     if (hasDelete && norm.contains('ultim')) return DictationCommand.undoLast;
 
     final isCancel = RegExp(
@@ -53,15 +63,17 @@ class DictationParser {
     double? precio;
 
     // 1. Marcadores explícitos: "costo (de) X", "precio (de venta) (de) X".
-    final costoMatch = RegExp(r'\b(?:con\s+)?costo\s+(?:de\s+)?(.+?)(?=\s+(?:y\s+)?precio\b|$)')
-        .firstMatch(str);
+    final costoMatch = RegExp(
+      r'\b(?:con\s+)?costo\s+(?:de\s+)?(.+?)(?=\s+(?:y\s+)?precio\b|$)',
+    ).firstMatch(str);
     if (costoMatch != null) {
       costo = _parseAmount(costoMatch.group(1)!);
-      if (costo != null) str = str.replaceRange(costoMatch.start, costoMatch.end, ' ');
+      if (costo != null)
+        str = str.replaceRange(costoMatch.start, costoMatch.end, ' ');
     }
-    final precioMatch =
-        RegExp(r'\b(?:con\s+)?precio\s+(?:de\s+venta\s+)?(?:de\s+)?(.+)$')
-            .firstMatch(str);
+    final precioMatch = RegExp(
+      r'\b(?:con\s+)?precio\s+(?:de\s+venta\s+)?(?:de\s+)?(.+)$',
+    ).firstMatch(str);
     if (precioMatch != null) {
       precio = _parseAmount(precioMatch.group(1)!);
       if (precio != null) {
@@ -86,8 +98,11 @@ class DictationParser {
     }
 
     // 3. Cantidad al inicio (dígitos, palabras o docenas).
-    final tokens =
-        str.trim().split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+    final tokens = str
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
     if (tokens.isEmpty) return null;
     final qtyResult = _parseLeadingQuantity(tokens);
     if (qtyResult == null) return null;
@@ -97,8 +112,14 @@ class DictationParser {
     // 4. Descripción = resto, limpiando conectores iniciales.
     var descTokens = tokens.sublist(consumed);
     while (descTokens.isNotEmpty &&
-        const {'de', 'del', 'unidades', 'unidad', 'piezas', 'pieza'}
-            .contains(descTokens.first)) {
+        const {
+          'de',
+          'del',
+          'unidades',
+          'unidad',
+          'piezas',
+          'pieza',
+        }.contains(descTokens.first)) {
       descTokens = descTokens.sublist(1);
     }
     final nombre = descTokens.join(' ').trim();
@@ -121,29 +142,66 @@ class DictationParser {
   // -------------------------------------------------------------------
 
   static const _units = {
-    'cero': 0, 'un': 1, 'una': 1, 'uno': 1, 'dos': 2, 'tres': 3,
-    'cuatro': 4, 'cinco': 5, 'seis': 6, 'siete': 7, 'ocho': 8, 'nueve': 9,
-    'diez': 10, 'once': 11, 'doce': 12, 'trece': 13, 'catorce': 14,
-    'quince': 15, 'dieciseis': 16, 'diecisiete': 17, 'dieciocho': 18,
+    'cero': 0,
+    'un': 1,
+    'una': 1,
+    'uno': 1,
+    'dos': 2,
+    'tres': 3,
+    'cuatro': 4,
+    'cinco': 5,
+    'seis': 6,
+    'siete': 7,
+    'ocho': 8,
+    'nueve': 9,
+    'diez': 10,
+    'once': 11,
+    'doce': 12,
+    'trece': 13,
+    'catorce': 14,
+    'quince': 15,
+    'dieciseis': 16,
+    'diecisiete': 17,
+    'dieciocho': 18,
     'diecinueve': 19,
   };
 
   static const _tens = {
-    'veinte': 20, 'treinta': 30, 'cuarenta': 40, 'cincuenta': 50,
-    'sesenta': 60, 'setenta': 70, 'ochenta': 80, 'noventa': 90,
+    'veinte': 20,
+    'treinta': 30,
+    'cuarenta': 40,
+    'cincuenta': 50,
+    'sesenta': 60,
+    'setenta': 70,
+    'ochenta': 80,
+    'noventa': 90,
   };
 
   static const _veinti = {
-    'veintiun': 21, 'veintiuno': 21, 'veintiuna': 21, 'veintidos': 22,
-    'veintitres': 23, 'veinticuatro': 24, 'veinticinco': 25,
-    'veintiseis': 26, 'veintisiete': 27, 'veintiocho': 28,
+    'veintiun': 21,
+    'veintiuno': 21,
+    'veintiuna': 21,
+    'veintidos': 22,
+    'veintitres': 23,
+    'veinticuatro': 24,
+    'veinticinco': 25,
+    'veintiseis': 26,
+    'veintisiete': 27,
+    'veintiocho': 28,
     'veintinueve': 29,
   };
 
   static const _hundreds = {
-    'cien': 100, 'ciento': 100, 'doscientos': 200, 'trescientos': 300,
-    'cuatrocientos': 400, 'quinientos': 500, 'seiscientos': 600,
-    'setecientos': 700, 'ochocientos': 800, 'novecientos': 900,
+    'cien': 100,
+    'ciento': 100,
+    'doscientos': 200,
+    'trescientos': 300,
+    'cuatrocientos': 400,
+    'quinientos': 500,
+    'seiscientos': 600,
+    'setecientos': 700,
+    'ochocientos': 800,
+    'novecientos': 900,
   };
 
   /// Cantidad al inicio de la frase → (valor, tokens consumidos).
@@ -216,8 +274,10 @@ class DictationParser {
           ' ',
         )
         .trim();
-    final tokens =
-        cleaned.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+    final tokens = cleaned
+        .split(RegExp(r'\s+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
     if (tokens.isEmpty) return null;
 
     final entero = _parseNumberTokens(tokens);
@@ -242,7 +302,13 @@ class DictationParser {
   static String _normalize(String text) {
     var s = text.toLowerCase().trim();
     const accents = {
-      'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u', 'ñ': 'n',
+      'á': 'a',
+      'é': 'e',
+      'í': 'i',
+      'ó': 'o',
+      'ú': 'u',
+      'ü': 'u',
+      'ñ': 'n',
     };
     accents.forEach((k, v) => s = s.replaceAll(k, v));
     s = s.replaceAll(RegExp(r'[$€!?;:]'), ' ');

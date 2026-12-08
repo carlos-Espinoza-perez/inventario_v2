@@ -29,7 +29,8 @@ const List<SecToolDef> secretaryDraftTools = [
         },
         'clienteNombre': {
           'type': 'string',
-          'description': 'Solo ventas: nombre del cliente (obligatorio si es fiado).',
+          'description':
+              'Solo ventas: nombre del cliente (obligatorio si es fiado).',
         },
         'saleType': {
           'type': 'string',
@@ -164,8 +165,8 @@ class DraftToolHandler {
     required this.sessionId,
     required this.context,
     this.defaultBodegaId,
-  })  : _engine = engine,
-        _db = db;
+  }) : _engine = engine,
+       _db = db;
 
   Future<Map<String, dynamic>?> handle(
     String toolId,
@@ -200,7 +201,8 @@ class DraftToolHandler {
     if (!_engine.supportsType(tipo)) {
       return {'status': 'error', 'error': 'Tipo de borrador inválido: $tipo'};
     }
-    final bodegaId = (params['bodegaId'] as String?) ??
+    final bodegaId =
+        (params['bodegaId'] as String?) ??
         defaultBodegaId ??
         context.selectedWarehouseId;
     if (bodegaId != null && !context.canAccessWarehouse(bodegaId)) {
@@ -270,13 +272,19 @@ class DraftToolHandler {
       productoId: params['productoId'] as String?,
       resolvedName: null,
     );
-    return {'status': 'success', 'data': {'itemId': itemId}};
+    return {
+      'status': 'success',
+      'data': {'itemId': itemId},
+    };
   }
 
   Future<Map<String, dynamic>> _removeItem(Map<String, dynamic> params) async {
     final itemId = params['itemId'] as String? ?? '';
     await _engine.removeItem(itemId);
-    return {'status': 'success', 'data': {'itemId': itemId}};
+    return {
+      'status': 'success',
+      'data': {'itemId': itemId},
+    };
   }
 
   Future<Map<String, dynamic>> _setHeader(Map<String, dynamic> params) async {
@@ -296,7 +304,10 @@ class DraftToolHandler {
       saleType: params['saleType'] as String?,
       descripcion: params['descripcion'] as String?,
     );
-    return {'status': 'success', 'data': {'draftId': draftId}};
+    return {
+      'status': 'success',
+      'data': {'draftId': draftId},
+    };
   }
 
   Future<Map<String, dynamic>> _getState(Map<String, dynamic> params) async {
@@ -330,15 +341,14 @@ class DraftToolHandler {
   }
 
   Map<String, dynamic> _itemToMap(SecretaryDraftItem i) => {
-        'itemId': i.id,
-        'nombrePropuesto': i.proposedName,
-        'nombreResuelto': i.resolvedName,
-        'productoId': i.productId,
-        'cantidad': i.quantity,
-        'costoUnitario': i.unitCost,
-        'precioUnitario': i.unitPrice,
-        'estado': i.status,
-        if (i.candidatesJson != null)
-          'candidatos': jsonDecode(i.candidatesJson!),
-      };
+    'itemId': i.id,
+    'nombrePropuesto': i.proposedName,
+    'nombreResuelto': i.resolvedName,
+    'productoId': i.productId,
+    'cantidad': i.quantity,
+    'costoUnitario': i.unitCost,
+    'precioUnitario': i.unitPrice,
+    'estado': i.status,
+    if (i.candidatesJson != null) 'candidatos': jsonDecode(i.candidatesJson!),
+  };
 }

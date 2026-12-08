@@ -31,8 +31,9 @@ class DraftTableCard extends ConsumerWidget {
       0,
       (sum, i) => sum + i.quantity * (i.unitPrice ?? i.unitCost ?? 0),
     );
-    final pendientes =
-        items.where((i) => i.status != 'ready' || i.productId == null).length;
+    final pendientes = items
+        .where((i) => i.status != 'ready' || i.productId == null)
+        .length;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -110,8 +111,8 @@ class DraftTableCard extends ConsumerWidget {
                   onPressed: items.isEmpty || pendientes > 0
                       ? null
                       : () => ref
-                          .read(secretaryChatProvider.notifier)
-                          .confirmDraft(draftId),
+                            .read(secretaryChatProvider.notifier)
+                            .confirmDraft(draftId),
                   icon: const Icon(Icons.check),
                   label: const Text('Confirmar'),
                 ),
@@ -194,9 +195,8 @@ class _DraftItemRow extends ConsumerWidget {
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.close, size: 16),
                 tooltip: 'Quitar',
-                onPressed: () => ref
-                    .read(draftEngineProvider)
-                    .removeItem(item.id),
+                onPressed: () =>
+                    ref.read(draftEngineProvider).removeItem(item.id),
               ),
           ],
         ),
@@ -228,7 +228,9 @@ class _DraftItemRow extends ConsumerWidget {
           ),
         );
         if (elegido != null) {
-          await ref.read(draftEngineProvider).updateItem(
+          await ref
+              .read(draftEngineProvider)
+              .updateItem(
                 item.id,
                 productoId: elegido['id']?.toString(),
                 resolvedName: elegido['nombre']?.toString(),
@@ -240,10 +242,12 @@ class _DraftItemRow extends ConsumerWidget {
 
     if (!context.mounted) return;
     final qtyCtrl = TextEditingController(text: _qty(item.quantity));
-    final costCtrl =
-        TextEditingController(text: item.unitCost?.toString() ?? '');
-    final priceCtrl =
-        TextEditingController(text: item.unitPrice?.toString() ?? '');
+    final costCtrl = TextEditingController(
+      text: item.unitCost?.toString() ?? '',
+    );
+    final priceCtrl = TextEditingController(
+      text: item.unitPrice?.toString() ?? '',
+    );
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -283,13 +287,15 @@ class _DraftItemRow extends ConsumerWidget {
     );
 
     if (confirmed == true) {
-      await ref.read(draftEngineProvider).updateItem(
+      await ref
+          .read(draftEngineProvider)
+          .updateItem(
             item.id,
             cantidad: double.tryParse(qtyCtrl.text.replaceAll(',', '.')),
-            costoUnitario:
-                double.tryParse(costCtrl.text.replaceAll(',', '.')),
-            precioUnitario:
-                double.tryParse(priceCtrl.text.replaceAll(',', '.')),
+            costoUnitario: double.tryParse(costCtrl.text.replaceAll(',', '.')),
+            precioUnitario: double.tryParse(
+              priceCtrl.text.replaceAll(',', '.'),
+            ),
           );
     }
     qtyCtrl.dispose();

@@ -27,29 +27,27 @@ class ChatRepository {
   Stream<List<ChatMessage>> watchMessages(String sessionId) =>
       _db.secretaryDao.watchMessages(sessionId);
 
-  Future<List<ChatMessage>> getLastMessages(String sessionId, {int limit = 14}) =>
-      _db.secretaryDao.getLastMessages(sessionId, limit: limit);
+  Future<List<ChatMessage>> getLastMessages(
+    String sessionId, {
+    int limit = 14,
+  }) => _db.secretaryDao.getLastMessages(sessionId, limit: limit);
 
-  Future<ChatMessage> appendUserMessage(String sessionId, String content) =>
-      _db.secretaryDao.appendMessage(
-        sessionId: sessionId,
-        role: 'user',
-        content: content,
-      );
+  Future<ChatMessage> appendUserMessage(String sessionId, String content) => _db
+      .secretaryDao
+      .appendMessage(sessionId: sessionId, role: 'user', content: content);
 
   Future<ChatMessage> appendAssistantMessage(
     String sessionId,
     String content, {
     String contentType = 'text',
     String? draftId,
-  }) =>
-      _db.secretaryDao.appendMessage(
-        sessionId: sessionId,
-        role: 'assistant',
-        content: content,
-        contentType: contentType,
-        draftId: draftId,
-      );
+  }) => _db.secretaryDao.appendMessage(
+    sessionId: sessionId,
+    role: 'assistant',
+    content: content,
+    contentType: contentType,
+    draftId: draftId,
+  );
 
   Future<AiPreference> getOrCreatePreferences() =>
       _db.secretaryDao.getOrCreatePreferences();
@@ -69,10 +67,7 @@ class ChatRepository {
       _db.secretaryDao.touchMemoriesUsed(ids);
 
   Future<void> updateSessionMetadata(String sessionId, String metadataJson) =>
-      _db.secretaryDao.updateSessionMeta(
-        sessionId,
-        metadataJson: metadataJson,
-      );
+      _db.secretaryDao.updateSessionMeta(sessionId, metadataJson: metadataJson);
 
   /// Guarda la traza y devuelve su id (referencia corta para soporte).
   Future<String> saveTrace({

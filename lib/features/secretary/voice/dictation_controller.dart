@@ -118,8 +118,9 @@ class DictationController extends StateNotifier<DictationState> {
       await _tts.initialize();
       String? bodegaPreferida;
       try {
-        final prefs =
-            await _ref.read(chatRepositoryProvider).getOrCreatePreferences();
+        final prefs = await _ref
+            .read(chatRepositoryProvider)
+            .getOrCreatePreferences();
         await _tts.setRate(prefs.ttsRate);
         bodegaPreferida = prefs.defaultBodegaId;
       } catch (_) {
@@ -142,7 +143,9 @@ class DictationController extends StateNotifier<DictationState> {
         chatNotifier.openSession(sessionId);
       }
 
-      final draft = await _ref.read(draftEngineProvider).createDraft(
+      final draft = await _ref
+          .read(draftEngineProvider)
+          .createDraft(
             draftType: draftType,
             sessionId: sessionId,
             bodegaId: bodegaPreferida ?? _context?.selectedWarehouseId,
@@ -200,16 +203,19 @@ class DictationController extends StateNotifier<DictationState> {
       return;
     }
 
-    final items =
-        await _ref.read(driftDatabaseProvider).secretaryDao.getDraftItems(draftId);
+    final items = await _ref
+        .read(driftDatabaseProvider)
+        .secretaryDao
+        .getDraftItems(draftId);
     if (items.isEmpty) {
       await _ref.read(draftEngineProvider).discard(draftId);
       state = const DictationState();
       return;
     }
 
-    final pendientes =
-        items.where((i) => i.status != 'ready' || i.productId == null).length;
+    final pendientes = items
+        .where((i) => i.status != 'ready' || i.productId == null)
+        .length;
 
     // Con confirmBeforeExecute desactivado, el "listo" verbal cuenta como
     // confirmación explícita y se ejecuta directo (solo si no hay ítems por
@@ -217,19 +223,22 @@ class DictationController extends StateNotifier<DictationState> {
     var autoExecute = false;
     if (pendientes == 0) {
       try {
-        final prefs =
-            await _ref.read(chatRepositoryProvider).getOrCreatePreferences();
+        final prefs = await _ref
+            .read(chatRepositoryProvider)
+            .getOrCreatePreferences();
         autoExecute = !prefs.confirmBeforeExecute;
       } catch (_) {}
     }
 
-    await _ref.read(chatRepositoryProvider).appendAssistantMessage(
+    await _ref
+        .read(chatRepositoryProvider)
+        .appendAssistantMessage(
           sessionId,
           pendientes > 0
               ? 'Dictado finalizado: ${items.length} ítems, $pendientes por '
-                  'revisar. Corregilos en la tabla y confirmá.'
+                    'revisar. Corregilos en la tabla y confirmá.'
               : 'Dictado finalizado: ${items.length} ítems. Revisá la tabla '
-                  'y confirmá.',
+                    'y confirmá.',
           contentType: 'draft_card',
           draftId: draftId,
         );
@@ -316,7 +325,9 @@ class DictationController extends StateNotifier<DictationState> {
     // Vía rápida: parser local + resolución contra catálogo (sin red).
     final line = DictationParser.parseLine(segment, esVenta: _esVenta);
     if (line != null) {
-      final inserted = await _ref.read(draftEngineProvider).addItems(
+      final inserted = await _ref
+          .read(draftEngineProvider)
+          .addItems(
             draftId: draftId,
             rawItems: [
               RawDraftItem(
@@ -362,14 +373,14 @@ class DictationController extends StateNotifier<DictationState> {
     try {
       final items = await _fallback.extractItems(segment, esVenta: _esVenta);
       if (items.isNotEmpty) {
-        await _ref.read(draftEngineProvider).addItems(
-              draftId: draftId,
-              rawItems: items,
-              context: context,
-            );
+        await _ref
+            .read(draftEngineProvider)
+            .addItems(draftId: draftId, rawItems: items, context: context);
       } else {
         // No perder lo dictado: fila "por revisar" con el texto crudo.
-        await _ref.read(draftEngineProvider).addItems(
+        await _ref
+            .read(draftEngineProvider)
+            .addItems(
               draftId: draftId,
               rawItems: [RawDraftItem(nombre: segment, cantidad: 1)],
               context: context,
@@ -390,7 +401,9 @@ class DictationController extends StateNotifier<DictationState> {
     try {
       final sessionId = _ref.read(secretaryChatProvider).sessionId;
       if (sessionId == null) return;
-      await _ref.read(chatRepositoryProvider).saveTrace(
+      await _ref
+          .read(chatRepositoryProvider)
+          .saveTrace(
             sessionId: sessionId,
             toolCallsJson: segment,
             model: 'dictation_fallback',
@@ -426,5 +439,5 @@ class DictationController extends StateNotifier<DictationState> {
 
 final dictationProvider =
     StateNotifierProvider<DictationController, DictationState>((ref) {
-  return DictationController(ref);
-});
+      return DictationController(ref);
+    });

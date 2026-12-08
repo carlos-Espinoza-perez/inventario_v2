@@ -34,8 +34,8 @@ final secretaryEngineProvider = Provider<SecretaryEngine>((ref) {
 /// Mensajes de la sesión activa, reactivos desde Drift.
 final secretaryMessagesProvider =
     StreamProvider.family<List<ChatMessage>, String>((ref, sessionId) {
-  return ref.watch(chatRepositoryProvider).watchMessages(sessionId);
-});
+      return ref.watch(chatRepositoryProvider).watchMessages(sessionId);
+    });
 
 class SecretaryChatState {
   /// Sesión activa; null hasta que se envía el primer mensaje.
@@ -145,8 +145,7 @@ class SecretaryChatNotifier extends StateNotifier<SecretaryChatState> {
       );
       final messages = <SecMessage>[
         SecMessage.system(systemPrompt),
-        for (final m in history)
-          SecMessage(role: m.role, content: m.content),
+        for (final m in history) SecMessage(role: m.role, content: m.content),
       ];
 
       final engine = _ref.read(secretaryEngineProvider);
@@ -257,11 +256,13 @@ class SecretaryChatNotifier extends StateNotifier<SecretaryChatState> {
         401 || 403 =>
           'Sesión no autorizada con el servidor. Cerrá sesión y volvé a '
               'entrar.$ref',
-        429 => 'El servicio de IA está saturado. Esperá un momento y '
-            'reintentá.$ref',
+        429 =>
+          'El servicio de IA está saturado. Esperá un momento y '
+              'reintentá.$ref',
         >= 500 => 'El servidor de IA falló. Reintentá en unos minutos.$ref',
-        _ => 'El servicio de IA rechazó la petición '
-            '(código ${e.statusCode}).$ref',
+        _ =>
+          'El servicio de IA rechazó la petición '
+              '(código ${e.statusCode}).$ref',
       };
     }
     final text = e.toString();
@@ -366,5 +367,5 @@ final sessionSummarizerProvider = Provider<SessionSummarizer>((ref) {
 
 final secretaryChatProvider =
     StateNotifierProvider<SecretaryChatNotifier, SecretaryChatState>((ref) {
-  return SecretaryChatNotifier(ref);
-});
+      return SecretaryChatNotifier(ref);
+    });

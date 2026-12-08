@@ -177,7 +177,9 @@ class ToolRegistry {
       final clienteId = params['clienteId'] as String? ?? '';
       final bodegaId = ctx['selectedWarehouseId'] as String?;
       final bodegaIds = bodegaId != null ? {bodegaId} : const <String>{};
-      final reporte = await _db.salesDao.getReceivablesReport(bodegaIds: bodegaIds);
+      final reporte = await _db.salesDao.getReceivablesReport(
+        bodegaIds: bodegaIds,
+      );
       final cliente = reporte.where((r) => r.clientId == clienteId).firstOrNull;
       if (cliente == null) {
         return ToolResult.notFound('Cliente sin deuda registrada.');
@@ -193,8 +195,12 @@ class ToolRegistry {
     'sales.getResumenDeudas': (params, ctx) async {
       final bodegaId = ctx['selectedWarehouseId'] as String?;
       final bodegaIds = bodegaId != null ? {bodegaId} : const <String>{};
-      final reporte = await _db.salesDao.getReceivablesReport(bodegaIds: bodegaIds);
-      final total = await _db.salesDao.getMontoTotalFiados(bodegaIds: bodegaIds);
+      final reporte = await _db.salesDao.getReceivablesReport(
+        bodegaIds: bodegaIds,
+      );
+      final total = await _db.salesDao.getMontoTotalFiados(
+        bodegaIds: bodegaIds,
+      );
       return ToolResult.success({
         'totalFiados': total,
         'cantidadClientes': reporte.length,

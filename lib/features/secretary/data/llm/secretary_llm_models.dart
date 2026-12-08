@@ -25,20 +25,19 @@ class SecMessage {
   factory SecMessage.toolResult({
     required String toolCallId,
     required Map<String, dynamic> result,
-  }) =>
-      SecMessage(
-        role: 'tool',
-        toolCallId: toolCallId,
-        content: jsonEncode(result),
-      );
+  }) => SecMessage(
+    role: 'tool',
+    toolCallId: toolCallId,
+    content: jsonEncode(result),
+  );
 
   Map<String, dynamic> toJson() => {
-        'role': role,
-        if (content != null || toolCalls == null) 'content': content,
-        if (toolCalls != null)
-          'tool_calls': toolCalls!.map((c) => c.toJson()).toList(),
-        if (toolCallId != null) 'tool_call_id': toolCallId,
-      };
+    'role': role,
+    if (content != null || toolCalls == null) 'content': content,
+    if (toolCalls != null)
+      'tool_calls': toolCalls!.map((c) => c.toJson()).toList(),
+    if (toolCallId != null) 'tool_call_id': toolCallId,
+  };
 }
 
 /// Llamada a herramienta emitida por el modelo.
@@ -69,10 +68,10 @@ class SecToolCall {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'type': 'function',
-        'function': {'name': apiName, 'arguments': argumentsJson},
-      };
+    'id': id,
+    'type': 'function',
+    'function': {'name': apiName, 'arguments': argumentsJson},
+  };
 }
 
 /// Definición de una herramienta expuesta al modelo.
@@ -92,13 +91,13 @@ class SecToolDef {
   String get apiName => toolId.replaceAll('.', '__');
 
   Map<String, dynamic> toJson() => {
-        'type': 'function',
-        'function': {
-          'name': apiName,
-          'description': description,
-          'parameters': parameters,
-        },
-      };
+    'type': 'function',
+    'function': {
+      'name': apiName,
+      'description': description,
+      'parameters': parameters,
+    },
+  };
 }
 
 class SecLlmRequest {
@@ -117,17 +116,17 @@ class SecLlmRequest {
   });
 
   Map<String, dynamic> toJson() => {
-        'model': model,
-        'messages': messages.map((m) => m.toJson()).toList(),
-        if (tools.isNotEmpty) 'tools': tools.map((t) => t.toJson()).toList(),
-        'temperature': temperature,
-        if (model.startsWith('gpt-5.5') || model.startsWith('o'))
-          'max_completion_tokens': maxTokens
-        else
-          'max_tokens': maxTokens,
-        'stream': true,
-        'stream_options': {'include_usage': true},
-      };
+    'model': model,
+    'messages': messages.map((m) => m.toJson()).toList(),
+    if (tools.isNotEmpty) 'tools': tools.map((t) => t.toJson()).toList(),
+    'temperature': temperature,
+    if (model.startsWith('gpt-5.5') || model.startsWith('o'))
+      'max_completion_tokens': maxTokens
+    else
+      'max_tokens': maxTokens,
+    'stream': true,
+    'stream_options': {'include_usage': true},
+  };
 }
 
 /// Eventos emitidos durante el streaming de una respuesta.

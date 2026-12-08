@@ -4,6 +4,8 @@ import 'package:inventario_v2/core/db/app_database.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
 
 import '../providers/chat_sessions_provider.dart';
 import '../providers/secretary_chat_provider.dart';
@@ -37,40 +39,69 @@ class _ChatSessionsScreenState extends ConsumerState<ChatSessionsScreen>
     final sessionsAsync = ref.watch(chatSessionsProvider);
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          ref.read(secretaryChatProvider.notifier).startNewSession();
-          Navigator.of(context).pop();
-        },
-        icon: const Icon(Icons.add_comment_outlined),
-        label: const Text('Nueva'),
+      backgroundColor: AppColors.bgCanvas,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: BoxDecoration(
+            color: AppColors.bgSurface,
+            border: Border(top: BorderSide(color: AppColors.borderDefault)),
+          ),
+          child: FilledButton.icon(
+            key: const ValueKey('cs_nueva'),
+            onPressed: () {
+              ref.read(secretaryChatProvider.notifier).startNewSession();
+              Navigator.of(context).pop();
+            },
+            icon: const Icon(Icons.add_comment_outlined),
+            label: const Text('Nueva conversación'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+            ),
+          ),
+        ),
       ),
       body: sessionsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Padding(
+          padding: const EdgeInsets.all(16),
+          child: DsBanner(
+            title: 'No se pudieron cargar las conversaciones',
+            message: '$e',
+            tone: DsTone.danger,
+            icon: Icons.error_outline,
+          ),
+        ),
         data: (sessions) {
           if (sessions.isEmpty) {
-            return const Center(child: Text('Todavía no hay conversaciones.'));
+            return const Center(
+              child: DsEmptyState(
+                title: 'Sin conversaciones',
+                description:
+                    'Tus conversaciones con el secretario aparecerán aquí.',
+                icon: Icons.forum_outlined,
+              ),
+            );
           }
           return ListView.separated(
-            padding: const EdgeInsets.only(bottom: 88),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             itemCount: sessions.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               final session = sessions[index];
-              return ListTile(
-                leading: const Icon(Icons.chat_bubble_outline),
-                title: Text(
-                  session.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  '${_formatDate(session.lastMessageAt)} · '
-                  '${session.messageCount} mensajes',
+              return DsListRow(
+                key: ValueKey('cs_sesion_${session.id}'),
+                title: session.title,
+                subtitle:
+                    '${_formatDate(session.lastMessageAt)} · '
+                    '${session.messageCount} mensajes',
+                leading: const DsIconTile(
+                  Icons.chat_bubble_outline,
+                  tone: DsTone.brand,
                 ),
                 trailing: IconButton(
-                  tooltip: 'Archivar',
+                  tooltip: 'Archivar ${session.title}',
                   icon: const Icon(Icons.archive_outlined),
                   onPressed: () => _archive(context, ref, session),
                 ),

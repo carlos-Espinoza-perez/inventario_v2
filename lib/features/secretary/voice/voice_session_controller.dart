@@ -119,8 +119,9 @@ class VoiceSessionController extends StateNotifier<VoiceSessionState> {
     }
     await _tts.initialize();
     try {
-      final prefs =
-          await _ref.read(chatRepositoryProvider).getOrCreatePreferences();
+      final prefs = await _ref
+          .read(chatRepositoryProvider)
+          .getOrCreatePreferences();
       if (!prefs.voiceEnabled) {
         state = state.copyWith(
           phase: VoicePhase.idle,
@@ -247,5 +248,5 @@ class VoiceSessionController extends StateNotifier<VoiceSessionState> {
 
 final voiceSessionProvider =
     StateNotifierProvider<VoiceSessionController, VoiceSessionState>((ref) {
-  return VoiceSessionController(ref);
-});
+      return VoiceSessionController(ref);
+    });

@@ -18,7 +18,8 @@ const List<SecToolDef> secretaryReadOnlyTools = [
       'properties': {
         'query': {
           'type': 'string',
-          'description': 'Nombre o descripción del producto tal como lo dijo el usuario',
+          'description':
+              'Nombre o descripción del producto tal como lo dijo el usuario',
         },
       },
       'required': ['query'],
@@ -32,10 +33,7 @@ const List<SecToolDef> secretaryReadOnlyTools = [
     parameters: {
       'type': 'object',
       'properties': {
-        'query': {
-          'type': 'string',
-          'description': 'Nombre del cliente',
-        },
+        'query': {'type': 'string', 'description': 'Nombre del cliente'},
       },
       'required': ['query'],
     },
@@ -51,11 +49,13 @@ const List<SecToolDef> secretaryReadOnlyTools = [
       'properties': {
         'productoId': {
           'type': 'string',
-          'description': 'Id del producto (obtenido con entity_resolver__resolveProduct). Omitir para listado general.',
+          'description':
+              'Id del producto (obtenido con entity_resolver__resolveProduct). Omitir para listado general.',
         },
         'bodegaId': {
           'type': 'string',
-          'description': 'Id de la bodega. Omitir para usar la bodega activa del usuario.',
+          'description':
+              'Id de la bodega. Omitir para usar la bodega activa del usuario.',
         },
       },
     },
@@ -68,7 +68,8 @@ const List<SecToolDef> secretaryReadOnlyTools = [
       'properties': {
         'productoId': {
           'type': 'string',
-          'description': 'Id del producto (obtenido con entity_resolver__resolveProduct)',
+          'description':
+              'Id del producto (obtenido con entity_resolver__resolveProduct)',
         },
         'bodegaId': {
           'type': 'string',
@@ -87,7 +88,8 @@ const List<SecToolDef> secretaryReadOnlyTools = [
       'properties': {
         'productoId': {
           'type': 'string',
-          'description': 'Id del producto (obtenido con entity_resolver__resolveProduct)',
+          'description':
+              'Id del producto (obtenido con entity_resolver__resolveProduct)',
         },
         'bodegaId': {
           'type': 'string',
@@ -106,21 +108,22 @@ const List<SecToolDef> secretaryReadOnlyTools = [
         'bodegaIds': {
           'type': 'array',
           'items': {'type': 'string'},
-          'description': 'Ids de bodegas a incluir. Omitir para todas las visibles.',
+          'description':
+              'Ids de bodegas a incluir. Omitir para todas las visibles.',
         },
       },
     },
   ),
   SecToolDef(
     toolId: 'sales.getDeudaCliente',
-    description:
-        'Deuda (fiado) pendiente de un cliente específico.',
+    description: 'Deuda (fiado) pendiente de un cliente específico.',
     parameters: {
       'type': 'object',
       'properties': {
         'clienteId': {
           'type': 'string',
-          'description': 'Id del cliente (obtenido con entity_resolver__resolveClient)',
+          'description':
+              'Id del cliente (obtenido con entity_resolver__resolveClient)',
         },
       },
       'required': ['clienteId'],

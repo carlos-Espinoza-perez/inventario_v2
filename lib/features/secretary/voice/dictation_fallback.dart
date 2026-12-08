@@ -14,7 +14,7 @@ class DictationFallback {
   final SecretaryLlmClient _llm;
 
   DictationFallback([SecretaryLlmClient? llm])
-      : _llm = llm ?? SecretaryLlmClient();
+    : _llm = llm ?? SecretaryLlmClient();
 
   /// Extrae ítems de un segmento dictado. Lista vacía si no se entendió.
   Future<List<RawDraftItem>> extractItems(
@@ -22,7 +22,8 @@ class DictationFallback {
     required bool esVenta,
   }) async {
     final montoCampo = esVenta ? 'precioUnitario' : 'costoUnitario';
-    final prompt = '''
+    final prompt =
+        '''
 Extrae los productos de este dictado de ${esVenta ? 'venta' : 'entrada de inventario'} en español.
 Responde SOLO un array JSON (sin markdown ni texto extra) con objetos:
 {"nombre": string, "cantidad": number, "costoUnitario": number opcional, "precioUnitario": number opcional}

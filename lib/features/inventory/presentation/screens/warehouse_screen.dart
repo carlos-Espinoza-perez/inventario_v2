@@ -257,7 +257,7 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                 onPressed: () => Navigator.pop(ctx),
                 child: const Text('Cancelar'),
               ),
-              ElevatedButton(
+              FilledButton(
                 onPressed: () async {
                   try {
                     await db.authDao.replaceWarehouseUserAssignments(
@@ -291,10 +291,6 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                     }
                   }
                 },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.bgBrand,
-                  foregroundColor: Colors.white,
-                ),
                 child: const Text('Guardar'),
               ),
             ],

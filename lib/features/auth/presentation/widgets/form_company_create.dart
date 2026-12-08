@@ -143,17 +143,12 @@ class _FormCompanyCreateState extends ConsumerState<FormCompanyCreate> {
 
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton.icon(
+                child: FilledButton.icon(
                   onPressed: () {
                     _onSubmit();
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.bgBrand,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(55),
-                    ),
-                    minimumSize: const Size(double.infinity, 50),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
                   ),
                   icon: const Icon(Icons.business),
                   label: const Text('Crear empresa'),

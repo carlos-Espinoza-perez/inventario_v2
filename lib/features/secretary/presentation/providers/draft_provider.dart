@@ -12,24 +12,23 @@ final draftEngineProvider = Provider<DraftEngine>((ref) {
   return DraftEngine(
     db: db,
     resolver: EntityResolver(db),
-    adapters: [
-      EntradaDraftAdapter(ref),
-      VentaDraftAdapter(ref),
-    ],
+    adapters: [EntradaDraftAdapter(ref), VentaDraftAdapter(ref)],
   );
 });
 
 /// Cabecera del borrador, reactiva (estado, bodega, meta).
-final draftProvider =
-    StreamProvider.family<SecretaryDraft?, String>((ref, draftId) {
+final draftProvider = StreamProvider.family<SecretaryDraft?, String>((
+  ref,
+  draftId,
+) {
   return ref.watch(driftDatabaseProvider).secretaryDao.watchDraft(draftId);
 });
 
 /// Ítems del borrador, reactivos (el dictado y la edición manual convergen acá).
 final draftItemsProvider =
     StreamProvider.family<List<SecretaryDraftItem>, String>((ref, draftId) {
-  return ref
-      .watch(driftDatabaseProvider)
-      .secretaryDao
-      .watchDraftItems(draftId);
-});
+      return ref
+          .watch(driftDatabaseProvider)
+          .secretaryDao
+          .watchDraftItems(draftId);
+    });

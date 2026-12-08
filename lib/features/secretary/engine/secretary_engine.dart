@@ -53,8 +53,8 @@ class SecretaryEngine {
   SecretaryEngine({
     required SecretaryLlmClient llm,
     required ToolExecutor toolExecutor,
-  })  : _llm = llm,
-        _toolExecutor = toolExecutor;
+  }) : _llm = llm,
+       _toolExecutor = toolExecutor;
 
   /// Ejecuta un turno completo. [messages] debe incluir el system prompt y el
   /// historial (incluido el mensaje nuevo del usuario).
@@ -69,7 +69,8 @@ class SecretaryEngine {
     Future<Map<String, dynamic>?> Function(
       String toolId,
       Map<String, dynamic> params,
-    )? localToolHandler,
+    )?
+    localToolHandler,
   }) async* {
     final conversation = List<SecMessage>.from(messages);
     final toolCallsLog = <Map<String, dynamic>>[];

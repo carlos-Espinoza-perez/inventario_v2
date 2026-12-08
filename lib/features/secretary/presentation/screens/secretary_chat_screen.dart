@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:inventario_v2/core/db/app_database.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
+import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
 
 import '../../voice/dictation_controller.dart';
 import '../../voice/secretary_tts.dart';
@@ -169,12 +172,21 @@ class _SecretaryChatScreenState extends ConsumerState<SecretaryChatScreen>
     }
 
     return Scaffold(
+      backgroundColor: AppColors.bgCanvas,
       body: Column(
         children: [
           Expanded(
             child: messagesAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('Error: $e')),
+              error: (e, _) => Padding(
+                padding: const EdgeInsets.all(16),
+                child: DsBanner(
+                  title: 'No se pudieron cargar los mensajes',
+                  message: '$e',
+                  tone: DsTone.danger,
+                  icon: Icons.error_outline,
+                ),
+              ),
               data: (messages) {
                 _scrollToBottom();
                 final showStreaming = chatState.streamingText.isNotEmpty;
@@ -190,7 +202,7 @@ class _SecretaryChatScreenState extends ConsumerState<SecretaryChatScreen>
 
                 return ListView.builder(
                   controller: _scrollController,
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   itemCount: itemCount,
                   itemBuilder: (context, index) {
                     if (index < messages.length) {
@@ -224,58 +236,65 @@ class _SecretaryChatScreenState extends ConsumerState<SecretaryChatScreen>
           ),
           if (chatState.error != null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Text(
-                chatState.error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: DsBanner(
+                title: 'No se pudo enviar',
+                message: chatState.error!,
+                tone: DsTone.danger,
+                icon: Icons.error_outline,
               ),
             ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _inputController,
-                      minLines: 1,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _send(),
-                      decoration: const InputDecoration(
-                        hintText: 'Preguntá por stock, precios, ventas…',
-                        border: OutlineInputBorder(),
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.bgSurface,
+              border: Border(top: BorderSide(color: AppColors.borderDefault)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _inputController,
+                        minLines: 1,
+                        maxLines: 4,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _send(),
+                        decoration: const InputDecoration(
+                          hintText: 'Preguntá por stock, precios, ventas…',
+                          isDense: true,
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filledTonal(
-                    tooltip: 'Dictar entrada o venta',
-                    onPressed: chatState.isSending
-                        ? null
-                        : () => _pickDictationType(context),
-                    icon: const Icon(Icons.playlist_add),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filledTonal(
-                    tooltip: 'Modo voz',
-                    onPressed: chatState.isSending
-                        ? null
-                        : () => ref
-                              .read(voiceSessionProvider.notifier)
-                              .start(handsFree: true),
-                    icon: const Icon(Icons.mic),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    onPressed: chatState.isSending ? null : _send,
-                    icon: const Icon(Icons.send),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      tooltip: 'Dictar entrada o venta',
+                      onPressed: chatState.isSending
+                          ? null
+                          : () => _pickDictationType(context),
+                      icon: const Icon(Icons.playlist_add),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      tooltip: 'Modo voz',
+                      onPressed: chatState.isSending
+                          ? null
+                          : () => ref
+                                .read(voiceSessionProvider.notifier)
+                                .start(handsFree: true),
+                      icon: const Icon(Icons.mic),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      key: const ValueKey('sc_enviar'),
+                      tooltip: 'Enviar',
+                      onPressed: chatState.isSending ? null : _send,
+                      icon: const Icon(Icons.send),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -293,7 +312,6 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -303,20 +321,30 @@ class _MessageBubble extends StatelessWidget {
           maxWidth: MediaQuery.of(context).size.width * 0.8,
         ),
         decoration: BoxDecoration(
-          color: isUser ? scheme.primary : scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(14),
+          color: isUser ? AppColors.bgBrand : AppColors.bgSurface,
+          border: isUser ? null : Border.all(color: AppColors.borderDefault),
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(16),
+            topRight: const Radius.circular(16),
+            bottomLeft: Radius.circular(isUser ? 16 : 4),
+            bottomRight: Radius.circular(isUser ? 4 : 16),
+          ),
         ),
         // Los mensajes del asistente llegan con markdown básico
         // (**negrita**, viñetas): se renderiza en vez de mostrar los `*`.
         child: isUser
             ? SelectableText(
                 content,
-                style: TextStyle(color: scheme.onPrimary),
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.textOnBrand,
+                ),
               )
             : SelectableText.rich(
                 markdownLite(
                   content,
-                  style: TextStyle(color: scheme.onSurface),
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
       ),
@@ -346,7 +374,9 @@ class _ThinkingIndicator extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               tool != null ? 'Consultando datos…' : 'Pensando…',
-              style: Theme.of(context).textTheme.bodySmall,
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColors.textSecondary,
+              ),
             ),
           ],
         ),
@@ -360,29 +390,14 @@ class _EmptyChatHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.support_agent,
-              size: 56,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Hola, soy tu secretario.',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Preguntame por stock, precios, ventas del día,\n'
+    return const Center(
+      child: SingleChildScrollView(
+        child: DsEmptyState(
+          title: 'Hola, soy tu secretario',
+          description:
+              'Preguntame por stock, precios, ventas del día, '
               'deudas de clientes o el estado de la caja.',
-              textAlign: TextAlign.center,
-            ),
-          ],
+          icon: Icons.support_agent,
         ),
       ),
     );

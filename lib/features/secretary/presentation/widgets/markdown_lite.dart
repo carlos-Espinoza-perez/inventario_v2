@@ -18,8 +18,9 @@ TextSpan markdownLite(String text, {TextStyle? style}) {
     final headerMatch = RegExp(r'^\s*#{1,4}\s+(.*)$').firstMatch(line);
     if (headerMatch != null) {
       line = headerMatch.group(1)!;
-      lineStyle = (style ?? const TextStyle())
-          .copyWith(fontWeight: FontWeight.bold);
+      lineStyle = (style ?? const TextStyle()).copyWith(
+        fontWeight: FontWeight.bold,
+      );
     } else {
       final bulletMatch = RegExp(r'^(\s*)[-*]\s+(.*)$').firstMatch(line);
       if (bulletMatch != null) {
@@ -51,17 +52,23 @@ List<TextSpan> _inlineSpans(String line, TextStyle? style) {
       );
     }
     if (match.group(1) != null) {
-      spans.add(TextSpan(
-        text: match.group(1),
-        style: (style ?? const TextStyle())
-            .copyWith(fontWeight: FontWeight.bold),
-      ));
+      spans.add(
+        TextSpan(
+          text: match.group(1),
+          style: (style ?? const TextStyle()).copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      );
     } else {
-      spans.add(TextSpan(
-        text: match.group(2),
-        style: (style ?? const TextStyle())
-            .copyWith(fontStyle: FontStyle.italic),
-      ));
+      spans.add(
+        TextSpan(
+          text: match.group(2),
+          style: (style ?? const TextStyle()).copyWith(
+            fontStyle: FontStyle.italic,
+          ),
+        ),
+      );
     }
     index = match.end;
   }

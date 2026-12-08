@@ -13,7 +13,7 @@ class SessionSummarizer {
   final SecretaryLlmClient _llm;
 
   SessionSummarizer(this._db, [SecretaryLlmClient? llm])
-      : _llm = llm ?? SecretaryLlmClient();
+    : _llm = llm ?? SecretaryLlmClient();
 
   /// Regenera el resumen de la sesión (job asíncrono, best-effort).
   Future<void> summarize(String sessionId) async {
@@ -21,17 +21,22 @@ class SessionSummarizer {
       final session = await _db.secretaryDao.getSessionById(sessionId);
       if (session == null) return;
 
-      final messages =
-          await _db.secretaryDao.getLastMessages(sessionId, limit: 24);
+      final messages = await _db.secretaryDao.getLastMessages(
+        sessionId,
+        limit: 24,
+      );
       if (messages.length < 8) return;
 
       final conversation = messages
-          .map((m) =>
-              '${m.role == 'user' ? 'Usuario' : 'Secretario'}: ${m.content}')
+          .map(
+            (m) =>
+                '${m.role == 'user' ? 'Usuario' : 'Secretario'}: ${m.content}',
+          )
           .join('\n');
       final previo = session.summary?.trim() ?? '';
 
-      final prompt = '''
+      final prompt =
+          '''
 Eres el módulo de resumen de un asistente de inventario. Fusiona el resumen previo con la conversación reciente en UN resumen actualizado de máximo 250 palabras, en español. Conserva SIEMPRE: productos/clientes/bodegas mencionados, operaciones registradas (entradas/ventas) con sus cantidades, y temas pendientes. Omite saludos y relleno. Responde SOLO el resumen, sin títulos.
 
 RESUMEN PREVIO:

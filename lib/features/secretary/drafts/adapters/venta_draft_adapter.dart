@@ -61,7 +61,8 @@ class VentaDraftAdapter implements DraftTypeAdapter {
       0,
       (sum, i) => sum + i.quantity * (i.unitPrice ?? 0),
     );
-    final deposito = (meta['depositAmount'] as num?)?.toDouble() ??
+    final deposito =
+        (meta['depositAmount'] as num?)?.toDouble() ??
         (saleType == 'Contado' ? total : 0.0);
 
     final useCase = _ref.read(registrarVentaUseCaseProvider);
