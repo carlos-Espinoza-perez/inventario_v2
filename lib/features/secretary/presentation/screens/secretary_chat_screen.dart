@@ -36,24 +36,62 @@ class _SecretaryChatScreenState extends ConsumerState<SecretaryChatScreen>
     ref
         .read(appBarProvider.notifier)
         .setOptions(
-          title: 'Secretario IA',
+          title: 'Asistente',
+          subtitle: 'Pregunta sobre tu negocio',
           showBackButton: true,
           actions: [
             IconButton(
-              tooltip: 'Preferencias',
-              icon: const Icon(Icons.tune),
-              onPressed: () => context.push('/secretary/prefs'),
-            ),
-            IconButton(
-              tooltip: 'Historial',
+              key: const ValueKey('sc_historial'),
+              tooltip: 'Conversaciones anteriores',
               icon: const Icon(Icons.history),
               onPressed: () => context.push('/secretary/history'),
             ),
-            IconButton(
-              tooltip: 'Nueva conversación',
-              icon: const Icon(Icons.add_comment_outlined),
-              onPressed: () =>
-                  ref.read(secretaryChatProvider.notifier).startNewSession(),
+            PopupMenuButton<String>(
+              key: const ValueKey('sc_mas'),
+              tooltip: 'Más opciones',
+              icon: const Icon(Icons.more_vert),
+              onSelected: (value) {
+                switch (value) {
+                  case 'nueva':
+                    ref.read(secretaryChatProvider.notifier).startNewSession();
+                  case 'entrada':
+                    ref.read(dictationProvider.notifier).start('entrada');
+                  case 'venta':
+                    ref.read(dictationProvider.notifier).start('venta');
+                  case 'prefs':
+                    context.push('/secretary/prefs');
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'nueva',
+                  child: ListTile(
+                    leading: Icon(Icons.add_comment_outlined),
+                    title: Text('Nueva conversación'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'entrada',
+                  child: ListTile(
+                    leading: Icon(Icons.move_to_inbox_outlined),
+                    title: Text('Dictar entrada'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'venta',
+                  child: ListTile(
+                    leading: Icon(Icons.point_of_sale_outlined),
+                    title: Text('Dictar venta'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'prefs',
+                  child: ListTile(
+                    leading: Icon(Icons.tune),
+                    title: Text('Preferencias'),
+                  ),
+                ),
+              ],
             ),
           ],
         );
@@ -73,8 +111,8 @@ class _SecretaryChatScreenState extends ConsumerState<SecretaryChatScreen>
     super.dispose();
   }
 
-  Future<void> _send() async {
-    final text = _inputController.text;
+  Future<void> _send([String? preset]) async {
+    final text = preset ?? _inputController.text;
     if (text.trim().isEmpty) return;
     _inputController.clear();
     final reply = await ref
@@ -94,37 +132,6 @@ class _SecretaryChatScreenState extends ConsumerState<SecretaryChatScreen>
     } catch (_) {
       // Sin sesión activa: no hay prefs que aplicar.
     }
-  }
-
-  void _pickDictationType(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.move_to_inbox),
-              title: const Text('Dictar entrada de productos'),
-              subtitle: const Text('Ej.: "12 pantalones a 10 dólares"'),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                ref.read(dictationProvider.notifier).start('entrada');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.point_of_sale),
-              title: const Text('Dictar venta'),
-              subtitle: const Text('Requiere caja abierta para confirmar'),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                ref.read(dictationProvider.notifier).start('venta');
-              },
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   void _scrollToBottom() {
@@ -197,7 +204,9 @@ class _SecretaryChatScreenState extends ConsumerState<SecretaryChatScreen>
                     (showThinking ? 1 : 0);
 
                 if (itemCount == 0) {
-                  return const _EmptyChatHint();
+                  return _EmptyChatHint(
+                    onSuggestion: chatState.isSending ? null : _send,
+                  );
                 }
 
                 return ListView.builder(
@@ -252,46 +261,73 @@ class _SecretaryChatScreenState extends ConsumerState<SecretaryChatScreen>
             child: SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
                       child: TextField(
+                        key: const ValueKey('sc_input'),
                         controller: _inputController,
                         minLines: 1,
                         maxLines: 4,
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _send(),
-                        decoration: const InputDecoration(
-                          hintText: 'Preguntá por stock, precios, ventas…',
-                          isDense: true,
+                        decoration: InputDecoration(
+                          hintText: 'Escribe o toca el micrófono…',
+                          filled: true,
+                          fillColor: AppColors.bgSurfaceMuted,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 12,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(28),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(28),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(28),
+                            borderSide: BorderSide(
+                              color: AppColors.bgBrand,
+                              width: 1.5,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    IconButton.filledTonal(
-                      tooltip: 'Dictar entrada o venta',
-                      onPressed: chatState.isSending
-                          ? null
-                          : () => _pickDictationType(context),
-                      icon: const Icon(Icons.playlist_add),
+                    SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: IconButton.filledTonal(
+                        key: const ValueKey('sc_voz'),
+                        tooltip: 'Hablar con el asistente',
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.bgBrandSubtle,
+                          foregroundColor: AppColors.iconBrand,
+                        ),
+                        onPressed: chatState.isSending
+                            ? null
+                            : () => ref
+                                  .read(voiceSessionProvider.notifier)
+                                  .start(handsFree: true),
+                        icon: const Icon(Icons.mic_none),
+                      ),
                     ),
                     const SizedBox(width: 8),
-                    IconButton.filledTonal(
-                      tooltip: 'Modo voz',
-                      onPressed: chatState.isSending
-                          ? null
-                          : () => ref
-                                .read(voiceSessionProvider.notifier)
-                                .start(handsFree: true),
-                      icon: const Icon(Icons.mic),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      key: const ValueKey('sc_enviar'),
-                      tooltip: 'Enviar',
-                      onPressed: chatState.isSending ? null : _send,
-                      icon: const Icon(Icons.send),
+                    SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: IconButton.filled(
+                        key: const ValueKey('sc_enviar'),
+                        tooltip: 'Enviar',
+                        onPressed: chatState.isSending ? null : _send,
+                        icon: const Icon(Icons.send_outlined),
+                      ),
                     ),
                   ],
                 ),
@@ -386,20 +422,61 @@ class _ThinkingIndicator extends StatelessWidget {
 }
 
 class _EmptyChatHint extends StatelessWidget {
-  const _EmptyChatHint();
+  const _EmptyChatHint({required this.onSuggestion});
+
+  final ValueChanged<String>? onSuggestion;
+
+  static const _suggestions = [
+    (Icons.inventory_2_outlined, '¿Qué productos están por agotarse?'),
+    (Icons.bar_chart, '¿Cuánto vendí esta semana?'),
+    (Icons.payments_outlined, '¿Qué clientes me deben más?'),
+    (Icons.sell_outlined, '¿Cuál es el precio de mis productos más vendidos?'),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: SingleChildScrollView(
-        child: DsEmptyState(
-          title: 'Hola, soy tu secretario',
-          description:
-              'Preguntame por stock, precios, ventas del día, '
-              'deudas de clientes o el estado de la caja.',
-          icon: Icons.support_agent,
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 32, 16, 16),
+      children: [
+        const Center(
+          child: DsIconTile(Icons.auto_awesome, tone: DsTone.brand, size: 64),
         ),
-      ),
+        const SizedBox(height: 20),
+        Semantics(
+          header: true,
+          child: Text(
+            '¿En qué te ayudo hoy?',
+            textAlign: TextAlign.center,
+            style: AppTypography.h2.copyWith(color: AppColors.textPrimary),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Respondo con los datos de tu inventario, ventas y cuentas por cobrar.',
+          textAlign: TextAlign.center,
+          style: AppTypography.bodyMedium.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 28),
+        Text(
+          'PRUEBA CON',
+          style: AppTypography.overline.copyWith(color: AppColors.textMuted),
+        ),
+        const SizedBox(height: 8),
+        for (var i = 0; i < _suggestions.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: DsListRow(
+              key: ValueKey('sc_sugerencia_$i'),
+              title: _suggestions[i].$2,
+              leading: Icon(_suggestions[i].$1, color: AppColors.iconBrand),
+              onTap: onSuggestion == null
+                  ? null
+                  : () => onSuggestion!(_suggestions[i].$2),
+            ),
+          ),
+      ],
     );
   }
 }

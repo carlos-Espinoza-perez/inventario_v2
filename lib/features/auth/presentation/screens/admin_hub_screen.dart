@@ -84,7 +84,6 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen>
           final pendingUsers = data.users
               .where((u) => u.passwordHash == null)
               .length;
-          final textScale = MediaQuery.textScalerOf(context).scale(1);
 
           final kpis = [
             DsKpiCard(
@@ -123,23 +122,7 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen>
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
-                LayoutBuilder(
-                  builder: (context, c) {
-                    final columns = (c.maxWidth / 180).floor().clamp(1, 4);
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: kpis.length,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columns < 2 ? 1 : columns,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                        mainAxisExtent: 112 * textScale.clamp(1.0, 2.2),
-                      ),
-                      itemBuilder: (_, i) => kpis[i],
-                    );
-                  },
-                ),
+                _KpiGrid(children: kpis),
                 const SizedBox(height: 24),
                 const DsSectionHeader('Gestión'),
                 const SizedBox(height: 8),
@@ -225,6 +208,56 @@ class _AdminRow extends StatelessWidget {
         leading: DsIconTile(icon, tone: tone),
         onTap: onTap,
       ),
+    );
+  }
+}
+
+/// KPIs en filas de 2 (4 en pantallas anchas) cuya altura se ajusta al
+/// contenido, para que no se corten con texto grande.
+class _KpiGrid extends StatelessWidget {
+  const _KpiGrid({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final perRow = c.maxWidth >= 720
+            ? 4
+            : c.maxWidth >= 280
+            ? 2
+            : 1;
+        final rows = <Widget>[];
+        for (var i = 0; i < children.length; i += perRow) {
+          final slice = children.skip(i).take(perRow).toList();
+          rows.add(
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var j = 0; j < perRow; j++) ...[
+                    if (j > 0) const SizedBox(width: 12),
+                    Expanded(
+                      child: j < slice.length
+                          ? slice[j]
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }
+        return Column(
+          children: [
+            for (var r = 0; r < rows.length; r++) ...[
+              if (r > 0) const SizedBox(height: 12),
+              rows[r],
+            ],
+          ],
+        );
+      },
     );
   }
 }

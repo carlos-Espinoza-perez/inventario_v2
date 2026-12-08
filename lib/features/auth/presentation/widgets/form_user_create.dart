@@ -208,9 +208,7 @@ class _FormUserCreateState extends ConsumerState<FormUserCreate> {
                       ? const SizedBox(
                           height: 24,
                           width: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                          ),
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
                         )
                       : const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
