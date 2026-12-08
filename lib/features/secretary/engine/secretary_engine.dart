@@ -169,4 +169,4 @@ class SecretaryEngine {
 
 /// Serializa la traza para ChatTurnTraces.
 String encodeTraceJson(List<Map<String, dynamic>> entries) =>
-    jsonEncode(entries);
+    jsonEncode(entries, toEncodable: jsonSafe);

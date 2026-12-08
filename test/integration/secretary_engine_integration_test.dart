@@ -66,8 +66,7 @@ void main() {
       expect(result.candidates.length, greaterThanOrEqualTo(2));
     });
 
-    test('plural con atributo "gorras rojas" resuelve la Gorra Roja',
-        () async {
+    test('plural con atributo "gorras rojas" resuelve la Gorra Roja', () async {
       final resolver = EntityResolver(env.db);
       final result = await resolver.resolveProduct(
         'gorras rojas',
@@ -219,7 +218,11 @@ void main() {
       final items = await engine().addItems(
         draftId: draft.id,
         rawItems: const [
-          RawDraftItem(nombre: 'Pantalon Jeans', cantidad: 12, costoUnitario: 10),
+          RawDraftItem(
+            nombre: 'Pantalon Jeans',
+            cantidad: 12,
+            costoUnitario: 10,
+          ),
           RawDraftItem(nombre: 'gorra', cantidad: 5),
           RawDraftItem(nombre: 'producto fantasma', cantidad: 3),
         ],
@@ -273,6 +276,33 @@ void main() {
       expect(actualizado!.status, 'executed');
     });
 
+    test('reenviar el carrito no duplica ítems ya agregados', () async {
+      final draft = await engine().createDraft(
+        draftType: 'entrada',
+        bodegaId: SecretaryTestEnv.bodegaCentralId,
+      );
+      await engine().addItems(
+        draftId: draft.id,
+        rawItems: const [RawDraftItem(nombre: 'Gorra Azul', cantidad: 1)],
+        context: env.context,
+        skipDuplicates: true,
+      );
+      final duplicados = <String>[];
+      await engine().addItems(
+        draftId: draft.id,
+        rawItems: const [
+          RawDraftItem(nombre: 'Gorra Azul', cantidad: 1),
+          RawDraftItem(nombre: 'Camisa Blanca', cantidad: 2),
+        ],
+        context: env.context,
+        skipDuplicates: true,
+        duplicatesOut: duplicados,
+      );
+      final items = await env.db.secretaryDao.getDraftItems(draft.id);
+      expect(items, hasLength(2));
+      expect(duplicados, hasLength(1));
+    });
+
     test('entrada sin bodega no valida', () async {
       final draft = await engine().createDraft(draftType: 'entrada');
       await engine().addItems(
@@ -322,7 +352,11 @@ void main() {
         draftId: draft.id,
         rawItems: const [
           RawDraftItem(nombre: 'Gorra Roja', cantidad: 2), // precio default 8
-          RawDraftItem(nombre: 'Pantalon Jeans', cantidad: 1, precioUnitario: 24),
+          RawDraftItem(
+            nombre: 'Pantalon Jeans',
+            cantidad: 1,
+            precioUnitario: 24,
+          ),
         ],
         context: env.context,
       );
@@ -344,9 +378,9 @@ void main() {
         ),
         48, // 50 - 2
       );
-      final pagos = await (env.db.select(env.db.pagosVentas)
-            ..where((t) => t.ventaId.equals(venta.id)))
-          .get();
+      final pagos = await (env.db.select(
+        env.db.pagosVentas,
+      )..where((t) => t.ventaId.equals(venta.id))).get();
       expect(pagos.single.montoPagado, 40);
     });
 
@@ -409,8 +443,9 @@ void main() {
     late DraftToolHandler handler;
 
     setUp(() async {
-      final session =
-          await env.db.secretaryDao.createSession(title: 'Test dictado');
+      final session = await env.db.secretaryDao.createSession(
+        title: 'Test dictado',
+      );
       sessionId = session.id;
       handler = DraftToolHandler(
         engine: env.container.read(draftEngineProvider),
@@ -420,8 +455,7 @@ void main() {
       );
     });
 
-    test('create sin bodega usa la activa; addItems reporta estados',
-        () async {
+    test('create sin bodega usa la activa; addItems reporta estados', () async {
       final creado = await handler.handle('draft.create', {'tipo': 'entrada'});
       expect(creado!['status'], 'success');
       expect(
@@ -464,31 +498,33 @@ void main() {
     });
 
     test('tools no-draft devuelven null (las maneja el registry)', () async {
-      expect(
-        await handler.handle('inventory.getStockPorBodega', {}),
-        isNull,
-      );
+      expect(await handler.handle('inventory.getStockPorBodega', {}), isNull);
     });
   });
 
   group('F. Persistencia del chat (sesiones, mensajes, prefs)', () {
     test('mensajes con seq incremental y metadatos de sesión', () async {
-      final session =
-          await env.db.secretaryDao.createSession(title: 'Charla test');
-      await env.db.secretaryDao
-          .appendMessage(sessionId: session.id, role: 'user', content: 'hola');
+      final session = await env.db.secretaryDao.createSession(
+        title: 'Charla test',
+      );
+      await env.db.secretaryDao.appendMessage(
+        sessionId: session.id,
+        role: 'user',
+        content: 'hola',
+      );
       await env.db.secretaryDao.appendMessage(
         sessionId: session.id,
         role: 'assistant',
         content: 'Hola, ¿en qué ayudo?',
       );
 
-      final mensajes =
-          await env.db.secretaryDao.getLastMessages(session.id, limit: 10);
+      final mensajes = await env.db.secretaryDao.getLastMessages(
+        session.id,
+        limit: 10,
+      );
       expect(mensajes.map((m) => m.seq), [1, 2]);
 
-      final actualizada =
-          await env.db.secretaryDao.getSessionById(session.id);
+      final actualizada = await env.db.secretaryDao.getSessionById(session.id);
       expect(actualizada!.messageCount, 2);
     });
 

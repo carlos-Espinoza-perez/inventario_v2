@@ -21,19 +21,22 @@ import 'secretary_test_env.dart';
 ///   $env:SECRETARY_LLM_TESTS='1'; flutter test test/integration/secretary_llm_e2e_test.dart
 void main() {
   final envFile = File('.env');
-  final habilitado = envFile.existsSync() &&
+  final habilitado =
+      envFile.existsSync() &&
       Platform.environment['SECRETARY_LLM_TESTS'] == '1';
   final skip = habilitado
       ? null
       : 'E2E con LLM real: correr con SECRETARY_LLM_TESTS=1 (usa red y '
-          'gasta tokens).';
+            'gasta tokens).';
 
   late SecretaryTestEnv env;
 
   setUp(() async {
-    dotenv.testLoad(fileInput: envFile.existsSync()
-        ? envFile.readAsStringSync()
-        : 'SUPABASE_URL=x\nSUPABASE_ANON_KEY=x');
+    dotenv.testLoad(
+      fileInput: envFile.existsSync()
+          ? envFile.readAsStringSync()
+          : 'SUPABASE_URL=x\nSUPABASE_ANON_KEY=x',
+    );
     env = SecretaryTestEnv();
     await env.setUp();
     // flutter_test intercepta HttpClient (devuelve 400 vacío); este E2E
@@ -54,10 +57,7 @@ void main() {
     final systemPrompt = SystemPromptBuilder().build(context: env.context);
     TurnCompleted? completed;
     await for (final event in engine.runTurn(
-      messages: [
-        SecMessage.system(systemPrompt),
-        SecMessage.user(pregunta),
-      ],
+      messages: [SecMessage.system(systemPrompt), SecMessage.user(pregunta)],
       tools: [...secretaryReadOnlyTools, ...secretaryDraftTools],
       context: env.context,
       localToolHandler: draftHandler?.handle,
@@ -91,7 +91,8 @@ void main() {
       // "necesito el nombre o descripción" sin llamar ninguna tool.
       final r = await turno('¿Cuántos pantalones tengo?');
       expect(
-        r.toolCallsLog, isNotEmpty,
+        r.toolCallsLog,
+        isNotEmpty,
         reason: 'Debe buscar, no pedir aclaración. Respuesta: ${r.content}',
       );
       expect(r.content, contains('20'));
@@ -131,8 +132,9 @@ void main() {
   test(
     'ingreso dictado por chat: crea el borrador con el ítem (sin ejecutar)',
     () async {
-      final session =
-          await env.db.secretaryDao.createSession(title: 'E2E entrada');
+      final session = await env.db.secretaryDao.createSession(
+        title: 'E2E entrada',
+      );
       final handler = DraftToolHandler(
         engine: env.container.read(draftEngineProvider),
         db: env.db,
@@ -146,17 +148,22 @@ void main() {
         draftHandler: handler,
       );
 
-      expect(handler.lastDraftId, isNotNull,
-          reason: 'El LLM no creó borrador. Respuesta: ${r.content}');
-      final items =
-          await env.db.secretaryDao.getDraftItems(handler.lastDraftId!);
+      expect(
+        handler.lastDraftId,
+        isNotNull,
+        reason: 'El LLM no creó borrador. Respuesta: ${r.content}',
+      );
+      final items = await env.db.secretaryDao.getDraftItems(
+        handler.lastDraftId!,
+      );
       expect(items, isNotEmpty);
       expect(items.first.quantity, 5);
 
       // Req-15: la tool NUNCA ejecuta; el movimiento no debe existir aún.
       expect(await env.db.select(env.db.movimientos).get(), isEmpty);
-      final draft =
-          await env.db.secretaryDao.getDraftById(handler.lastDraftId!);
+      final draft = await env.db.secretaryDao.getDraftById(
+        handler.lastDraftId!,
+      );
       expect(draft!.status, 'active');
     },
     skip: skip,

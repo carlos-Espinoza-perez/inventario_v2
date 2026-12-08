@@ -173,6 +173,34 @@ class ToolRegistry {
       return ToolResult.success({'totalVentas': total});
     },
 
+    'sales.getVentasPeriodo': (params, ctx) async {
+      DateTime? parse(Object? v) =>
+          v is String ? DateTime.tryParse(v.trim()) : null;
+      final now = DateTime.now();
+      final hoy = DateTime(now.year, now.month, now.day);
+      final desde = parse(params['desde']) ?? hoy;
+      final hastaDia = parse(params['hasta']) ?? desde;
+      final hasta = DateTime(hastaDia.year, hastaDia.month, hastaDia.day + 1);
+      final pedidas = (params['bodegaIds'] as List?)?.whereType<String>();
+      final permitidas = (ctx['allowedWarehouseIds'] as List?)
+          ?.whereType<String>()
+          .toSet();
+      final bodegaIds = pedidas != null && pedidas.isNotEmpty
+          ? pedidas.toSet()
+          : permitidas;
+      final resumen = await _db.salesDao.getResumenVentasPeriodo(
+        // Las ventas se guardan en UTC: el día local se convierte igual.
+        start: DateTime(desde.year, desde.month, desde.day).toUtc(),
+        end: hasta.toUtc(),
+        bodegaIds: bodegaIds,
+      );
+      return ToolResult.success({
+        'desde': _fecha(desde),
+        'hasta': _fecha(hastaDia),
+        ...resumen,
+      });
+    },
+
     'sales.getDeudaCliente': (params, ctx) async {
       final clienteId = params['clienteId'] as String? ?? '';
       final bodegaId = ctx['selectedWarehouseId'] as String?;
@@ -256,4 +284,7 @@ class ToolRegistry {
       });
     },
   };
+
+  static String _fecha(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 }

@@ -31,6 +31,9 @@ class DraftTableCard extends ConsumerWidget {
       0,
       (sum, i) => sum + i.quantity * (i.unitPrice ?? i.unitCost ?? 0),
     );
+    final meta = _readMeta(draft.metaJson);
+    final cliente = (meta['clienteNombre'] as String?)?.trim() ?? '';
+    final tipoVenta = (meta['saleType'] as String?)?.trim() ?? '';
     final pendientes = items
         .where((i) => i.status != 'ready' || i.productId == null)
         .length;
@@ -66,6 +69,19 @@ class DraftTableCard extends ConsumerWidget {
               _StatusChip(status: draft.status),
             ],
           ),
+          if (draft.draftType == 'venta') ...[
+            const SizedBox(height: 4),
+            Text(
+              [
+                'Cliente: ${cliente.isEmpty ? 'sin cliente' : cliente}',
+                tipoVenta.isEmpty ? 'Contado' : tipoVenta,
+              ].join(' · '),
+              key: const ValueKey('draft_cliente'),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
           const SizedBox(height: 8),
           if (items.isEmpty)
             const Padding(
@@ -301,5 +317,15 @@ class _DraftItemRow extends ConsumerWidget {
     qtyCtrl.dispose();
     costCtrl.dispose();
     priceCtrl.dispose();
+  }
+}
+
+Map<String, dynamic> _readMeta(String? json) {
+  if (json == null || json.isEmpty) return const {};
+  try {
+    final decoded = jsonDecode(json);
+    return decoded is Map<String, dynamic> ? decoded : const {};
+  } catch (_) {
+    return const {};
   }
 }

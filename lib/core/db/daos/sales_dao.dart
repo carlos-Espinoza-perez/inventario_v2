@@ -789,6 +789,93 @@ WHERE v.estado = 1
         .toList();
   }
 
+  /// Resumen de ventas de un periodo para el asistente: cantidad, total,
+  /// ganancia, venta más grande y productos más vendidos.
+  Future<Map<String, Object?>> getResumenVentasPeriodo({
+    required DateTime start,
+    required DateTime end,
+    Set<String>? bodegaIds,
+    int topLimit = 5,
+  }) async {
+    final filter = StringBuffer(
+      ' WHERE v.estado = 1 AND v.fecha_venta >= ? AND v.fecha_venta < ?',
+    );
+    final vars = <Variable<Object>>[
+      Variable<DateTime>(start),
+      Variable<DateTime>(end),
+    ];
+    if (bodegaIds != null && bodegaIds.isNotEmpty) {
+      filter.write(
+        ' AND c.bodega_id IN (${List.filled(bodegaIds.length, '?').join(', ')})',
+      );
+      vars.addAll(bodegaIds.map(Variable<String>.new));
+    }
+    const from = '''
+FROM ventas v
+INNER JOIN caja_sesiones cs ON cs.id = v.caja_sesion_id
+INNER JOIN cajas c ON c.id = cs.caja_id''';
+    final read = <ResultSetImplementation>{
+      ventas,
+      detalleVentas,
+      productos,
+      cajaSesiones,
+      cajas,
+    };
+
+    final totales = await customSelect(
+      'SELECT COUNT(*) AS n, COALESCE(SUM(v.total_venta), 0) AS total '
+      '$from$filter',
+      variables: vars,
+      readsFrom: read,
+    ).getSingle();
+
+    final ganancia = await customSelect(
+      'SELECT COALESCE(SUM(dv.sub_total - '
+      'COALESCE(dv.costo_historico_compra, 0) * dv.cantidad), 0) AS g '
+      '$from INNER JOIN detalle_ventas dv ON dv.venta_id = v.id$filter',
+      variables: vars,
+      readsFrom: read,
+    ).getSingle();
+
+    final mayor = await customSelect(
+      'SELECT v.id AS id, v.fecha_venta AS fecha, v.total_venta AS total '
+      '$from$filter ORDER BY v.total_venta DESC LIMIT 1',
+      variables: vars,
+      readsFrom: read,
+    ).getSingleOrNull();
+
+    final top = await customSelect(
+      'SELECT p.nombre AS nombre, SUM(dv.cantidad) AS cantidad, '
+      'SUM(dv.sub_total) AS total '
+      '$from INNER JOIN detalle_ventas dv ON dv.venta_id = v.id '
+      'INNER JOIN productos p ON p.id = dv.producto_id$filter '
+      'GROUP BY dv.producto_id, p.nombre ORDER BY cantidad DESC LIMIT ?',
+      variables: [...vars, Variable<int>(topLimit)],
+      readsFrom: read,
+    ).get();
+
+    return {
+      'cantidadVentas': totales.read<int>('n'),
+      'totalVendido': totales.read<double>('total'),
+      'ganancia': ganancia.read<double>('g'),
+      'ventaMasGrande': mayor == null
+          ? null
+          : {
+              'ventaId': mayor.read<String>('id'),
+              'fecha': mayor.read<DateTime>('fecha').toIso8601String(),
+              'total': mayor.read<double>('total'),
+            },
+      'productosMasVendidos': [
+        for (final r in top)
+          {
+            'nombre': r.read<String>('nombre'),
+            'cantidad': r.read<double>('cantidad'),
+            'total': r.read<double>('total'),
+          },
+      ],
+    };
+  }
+
   Future<List<RecentTransactionDrift>> getRecentTransactions({
     int limit = 10,
     Set<String>? bodegaIds,

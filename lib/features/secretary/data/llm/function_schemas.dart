@@ -115,6 +115,34 @@ const List<SecToolDef> secretaryReadOnlyTools = [
     },
   ),
   SecToolDef(
+    toolId: 'sales.getVentasPeriodo',
+    description:
+        'Ventas de cualquier día o rango de fechas (también pasados): '
+        'cantidad de ventas, total vendido, ganancia, la venta más grande y '
+        'los productos más vendidos. Úsala para "¿qué he vendido más?", '
+        '"ventas de la semana", "ventas del 29", "mayor venta", etc.',
+    parameters: {
+      'type': 'object',
+      'properties': {
+        'desde': {
+          'type': 'string',
+          'description': 'Fecha inicial YYYY-MM-DD (incluida). Omitir = hoy.',
+        },
+        'hasta': {
+          'type': 'string',
+          'description':
+              'Fecha final YYYY-MM-DD (incluida). Omitir = igual a desde.',
+        },
+        'bodegaIds': {
+          'type': 'array',
+          'items': {'type': 'string'},
+          'description':
+              'Ids de bodegas a incluir. Omitir para todas las permitidas.',
+        },
+      },
+    },
+  ),
+  SecToolDef(
     toolId: 'sales.getDeudaCliente',
     description: 'Deuda (fiado) pendiente de un cliente específico.',
     parameters: {

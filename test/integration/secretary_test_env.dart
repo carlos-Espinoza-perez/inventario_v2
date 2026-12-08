@@ -49,19 +49,19 @@ class SecretaryTestEnv {
   /// Contexto operativo equivalente al que arma AssistantContextBuilder en
   /// la app (usuario logueado, ambas bodegas visibles, caja abierta).
   AssistantOperationalContext get context => const AssistantOperationalContext(
-        empresaId: empresaId,
-        usuarioId: usuarioId,
-        rolId: rolId,
-        permisos: [],
-        selectedWarehouseId: bodegaCentralId,
-        allowedWarehouses: [
-          AssistantWarehouse(id: bodegaCentralId, nombre: 'Bodega Central'),
-          AssistantWarehouse(id: bodegaSurId, nombre: 'Sucursal Sur'),
-        ],
-        cajaSesionAbierta: true,
-        cajaId: cajaId,
-        openCashSessionId: cajaSesionId,
-      );
+    empresaId: empresaId,
+    usuarioId: usuarioId,
+    rolId: rolId,
+    permisos: [],
+    selectedWarehouseId: bodegaCentralId,
+    allowedWarehouses: [
+      AssistantWarehouse(id: bodegaCentralId, nombre: 'Bodega Central'),
+      AssistantWarehouse(id: bodegaSurId, nombre: 'Sucursal Sur'),
+    ],
+    cajaSesionAbierta: true,
+    cajaId: cajaId,
+    openCashSessionId: cajaSesionId,
+  );
 
   static void _setupSqliteForHost() {
     // En la máquina de desarrollo (tests de VM) no está sqlite3_flutter_libs;
@@ -78,29 +78,30 @@ class SecretaryTestEnv {
   /// Simula flutter_secure_storage: BaseDao.getRequiredContext lee
   /// 'active_user_id' de ahí para resolver la sesión activa.
   static void _mockSecureStorage() {
-    const channel =
-        MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    const channel = MethodChannel(
+      'plugins.it_nomads.com/flutter_secure_storage',
+    );
     final storage = <String, String>{'active_user_id': usuarioId};
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-      final args = (call.arguments as Map?)?.cast<String, dynamic>() ?? {};
-      switch (call.method) {
-        case 'read':
-          return storage[args['key']];
-        case 'write':
-          storage[args['key'] as String] = args['value'] as String;
-          return null;
-        case 'delete':
-          storage.remove(args['key']);
-          return null;
-        case 'readAll':
-          return storage;
-        case 'containsKey':
-          return storage.containsKey(args['key']);
-        default:
-          return null;
-      }
-    });
+          final args = (call.arguments as Map?)?.cast<String, dynamic>() ?? {};
+          switch (call.method) {
+            case 'read':
+              return storage[args['key']];
+            case 'write':
+              storage[args['key'] as String] = args['value'] as String;
+              return null;
+            case 'delete':
+              storage.remove(args['key']);
+              return null;
+            case 'readAll':
+              return storage;
+            case 'containsKey':
+              return storage.containsKey(args['key']);
+            default:
+              return null;
+          }
+        });
   }
 
   Future<void> setUp() async {
@@ -123,47 +124,75 @@ class SecretaryTestEnv {
   Future<void> _seed() async {
     final now = DateTime.now();
 
-    await db.into(db.empresas).insert(EmpresasCompanion.insert(
-          id: empresaId,
-          nombre: 'Comercial La Prueba',
-        ));
-    await db.into(db.roles).insert(RolesCompanion.insert(
-          id: rolId,
-          empresaId: empresaId,
-          nombre: 'Administrador',
-          userAdmin: const Value(true),
-        ));
-    await db.into(db.bodegas).insert(BodegasCompanion.insert(
-          id: bodegaCentralId,
-          empresaId: empresaId,
-          nombre: 'Bodega Central',
-          esPuntoVenta: const Value(true),
-        ));
-    await db.into(db.bodegas).insert(BodegasCompanion.insert(
-          id: bodegaSurId,
-          empresaId: empresaId,
-          nombre: 'Sucursal Sur',
-        ));
-    await db.into(db.usuarios).insert(UsuariosCompanion.insert(
-          id: usuarioId,
-          empresaId: empresaId,
-          rolId: rolId,
-          nombreCompleto: 'Carlos Prueba',
-          correo: const Value('test@laprueba.local'),
-          bodegaDefaultId: const Value(bodegaCentralId),
-        ));
+    await db
+        .into(db.empresas)
+        .insert(
+          EmpresasCompanion.insert(
+            id: empresaId,
+            nombre: 'Comercial La Prueba',
+          ),
+        );
+    await db
+        .into(db.roles)
+        .insert(
+          RolesCompanion.insert(
+            id: rolId,
+            empresaId: empresaId,
+            nombre: 'Administrador',
+            userAdmin: const Value(true),
+          ),
+        );
+    await db
+        .into(db.bodegas)
+        .insert(
+          BodegasCompanion.insert(
+            id: bodegaCentralId,
+            empresaId: empresaId,
+            nombre: 'Bodega Central',
+            esPuntoVenta: const Value(true),
+          ),
+        );
+    await db
+        .into(db.bodegas)
+        .insert(
+          BodegasCompanion.insert(
+            id: bodegaSurId,
+            empresaId: empresaId,
+            nombre: 'Sucursal Sur',
+          ),
+        );
+    await db
+        .into(db.usuarios)
+        .insert(
+          UsuariosCompanion.insert(
+            id: usuarioId,
+            empresaId: empresaId,
+            rolId: rolId,
+            nombreCompleto: 'Carlos Prueba',
+            correo: const Value('test@laprueba.local'),
+            bodegaDefaultId: const Value(bodegaCentralId),
+          ),
+        );
 
     // ── Catálogo ──
-    await db.into(db.categorias).insert(CategoriasCompanion.insert(
-          id: catRopaId,
-          empresaId: empresaId,
-          nombre: 'Ropa',
-        ));
-    await db.into(db.categorias).insert(CategoriasCompanion.insert(
-          id: catCalzadoId,
-          empresaId: empresaId,
-          nombre: 'Calzado',
-        ));
+    await db
+        .into(db.categorias)
+        .insert(
+          CategoriasCompanion.insert(
+            id: catRopaId,
+            empresaId: empresaId,
+            nombre: 'Ropa',
+          ),
+        );
+    await db
+        .into(db.categorias)
+        .insert(
+          CategoriasCompanion.insert(
+            id: catCalzadoId,
+            empresaId: empresaId,
+            nombre: 'Calzado',
+          ),
+        );
 
     Future<void> producto({
       required String id,
@@ -174,16 +203,22 @@ class SecretaryTestEnv {
       required double precio,
       String? sku,
     }) async {
-      await db.into(db.productos).insert(ProductosCompanion.insert(
-            id: id,
-            empresaId: empresaId,
-            categoriaId: Value(categoriaId),
-            nombre: nombre,
-            precioBase: Value(precio),
-            ultimoCosto: Value(costo),
-            ultimoPrecioVenta: Value(precio),
-          ));
-      await db.into(db.productoVariantes).insert(
+      await db
+          .into(db.productos)
+          .insert(
+            ProductosCompanion.insert(
+              id: id,
+              empresaId: empresaId,
+              categoriaId: Value(categoriaId),
+              nombre: nombre,
+              precioBase: Value(precio),
+              ultimoCosto: Value(costo),
+              ultimoPrecioVenta: Value(precio),
+            ),
+          );
+      await db
+          .into(db.productoVariantes)
+          .insert(
             ProductoVariantesCompanion.insert(
               id: varId,
               productoId: id,
@@ -236,16 +271,25 @@ class SecretaryTestEnv {
     );
 
     // ── Stock: central tiene gorras/pantalón; camisa en 0; zapato solo sur ──
-    Future<void> stock(String varId, String bodegaId, double qty,
-        {double precio = 0, double costo = 0}) {
-      return db.into(db.inventarios).insert(InventariosCompanion.insert(
-            id: 'inv-$varId-$bodegaId',
-            productoVarianteId: varId,
-            bodegaId: bodegaId,
-            cantidadActual: Value(qty),
-            precioVenta: Value(precio),
-            costoPromedio: Value(costo),
-          ));
+    Future<void> stock(
+      String varId,
+      String bodegaId,
+      double qty, {
+      double precio = 0,
+      double costo = 0,
+    }) {
+      return db
+          .into(db.inventarios)
+          .insert(
+            InventariosCompanion.insert(
+              id: 'inv-$varId-$bodegaId',
+              productoVarianteId: varId,
+              bodegaId: bodegaId,
+              cantidadActual: Value(qty),
+              precioVenta: Value(precio),
+              costoPromedio: Value(costo),
+            ),
+          );
     }
 
     await stock(varGorraRojaId, bodegaCentralId, 50, precio: 8, costo: 3);
@@ -256,38 +300,58 @@ class SecretaryTestEnv {
     await stock(varZapatoId, bodegaSurId, 5, precio: 40, costo: 20);
 
     // ── Clientes ──
-    await db.into(db.clientes).insert(ClientesCompanion.insert(
-          id: clienteJuanId,
-          empresaId: empresaId,
-          nombre: 'Juan Perez',
-        ));
-    await db.into(db.clientes).insert(ClientesCompanion.insert(
-          id: clienteMariaId,
-          empresaId: empresaId,
-          nombre: 'Maria Lopez',
-          saldoDeudorActual: const Value(80),
-        ));
-    await db.into(db.clientes).insert(ClientesCompanion.insert(
-          id: clienteFinalId,
-          empresaId: empresaId,
-          nombre: 'Consumidor Final',
-        ));
+    await db
+        .into(db.clientes)
+        .insert(
+          ClientesCompanion.insert(
+            id: clienteJuanId,
+            empresaId: empresaId,
+            nombre: 'Juan Perez',
+          ),
+        );
+    await db
+        .into(db.clientes)
+        .insert(
+          ClientesCompanion.insert(
+            id: clienteMariaId,
+            empresaId: empresaId,
+            nombre: 'Maria Lopez',
+            saldoDeudorActual: const Value(80),
+          ),
+        );
+    await db
+        .into(db.clientes)
+        .insert(
+          ClientesCompanion.insert(
+            id: clienteFinalId,
+            empresaId: empresaId,
+            nombre: 'Consumidor Final',
+          ),
+        );
 
     // ── Caja abierta ──
-    await db.into(db.cajas).insert(CajasCompanion.insert(
-          id: cajaId,
-          empresaId: empresaId,
-          bodegaId: bodegaCentralId,
-          nombre: 'Caja Principal',
-        ));
-    await db.into(db.cajaSesiones).insert(CajaSesionesCompanion.insert(
-          id: cajaSesionId,
-          cajaId: cajaId,
-          usuarioAperturaId: usuarioId,
-          fechaApertura: now.subtract(const Duration(hours: 2)),
-          montoInicial: const Value(100),
-          estadoSesion: 'abierta',
-        ));
+    await db
+        .into(db.cajas)
+        .insert(
+          CajasCompanion.insert(
+            id: cajaId,
+            empresaId: empresaId,
+            bodegaId: bodegaCentralId,
+            nombre: 'Caja Principal',
+          ),
+        );
+    await db
+        .into(db.cajaSesiones)
+        .insert(
+          CajaSesionesCompanion.insert(
+            id: cajaSesionId,
+            cajaId: cajaId,
+            usuarioAperturaId: usuarioId,
+            fechaApertura: now.subtract(const Duration(hours: 2)),
+            montoInicial: const Value(100),
+            estadoSesion: 'abierta',
+          ),
+        );
 
     // ── Ventas de HOY: 50 + 30 contado pagadas, 100 fiado (debe 80) ──
     Future<void> venta({
@@ -301,37 +365,49 @@ class SecretaryTestEnv {
       required double cantidad,
       required double precioUnitario,
     }) async {
-      await db.into(db.ventas).insert(VentasCompanion.insert(
-            id: id,
-            empresaId: empresaId,
-            clienteId: clienteId,
-            usuarioId: usuarioId,
-            cajaSesionId: cajaSesionId,
-            tipoVenta: tipo,
-            estadoPago: pagado >= total ? 'PAGADO' : 'PENDIENTE',
-            totalVenta: Value(total),
-            totalPagado: Value(pagado),
-            saldoPendiente: Value(total - pagado),
-            fechaVenta: now,
-          ));
-      await db.into(db.detalleVentas).insert(DetalleVentasCompanion.insert(
-            id: 'det-$id',
-            ventaId: id,
-            productoId: productoId,
-            productoVarianteId: Value(varianteId),
-            cantidad: cantidad,
-            precioUnitario: precioUnitario,
-            subTotal: Value(total),
-          ));
-      if (pagado > 0) {
-        await db.into(db.pagosVentas).insert(PagosVentasCompanion.insert(
-              id: 'pag-$id',
-              ventaId: id,
+      await db
+          .into(db.ventas)
+          .insert(
+            VentasCompanion.insert(
+              id: id,
+              empresaId: empresaId,
+              clienteId: clienteId,
+              usuarioId: usuarioId,
               cajaSesionId: cajaSesionId,
-              montoPagado: pagado,
-              metodoPago: 'Efectivo',
-              fechaRegistro: now,
-            ));
+              tipoVenta: tipo,
+              estadoPago: pagado >= total ? 'PAGADO' : 'PENDIENTE',
+              totalVenta: Value(total),
+              totalPagado: Value(pagado),
+              saldoPendiente: Value(total - pagado),
+              fechaVenta: now,
+            ),
+          );
+      await db
+          .into(db.detalleVentas)
+          .insert(
+            DetalleVentasCompanion.insert(
+              id: 'det-$id',
+              ventaId: id,
+              productoId: productoId,
+              productoVarianteId: Value(varianteId),
+              cantidad: cantidad,
+              precioUnitario: precioUnitario,
+              subTotal: Value(total),
+            ),
+          );
+      if (pagado > 0) {
+        await db
+            .into(db.pagosVentas)
+            .insert(
+              PagosVentasCompanion.insert(
+                id: 'pag-$id',
+                ventaId: id,
+                cajaSesionId: cajaSesionId,
+                montoPagado: pagado,
+                metodoPago: 'Efectivo',
+                fechaRegistro: now,
+              ),
+            );
       }
     }
 
@@ -372,15 +448,19 @@ class SecretaryTestEnv {
 
   /// Stock total (todas las variantes) de un producto en una bodega.
   Future<double> stockDe(String productoId, String bodegaId) async {
-    final rows = await (db.select(db.inventarios).join([
-      innerJoin(
-        db.productoVariantes,
-        db.productoVariantes.id.equalsExp(db.inventarios.productoVarianteId),
-      ),
-    ])
-          ..where(db.productoVariantes.productoId.equals(productoId) &
-              db.inventarios.bodegaId.equals(bodegaId)))
-        .get();
+    final rows =
+        await (db.select(db.inventarios).join([
+              innerJoin(
+                db.productoVariantes,
+                db.productoVariantes.id.equalsExp(
+                  db.inventarios.productoVarianteId,
+                ),
+              ),
+            ])..where(
+              db.productoVariantes.productoId.equals(productoId) &
+                  db.inventarios.bodegaId.equals(bodegaId),
+            ))
+            .get();
     return rows.fold<double>(
       0,
       (sum, r) => sum + r.readTable(db.inventarios).cantidadActual,

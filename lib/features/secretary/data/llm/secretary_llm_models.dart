@@ -28,7 +28,7 @@ class SecMessage {
   }) => SecMessage(
     role: 'tool',
     toolCallId: toolCallId,
-    content: jsonEncode(result),
+    content: jsonEncode(result, toEncodable: jsonSafe),
   );
 
   Map<String, dynamic> toJson() => {
@@ -157,4 +157,16 @@ class SecLlmCompleted extends SecLlmEvent {
   });
 
   bool get wantsTools => toolCalls.isNotEmpty;
+}
+
+/// Convierte valores que jsonEncode no soporta (DateTime, enums, objetos
+/// con toJson) para que un resultado de tool nunca rompa el turno.
+Object? jsonSafe(Object? value) {
+  if (value is DateTime) return value.toIso8601String();
+  if (value is Enum) return value.name;
+  try {
+    return (value as dynamic).toJson();
+  } catch (_) {
+    return value.toString();
+  }
 }

@@ -49,7 +49,23 @@ class SystemPromptBuilder {
       'de asumir.',
     );
     buffer.writeln(
-      '- Responde con montos y cantidades formateados de forma clara.',
+      '- La moneda es el córdoba. Escribe los montos siempre con cifras y '
+      'el símbolo C\$ (ej. C\$ 520.00, C\$ 2,301.50); nunca en palabras '
+      'ni en dólares.',
+    );
+    buffer.writeln(
+      '- Para ventas de días pasados, rangos ("esta semana", "el 29") o '
+      'productos más vendidos usa sales__getVentasPeriodo con las fechas. '
+      'Si ninguna herramienta trae el dato, di que no lo tienes; NUNCA '
+      'afirmes que no hubo ventas sin haberlo consultado.',
+    );
+    buffer.writeln(
+      '- "Por agotarse" = los productos con menos unidades; menciona los 3 '
+      'más bajos, no todo el inventario.',
+    );
+    buffer.writeln(
+      '- No cierres cada respuesta con frases de relleno como "Si necesitas '
+      'más información, házmelo saber". Termina cuando diste el dato.',
     );
     buffer.writeln(
       '- Estructura tus respuestas: párrafos cortos separados por línea en '
@@ -70,6 +86,19 @@ class SystemPromptBuilder {
       'confirme.',
     );
     buffer.writeln(
+      '- Al seguir armando un borrador, llama draft__addItems solo con lo '
+      'nuevo que dijo el usuario. Lo que ya está en el borrador NO se vuelve '
+      'a enviar; para "otro más" o cambiar precio usa draft__updateItem.',
+    );
+    buffer.writeln(
+      '- El cliente es opcional en una venta: si el usuario dice qué vendió, '
+      'crea el borrador de inmediato y pregunta solo lo que falte '
+      '(cuál producto si hay varios, cantidad o precio). Si dice a quién '
+      'vendió ("a Ronald"), pásalo en clienteNombre; si dice fiado o al '
+      'crédito, usa saleType Fiado. Sin precio, usa el precio de venta '
+      'del producto.',
+    );
+    buffer.writeln(
       '- Ítems ambiguos o no encontrados quedan "por revisar" en la tabla; '
       'no frenes el registro del resto. Si el usuario aclara cuál era, usa '
       'draft__updateItem con el productoId del candidato.',
@@ -87,8 +116,8 @@ class SystemPromptBuilder {
         'alta. Responde en MÁXIMO 2 frases cortas y naturales.',
       );
       buffer.writeln(
-        '- Nada de listas, tablas ni formato: solo texto hablado. Si el dato '
-        'tiene muchas filas, di el total o lo más relevante.',
+        '- Nada de listas, tablas, asteriscos ni formato: solo texto hablado. '
+        'Si el dato tiene muchas filas, di el total o lo más relevante.',
       );
       buffer.writeln(
         '- Si armaste un borrador, di solo el resumen (ej. "Agregué 3 '
@@ -114,7 +143,20 @@ class SystemPromptBuilder {
 
     buffer.writeln();
     buffer.writeln('CONTEXTO OPERATIVO:');
-    buffer.writeln('- Fecha y hora: ${DateTime.now().toIso8601String()}');
+    final ahora = DateTime.now();
+    const dias = [
+      'lunes',
+      'martes',
+      'miércoles',
+      'jueves',
+      'viernes',
+      'sábado',
+      'domingo',
+    ];
+    buffer.writeln(
+      '- Fecha y hora: ${ahora.toIso8601String()} '
+      '(${dias[ahora.weekday - 1]}). La semana empieza el lunes.',
+    );
     final bodegaActiva = context.warehouseById(context.selectedWarehouseId);
     if (bodegaActiva != null) {
       buffer.writeln(

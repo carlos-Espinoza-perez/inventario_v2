@@ -38,7 +38,7 @@ class SecretaryLlmClient {
   Stream<SecLlmEvent> streamChat(SecLlmRequest request) async* {
     final req = http.Request('POST', Uri.parse(_baseUrl));
     req.headers.addAll(_headers);
-    req.body = jsonEncode(request.toJson());
+    req.body = jsonEncode(request.toJson(), toEncodable: jsonSafe);
 
     final response = await http.Client().send(req);
     if (response.statusCode != 200) {

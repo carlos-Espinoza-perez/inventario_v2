@@ -48,7 +48,9 @@ const List<SecToolDef> secretaryDraftTools = [
   SecToolDef(
     toolId: 'draft.addItems',
     description:
-        'Agrega ítems al borrador activo. Cada ítem se resuelve contra el '
+        'Agrega SOLO los ítems nuevos al borrador activo (nunca reenvíes los '
+        'que ya están; para cambiar cantidad o precio usa draft__updateItem). '
+        'Cada ítem se resuelve contra el '
         'catálogo: si es ambiguo o no se encuentra queda en revisión sin '
         'frenar el flujo. Devuelve el estado de cada ítem con su itemId.',
     parameters: {
@@ -248,16 +250,24 @@ class DraftToolHandler {
       return {'status': 'error', 'error': 'Lista de ítems vacía.'};
     }
 
+    final duplicados = <String>[];
     final inserted = await _engine.addItems(
       draftId: draftId,
       rawItems: rawList,
       context: context,
+      skipDuplicates: true,
+      duplicatesOut: duplicados,
     );
     return {
       'status': 'success',
       'data': {
         'draftId': draftId,
         'items': [for (final i in inserted) _itemToMap(i)],
+        if (duplicados.isNotEmpty) 'omitidosYaEstaban': duplicados,
+        if (duplicados.isNotEmpty)
+          'nota':
+              'Esos ítems ya estaban en el borrador y no se duplicaron. Para '
+              'cambiar la cantidad de uno usa draft__updateItem.',
       },
     };
   }

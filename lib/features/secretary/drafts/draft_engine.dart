@@ -83,10 +83,20 @@ class DraftEngine {
     required String draftId,
     required List<RawDraftItem> rawItems,
     required AssistantOperationalContext context,
+
+    /// Si es true, un ítem que ya está en el borrador con el mismo producto,
+    /// cantidad y precio no se vuelve a insertar (el modelo a veces reenvía
+    /// todo el carrito al agregar algo nuevo). Sus nombres van a
+    /// [duplicatesOut].
+    bool skipDuplicates = false,
+    List<String>? duplicatesOut,
   }) async {
     final draft = await _db.secretaryDao.getDraftById(draftId);
     if (draft == null) throw StateError('Borrador $draftId no existe.');
     final adapter = _adapterFor(draft.draftType);
+    final existing = skipDuplicates
+        ? await _db.secretaryDao.getDraftItems(draftId)
+        : const <SecretaryDraftItem>[];
 
     final inserted = <SecretaryDraftItem>[];
     for (final raw in rawItems) {
@@ -111,6 +121,17 @@ class DraftEngine {
         resolvedName = producto.nombre;
         unitCost ??= adapter.defaultUnitCost(producto);
         unitPrice ??= adapter.defaultUnitPrice(producto);
+        final repetido = existing.any(
+          (e) =>
+              e.productId == producto.id &&
+              e.quantity == raw.cantidad &&
+              (raw.precioUnitario == null || e.unitPrice == unitPrice) &&
+              (raw.costoUnitario == null || e.unitCost == unitCost),
+        );
+        if (repetido) {
+          duplicatesOut?.add(producto.nombre);
+          continue;
+        }
       } else if (resolution.isAmbiguous) {
         status = 'needs_review';
         candidatesJson = jsonEncode([
