@@ -126,27 +126,31 @@ class _SyncStatusScreenState extends ConsumerState<SyncStatusScreen>
                     ),
                   ],
                   const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                  Row(
                     children: [
-                      OutlinedButton.icon(
-                        key: const ValueKey('ss_sincronizar'),
-                        onPressed: isSyncing ? null : _syncNow,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 48),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const ValueKey('ss_sincronizar'),
+                          onPressed: isSyncing ? null : _syncNow,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                          ),
+                          icon: isSyncing
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.sync),
+                          label: const Text(
+                            'Sincronizar ahora',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        icon: isSyncing
-                            ? const SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.sync),
-                        label: const Text('Sincronizar ahora'),
                       ),
+                      const SizedBox(width: 8),
                       TextButton.icon(
                         key: const ValueKey('ss_ver_registro'),
                         onPressed: () => context.push('/log-viewer'),

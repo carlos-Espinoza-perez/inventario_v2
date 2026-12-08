@@ -106,131 +106,147 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
             constraints: BoxConstraints(minHeight: constraints.maxHeight - 32),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                DsCard(
-                  key: const ValueKey('up_header'),
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      ExcludeSemantics(
-                        child: Container(
-                          width: 64,
-                          height: 64,
-                          alignment: Alignment.center,
-                          decoration: const BoxDecoration(
-                            color: AppColors.bgBrand,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Text(
-                            iniciales.isEmpty ? '?' : iniciales,
-                            style: AppTypography.titleLarge.copyWith(
-                              color: AppColors.textOnBrand,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    DsCard(
+                      key: const ValueKey('up_header'),
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          ExcludeSemantics(
+                            child: Container(
+                              width: 64,
+                              height: 64,
+                              alignment: Alignment.center,
+                              decoration: const BoxDecoration(
+                                color: AppColors.bgBrand,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Text(
+                                iniciales.isEmpty ? '?' : iniciales,
+                                style: AppTypography.titleLarge.copyWith(
+                                  color: AppColors.textOnBrand,
+                                ),
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  nombre,
+                                  style: AppTypography.titleLarge.copyWith(
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  usuario?.correo ?? 'Sin correo',
+                                  style: AppTypography.bodyMedium.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                                if (role != null || bodega != null) ...[
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: [
+                                      if (role != null)
+                                        DsBadge(role, tone: DsTone.brand),
+                                      if (bodega != null)
+                                        DsBadge(
+                                          bodega.nombre,
+                                          tone: DsTone.neutral,
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const DsSectionHeader('Cuenta'),
+                    const SizedBox(height: 8),
+                    _ProfileRow(
+                      key: const ValueKey('up_password'),
+                      icon: Icons.lock_outline,
+                      title: 'Cambiar contraseña',
+                      subtitle: 'Actualiza tu contraseña de acceso',
+                      onTap: () => _showChangePasswordSheet(
+                        context,
+                        ref,
+                        usuario?.correo,
+                      ),
+                    ),
+                    _ProfileRow(
+                      key: const ValueKey('up_sync'),
+                      icon: Icons.sync,
+                      title: 'Sincronización',
+                      subtitle: syncText,
+                      onTap: () => context.push('/sync-status'),
+                    ),
+                    if (canSeeAdmin) ...[
+                      const SizedBox(height: 12),
+                      const DsSectionHeader('Negocio'),
+                      const SizedBox(height: 8),
+                      _ProfileRow(
+                        key: const ValueKey('up_admin'),
+                        icon: Icons.account_tree_outlined,
+                        title: 'Administración',
+                        subtitle: 'Personal, roles y bodegas',
+                        onTap: () => context.push('/admin'),
+                      ),
+                    ],
+                  ],
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 32),
+                    Center(
+                      child: TextButton.icon(
+                        key: const ValueKey('up_logout'),
+                        onPressed: _isLoggingOut ? null : _logout,
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.textDanger,
+                          minimumSize: const Size(0, 48),
+                          textStyle: AppTypography.titleSmall,
+                        ),
+                        icon: _isLoggingOut
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.logout),
+                        label: Text(
+                          _isLoggingOut ? 'Cerrando sesión…' : 'Cerrar sesión',
                         ),
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              nombre,
-                              style: AppTypography.titleLarge.copyWith(
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              usuario?.correo ?? 'Sin correo',
-                              style: AppTypography.bodyMedium.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            if (role != null || bodega != null) ...[
-                              const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: [
-                                  if (role != null)
-                                    DsBadge(role, tone: DsTone.brand),
-                                  if (bodega != null)
-                                    DsBadge(
-                                      bodega.nombre,
-                                      tone: DsTone.neutral,
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ],
+                    ),
+                    if (version != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        version,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.bodySmall.copyWith(
+                          color: AppColors.textMuted,
                         ),
                       ),
                     ],
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 24),
-                const DsSectionHeader('Cuenta'),
-                const SizedBox(height: 8),
-                _ProfileRow(
-                  key: const ValueKey('up_password'),
-                  icon: Icons.lock_outline,
-                  title: 'Cambiar contraseña',
-                  subtitle: 'Actualiza tu contraseña de acceso',
-                  onTap: () =>
-                      _showChangePasswordSheet(context, ref, usuario?.correo),
-                ),
-                _ProfileRow(
-                  key: const ValueKey('up_sync'),
-                  icon: Icons.sync,
-                  title: 'Sincronización',
-                  subtitle: syncText,
-                  onTap: () => context.push('/sync-status'),
-                ),
-                if (canSeeAdmin) ...[
-                  const SizedBox(height: 12),
-                  const DsSectionHeader('Negocio'),
-                  const SizedBox(height: 8),
-                  _ProfileRow(
-                    key: const ValueKey('up_admin'),
-                    icon: Icons.account_tree_outlined,
-                    title: 'Administración',
-                    subtitle: 'Personal, roles y bodegas',
-                    onTap: () => context.push('/admin'),
-                  ),
-                ],
-                const SizedBox(height: 32),
-                Center(
-                  child: TextButton.icon(
-                    key: const ValueKey('up_logout'),
-                    onPressed: _isLoggingOut ? null : _logout,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.textDanger,
-                      minimumSize: const Size(0, 48),
-                      textStyle: AppTypography.titleSmall,
-                    ),
-                    icon: _isLoggingOut
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.logout),
-                    label: Text(
-                      _isLoggingOut ? 'Cerrando sesión…' : 'Cerrar sesión',
-                    ),
-                  ),
-                ),
-                if (version != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    version,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
