@@ -7,6 +7,7 @@ import 'package:inventario_v2/core/db/models/cash_models.dart';
 import 'package:inventario_v2/core/db/models/report_models.dart';
 import 'package:inventario_v2/core/theme/app_theme.dart';
 import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
+import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:inventario_v2/features/sales/presentation/cash_register_detail_screen.dart';
 import 'package:inventario_v2/features/sales/presentation/cash_register_history_screen.dart';
 import 'package:inventario_v2/features/sales/presentation/cash_register_screen.dart';
@@ -190,10 +191,16 @@ void main() {
     testWidgets('fiado muestra total de línea, saldo y botón de abono', (tester) async {
       await _pump(tester, const SaleDetailScreen(saleId: 'abcdef1234567890'),
           overrides: [saleDetailProvider.overrideWith((_, _) async => fiado())]);
-      expect(find.text('Ticket ABCDEF12'), findsOneWidget);
+      expect(find.text('Total de la venta'), findsOneWidget);
+      expect(find.text('Pendiente de pago'), findsOneWidget);
       expect(find.text('María López'), findsOneWidget);
-      expect(find.text('2 × C\$ 500.00 · SKU CA-L'), findsOneWidget);
-      expect(find.text('C\$ 800.00'), findsOneWidget); // saldo
+      expect(find.text('2 × C\$ 500.00'), findsOneWidget);
+      expect(find.text('SKU CA-L'), findsOneWidget);
+      expect(find.text('Saldo C\$ 800.00'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('sale_bar_saldo'))).data,
+        'C\$ 800.00',
+      );
       expect(find.byKey(const Key('sale_abonar')), findsOneWidget);
     });
 
@@ -209,6 +216,15 @@ void main() {
       await tester.tap(find.byKey(const Key('abono_todo')));
       await tester.pump();
       expect(find.text('800.00'), findsOneWidget);
+      expect(find.text('Guardar abono · C\$ 800.00'), findsOneWidget);
+      // Nuevo saldo con abono completo queda en cero.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('abono_nuevo_saldo')),
+          matching: find.text('C\$ 0.00'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('pagada no muestra botón de abono', (tester) async {
@@ -225,6 +241,10 @@ void main() {
   });
 
   group('Cortes', () {
+    final extra = <Override>[
+      cajaUsuariosProvider.overrideWith((_) async => {'u1': 'Carlos'}),
+      currentBodegaProvider.overrideWith((_) async => null),
+    ];
     final sesiones = [
       _sesion(id: 'a', estado: 'abierta'),
       _sesion(id: 'b'),
@@ -234,9 +254,13 @@ void main() {
 
     testWidgets('historial marca cuadrada, faltante y sobrante', (tester) async {
       await _pump(tester, const CashRegisterHistoryScreen(),
-          overrides: [historialCajasProvider.overrideWith((_) async => sesiones)]);
+          overrides: [historialCajasProvider.overrideWith((_) async => sesiones), ...extra]);
       expect(find.text('En curso'), findsOneWidget);
-      expect(find.text('Cuadrada'), findsOneWidget);
+      expect(find.text('Cuadrado'), findsOneWidget);
+      expect(find.text('EN CURSO'), findsOneWidget);
+      expect(find.text('Turno abierto'), findsOneWidget);
+      expect(find.text('C\$ 1,450.00 contado'), findsOneWidget);
+      expect(find.textContaining('Carlos'), findsWidgets);
       expect(find.text('Faltante C\$ 50.00'), findsOneWidget);
       expect(find.text('Sobrante C\$ 20.00'), findsOneWidget);
     });
@@ -261,10 +285,12 @@ void main() {
 
     testWidgets('detalle cuadra esperado contra contado', (tester) async {
       await _pump(tester, const CashRegisterDetailScreen(sessionId: 'cs1'),
-          overrides: [cashRegisterDetailProvider.overrideWith((_, _) async => detalle())]);
+          overrides: [cashRegisterDetailProvider.overrideWith((_, _) async => detalle()), ...extra]);
       expect(find.text('Faltante C\$ 50.00'), findsOneWidget);
       expect(find.text('C\$ 1,500.00'), findsOneWidget); // esperado
       expect(find.text('-C\$ 50.00'), findsOneWidget); // diferencia
+      expect(find.text('Responsable'), findsOneWidget);
+      expect(find.text('9 h 0 min'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Consumidor final'), 200);
       await tester.tap(find.text('Consumidor final'));
       await tester.pumpAndSettle();
@@ -273,12 +299,12 @@ void main() {
 
     testWidgets('accesibilidad y 200% (historial)', (tester) async {
       await _a11yAndOverflow(tester, const CashRegisterHistoryScreen(),
-          [historialCajasProvider.overrideWith((_) async => sesiones)]);
+          [historialCajasProvider.overrideWith((_) async => sesiones), ...extra]);
     });
 
     testWidgets('accesibilidad y 200% (detalle)', (tester) async {
       await _a11yAndOverflow(tester, const CashRegisterDetailScreen(sessionId: 'cs1'),
-          [cashRegisterDetailProvider.overrideWith((_, _) async => detalle())]);
+          [cashRegisterDetailProvider.overrideWith((_, _) async => detalle()), ...extra]);
     });
   });
 }

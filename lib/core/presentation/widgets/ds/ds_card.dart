@@ -11,6 +11,7 @@ class DsCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.color = AppColors.bgSurface,
     this.borderColor = AppColors.borderDefault,
+    this.borderWidth = 1,
     this.semanticLabel,
   });
 
@@ -19,6 +20,7 @@ class DsCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final Color color;
   final Color? borderColor;
+  final double borderWidth;
   final String? semanticLabel;
 
   @override
@@ -33,7 +35,7 @@ class DsCard extends StatelessWidget {
           borderRadius: AppBorders.r16,
           side: borderColor == null
               ? BorderSide.none
-              : BorderSide(color: borderColor!),
+              : BorderSide(color: borderColor!, width: borderWidth),
         ),
         clipBehavior: Clip.antiAlias,
         child: onTap == null ? content : InkWell(onTap: onTap, child: content),

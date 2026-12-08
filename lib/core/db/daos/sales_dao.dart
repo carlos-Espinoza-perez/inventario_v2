@@ -530,6 +530,13 @@ class SalesDao extends BaseDao with _$SalesDaoMixin {
           ..addColumns([sumExp])
           ..where(pagosVentas.cajaSesionId.equals(cajaSesionId))
           ..where(pagosVentas.estado.equals(true))
+          // Transferencias y tarjeta no entran físicamente a la caja.
+          ..where(
+            pagosVentas.metodoPago.lower().isNotIn([
+              'transferencia',
+              'tarjeta',
+            ]),
+          )
           ..where(ventas.estado.equals(true));
 
     final row = await query.getSingle();
@@ -1150,7 +1157,7 @@ ORDER BY v.fecha_venta DESC
       ].join(' / ');
       final nombre = variantLabel.isEmpty
           ? producto.nombre
-          : '${producto.nombre} ($variantLabel)';
+          : '${producto.nombre} · $variantLabel';
       return SaleDetailItemDrift(
         detalleId: detalle.id,
         productoId: detalle.productoId,
