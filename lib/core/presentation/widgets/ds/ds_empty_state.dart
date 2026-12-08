@@ -30,12 +30,20 @@ class DsEmptyState extends StatelessWidget {
         children: [
           DsIconTile(icon, tone: DsTone.neutral, size: 64),
           const SizedBox(height: 16),
-          Text(title, style: AppTypography.titleMedium, textAlign: TextAlign.center),
+          Text(
+            title,
+            style: AppTypography.titleMedium,
+            textAlign: TextAlign.center,
+          ),
           if (description != null) ...[
             const SizedBox(height: 6),
-            Text(description!,
-                style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
-                textAlign: TextAlign.center),
+            Text(
+              description!,
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
+              textAlign: TextAlign.center,
+            ),
           ],
           if (actionLabel != null) ...[
             const SizedBox(height: 20),

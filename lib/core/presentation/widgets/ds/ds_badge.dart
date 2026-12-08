@@ -14,7 +14,10 @@ class DsBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: tone.background, borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(
+        color: tone.background,
+        borderRadius: BorderRadius.circular(999),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -22,7 +25,13 @@ class DsBadge extends StatelessWidget {
             Icon(icon, size: 14, color: tone.icon),
             const SizedBox(width: 4),
           ],
-          Text(label, style: AppTypography.labelSmall.copyWith(color: tone.foreground, fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            style: AppTypography.labelSmall.copyWith(
+              color: tone.foreground,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ],
       ),
     );

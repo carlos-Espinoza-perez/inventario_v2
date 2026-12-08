@@ -31,7 +31,9 @@ class DsCard extends StatelessWidget {
         color: color,
         shape: RoundedRectangleBorder(
           borderRadius: AppBorders.r16,
-          side: borderColor == null ? BorderSide.none : BorderSide(color: borderColor!),
+          side: borderColor == null
+              ? BorderSide.none
+              : BorderSide(color: borderColor!),
         ),
         clipBehavior: Clip.antiAlias,
         child: onTap == null ? content : InkWell(onTap: onTap, child: content),

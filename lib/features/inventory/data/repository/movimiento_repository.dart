@@ -102,6 +102,8 @@ class MovimientoRepository {
   Future<List<Map<String, dynamic>>> obtenerHistorialBodega(
     String bodegaId,
   ) async {
+    final origenAlias = _db.bodegas.createAlias('hist_origen');
+    final destinoAlias = _db.bodegas.createAlias('hist_destino');
     final rows =
         await (_db.select(_db.detalleMovimientos).join([
                 innerJoin(
@@ -113,6 +115,14 @@ class MovimientoRepository {
                 leftOuterJoin(
                   _db.usuarios,
                   _db.usuarios.id.equalsExp(_db.movimientos.usuarioRegistroId),
+                ),
+                leftOuterJoin(
+                  origenAlias,
+                  origenAlias.id.equalsExp(_db.movimientos.bodegaOrigenId),
+                ),
+                leftOuterJoin(
+                  destinoAlias,
+                  destinoAlias.id.equalsExp(_db.movimientos.bodegaDestinoId),
                 ),
               ])
               ..where(
@@ -132,6 +142,8 @@ class MovimientoRepository {
       final first = entry.value.first;
       final movimiento = first.readTable(_db.movimientos);
       final usuario = first.readTableOrNull(_db.usuarios);
+      final origen = first.readTableOrNull(origenAlias);
+      final destino = first.readTableOrNull(destinoAlias);
       final isEntrada =
           movimiento.bodegaDestinoId == bodegaId &&
           movimiento.bodegaOrigenId != bodegaId;
@@ -152,6 +164,8 @@ class MovimientoRepository {
         'fecha': movimiento.createdAt,
         'referencia': movimiento.descripcion ?? 'Movimiento sin descripcion',
         'usuario': usuario?.nombreCompleto ?? 'Sistema',
+        'origen': origen?.nombre,
+        'destino': destino?.nombre,
         'items': entry.value.length,
       };
     }).toList();

@@ -26,11 +26,11 @@ class DsBanner extends StatelessWidget {
   final Widget? trailing;
 
   IconData get _defaultIcon => switch (tone) {
-        DsTone.success => Icons.check_circle_outline,
-        DsTone.warning => Icons.warning_amber_rounded,
-        DsTone.danger => Icons.error_outline,
-        _ => Icons.info_outline,
-      };
+    DsTone.success => Icons.check_circle_outline,
+    DsTone.warning => Icons.warning_amber_rounded,
+    DsTone.danger => Icons.error_outline,
+    _ => Icons.info_outline,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +39,10 @@ class DsBanner extends StatelessWidget {
       liveRegion: tone == DsTone.danger || tone == DsTone.warning,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-        decoration: BoxDecoration(color: tone.background, borderRadius: AppBorders.r12),
+        decoration: BoxDecoration(
+          color: tone.background,
+          borderRadius: AppBorders.r12,
+        ),
         child: Row(
           children: [
             Icon(icon ?? _defaultIcon, color: tone.icon, size: 22),
@@ -48,10 +51,20 @@ class DsBanner extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppTypography.titleSmall.copyWith(color: tone.foreground)),
+                  Text(
+                    title,
+                    style: AppTypography.titleSmall.copyWith(
+                      color: tone.foreground,
+                    ),
+                  ),
                   if (message != null) ...[
                     const SizedBox(height: 2),
-                    Text(message!, style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary)),
+                    Text(
+                      message!,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
                   ],
                 ],
               ),
@@ -60,7 +73,10 @@ class DsBanner extends StatelessWidget {
             if (actionLabel != null)
               TextButton(
                 onPressed: onAction,
-                style: TextButton.styleFrom(foregroundColor: tone.foreground, minimumSize: const Size(48, 48)),
+                style: TextButton.styleFrom(
+                  foregroundColor: tone.foreground,
+                  minimumSize: const Size(48, 48),
+                ),
                 child: Text(actionLabel!),
               ),
           ],

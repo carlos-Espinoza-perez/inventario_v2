@@ -4,7 +4,7 @@ import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventario_v2/core/db/models/product_catalog_models.dart';
 import 'package:inventario_v2/core/db/exceptions/dao_exceptions.dart';
-import 'package:inventario_v2/core/presentation/widgets/custom_text_field.dart';
+import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/inventario_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/producto_provider.dart';
 import 'package:inventario_v2/features/inventory/domain/use_cases/registrar_entrada_use_case.dart';
@@ -36,10 +36,43 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen>
     ref
         .read(appBarProvider.notifier)
         .setOptions(
-          title: 'Nueva entrada',
-          subtitle: 'Ingreso de mercadería',
+          title: 'Entrada de mercadería',
+          subtitle: _bodegaNombre ?? 'Ingreso de mercadería',
           showBackButton: true,
+          actions: [
+            IconButton(
+              key: const Key('we_scan_bar'),
+              tooltip: 'Escanear código',
+              icon: const Icon(Icons.qr_code_scanner_rounded),
+              onPressed: _openScanner,
+            ),
+            PopupMenuButton<String>(
+              key: const Key('we_mas'),
+              tooltip: 'Más opciones',
+              onSelected: (v) {
+                if (v == 'nuevo') _createNewProduct();
+                if (v == 'vaciar') _confirmClearDraft();
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: 'nuevo',
+                  child: Text('Crear producto nuevo'),
+                ),
+                PopupMenuItem(value: 'vaciar', child: Text('Vaciar entrada')),
+              ],
+            ),
+          ],
         );
+  }
+
+  String? _bodegaNombre;
+
+  void _syncBodega(String? nombre) {
+    if (nombre == null || nombre == _bodegaNombre) return;
+    _bodegaNombre = nombre;
+    Future.microtask(() {
+      if (mounted) configureAppBar();
+    });
   }
 
   final TextEditingController _descriptionCtrl = TextEditingController();
@@ -73,22 +106,6 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen>
         final qty = ((item['items'] as List?)?.length ?? 0).toDouble();
         return sum + (cost * qty);
       });
-
-  double _expectedSales(List<Map<String, dynamic>> orderLines) {
-    return orderLines.fold(0.0, (sum, line) {
-      final items = line['items'] as List? ?? [];
-      double lineSales = 0.0;
-      for (final item in items) {
-        final Map itemMap = item as Map;
-        final itemPrice =
-            double.tryParse(itemMap['price']?.toString() ?? '') ??
-            (line['price'] as num?)?.toDouble() ??
-            0.0;
-        lineSales += itemPrice;
-      }
-      return sum + lineSales;
-    });
-  }
 
   int _totalItemsCount(List<Map<String, dynamic>> orderLines) => orderLines
       .fold(0, (sum, item) => sum + ((item['items'] as List?)?.length ?? 0));
@@ -181,9 +198,11 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen>
 
   @override
   Widget build(BuildContext context) {
+    _syncBodega(ref.watch(bodegaByIdProvider(widget.bodegaId)).value?.nombre);
     final draftState = ref.watch(warehouseEntryDraftProvider(widget.bodegaId));
     final orderLines = draftState.orderLines;
     final units = _totalItemsCount(orderLines);
+    final total = _totalInvestment(orderLines);
 
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
@@ -194,25 +213,46 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen>
             color: AppColors.bgSurface,
             border: Border(top: BorderSide(color: AppColors.borderDefault)),
           ),
-          child: FilledButton.icon(
-            key: const Key('we_finalizar'),
-            onPressed: (orderLines.isEmpty || _isLoading)
-                ? null
-                : () => _saveEntireOrderToDB(orderLines),
-            icon: _isLoading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.check_rounded),
-            label: Text(
-              _isLoading
-                  ? 'Guardando…'
-                  : orderLines.isEmpty
-                  ? 'Agrega productos para guardar'
-                  : 'Guardar entrada · ${Money.format(_totalInvestment(orderLines))}',
-            ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$units ${units == 1 ? 'unidad' : 'unidades'} · costo total',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        Money.format(total),
+                        key: const Key('we_total'),
+                        style: AppTypography.h3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              FilledButton(
+                key: const Key('we_finalizar'),
+                onPressed: (orderLines.isEmpty || _isLoading)
+                    ? null
+                    : () => _saveEntireOrderToDB(orderLines),
+                child: _isLoading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Finalizar entrada'),
+              ),
+            ],
           ),
         ),
       ),
@@ -221,186 +261,83 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen>
           ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             children: [
-              DsCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Referencia',
-                            style: AppTypography.titleMedium,
-                          ),
-                        ),
-                        if (orderLines.isNotEmpty ||
-                            _descriptionCtrl.text.isNotEmpty)
-                          TextButton.icon(
-                            key: const Key('we_vaciar'),
-                            onPressed: _confirmClearDraft,
-                            icon: const Icon(Icons.delete_sweep_outlined),
-                            label: const Text('Vaciar'),
-                            style: TextButton.styleFrom(
-                              foregroundColor: AppColors.textDanger,
-                            ),
-                          ),
-                      ],
+              Text('Referencia (opcional)', style: AppTypography.titleSmall),
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('we_referencia'),
+                controller: _descriptionCtrl,
+                focusNode: _focusDescripcion,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  hintText: 'Ej. Compra semanal · Proveedor',
+                  prefixIcon: const Icon(Icons.receipt_long_outlined),
+                  filled: true,
+                  fillColor: AppColors.bgSurface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: AppColors.borderDefault,
                     ),
-                    const SizedBox(height: 8),
-                    CustomTextField(
-                      label: 'Descripción (opcional)',
-                      controller: _descriptionCtrl,
-                      hint: 'Ej. Compra proveedor Nike · factura 001',
-                      icon: Icons.notes_rounded,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: AppColors.borderDefault,
                     ),
-                  ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               Row(
                 children: [
                   Expanded(
-                    child: SearchAnchor(
-                      builder: (context, controller) {
-                        return SearchBar(
-                          key: const Key('we_search'),
-                          controller: controller,
-                          hintText: 'Buscar por código o nombre',
-                          leading: const Icon(Icons.search_rounded),
-                          elevation: const WidgetStatePropertyAll(0.0),
-                          backgroundColor: const WidgetStatePropertyAll(
-                            AppColors.bgSurface,
-                          ),
-                          side: const WidgetStatePropertyAll(
-                            BorderSide(color: AppColors.borderDefault),
-                          ),
-                          shape: WidgetStatePropertyAll(
-                            RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          padding: const WidgetStatePropertyAll(
-                            EdgeInsets.symmetric(horizontal: 16),
-                          ),
-                          onTap: () => controller.openView(),
-                          onChanged: (_) => controller.openView(),
-                          trailing: [
-                            if (_isLoadingProduct)
-                              const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            else if (controller.text.isNotEmpty)
-                              IconButton(
-                                tooltip: 'Borrar',
-                                icon: const Icon(Icons.close_rounded),
-                                onPressed: controller.clear,
-                              ),
-                          ],
-                        );
-                      },
-                      suggestionsBuilder: (context, controller) async {
-                        final query = controller.text.trim();
-                        final repo = ref.read(inventarioRepositoryProvider);
-                        final productos = await repo.searchCatalogItems(
-                          query,
-                          widget.bodegaId,
-                        );
-                        if (productos.isEmpty) {
-                          return [
-                            const Padding(
-                              padding: EdgeInsets.all(24),
-                              child: DsEmptyState(
-                                icon: Icons.search_off_rounded,
-                                title: 'Sin resultados',
-                              ),
-                            ),
-                          ];
-                        }
-                        return productos.map((item) {
-                          final producto = item.producto;
-                          return ListTile(
-                            leading: const DsIconTile(
-                              Icons.inventory_2_outlined,
-                            ),
-                            title: Text(
-                              producto.nombre,
-                              style: AppTypography.titleSmall,
-                            ),
-                            subtitle: Text(
-                              '${producto.codigoPersonalizado ?? 'Sin código'} · stock ${item.stock.toStringAsFixed(0)} · ${Money.format(item.precioVenta)}',
-                              style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            onTap: () {
-                              controller.closeView('');
-                              FocusScope.of(context).unfocus();
-                              _goToProductDetail(
-                                productId: producto.id,
-                                categoriaId: producto.categoriaId,
-                                preferredBarcode: producto.codigoPersonalizado,
-                              );
-                            },
-                          );
-                        });
-                      },
+                    child: Text(
+                      'Productos (${orderLines.length})',
+                      style: AppTypography.titleMedium,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    key: const Key('we_scan'),
-                    tooltip: 'Escanear código',
-                    onPressed: _isLoading || _isLoadingProduct
+                  TextButton(
+                    key: const Key('we_agregar'),
+                    onPressed: _isLoading
                         ? null
-                        : _openScanner,
-                    icon: const Icon(Icons.qr_code_scanner_rounded),
+                        : _selectProductAndStartScanning,
+                    child: const Text('+ Agregar'),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('we_catalogo'),
-                      onPressed: _isLoading
-                          ? null
-                          : _selectProductAndStartScanning,
-                      icon: const Icon(Icons.grid_view_rounded),
-                      label: const Text('Catálogo'),
-                    ),
+              const SizedBox(height: 4),
+              if (orderLines.isNotEmpty) ...[
+                DsCard(
+                  key: const Key('we_lineas'),
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < orderLines.length; i++) ...[
+                        if (i > 0)
+                          const Divider(
+                            height: 1,
+                            indent: 16,
+                            endIndent: 16,
+                            color: AppColors.borderDefault,
+                          ),
+                        _buildOrderLine(i, orderLines),
+                      ],
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('we_nuevo'),
-                      onPressed: _isLoading ? null : _createNewProduct,
-                      icon: const Icon(Icons.add_rounded),
-                      label: const Text('Nuevo'),
-                    ),
-                  ),
-                ],
-              ),
-              DsSectionHeader(
-                orderLines.isEmpty
-                    ? 'Productos'
-                    : 'Productos · $units ${units == 1 ? 'unidad' : 'unidades'}',
-              ),
-              if (orderLines.isEmpty)
-                _buildEmptyState()
-              else ...[
-                for (var i = 0; i < orderLines.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _buildOrderLineCard(i, orderLines),
-                  ),
-                const SizedBox(height: 8),
-                _buildSummaryCard(orderLines),
+                ),
+                const SizedBox(height: 12),
               ],
+              _buildSearchRow(),
+              if (orderLines.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+                  child: Text(
+                    'Escanea un código o busca un producto para empezar. ¿No existe? Créalo desde el menú ⋮.',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
             ],
           ),
           if (_isLoading)
@@ -410,85 +347,207 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen>
     );
   }
 
-  Widget _buildEmptyState() {
-    return const DsEmptyState(
-      icon: Icons.inventory_2_outlined,
-      title: 'La entrada está vacía',
-      description:
-          'Escanea un código, búscalo o elige del catálogo para agregar productos.',
-    );
-  }
-
-  Widget _buildSummaryCard(List<Map<String, dynamic>> orderLines) {
-    final cost = _totalInvestment(orderLines);
-    final sales = _expectedSales(orderLines);
-    final profit = sales - cost;
-    return DsCard(
-      key: const Key('we_resumen'),
-      child: Column(
-        children: [
-          _SummaryLine(label: 'Costo total', value: Money.format(cost)),
-          _SummaryLine(label: 'Venta esperada', value: Money.format(sales)),
-          const Divider(height: 20),
-          _SummaryLine(
-            label: 'Ganancia esperada',
-            value: Money.format(profit),
-            strong: true,
-            color: profit >= 0 ? AppColors.textSuccess : AppColors.textDanger,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildOrderLineCard(int index, List<Map<String, dynamic>> orderLines) {
-    final line = orderLines[index];
-    final qty = ((line['items'] as List?)?.length ?? 0);
-    final cost = (line['cost'] as num?)?.toDouble() ?? 0.0;
-    final totalLine = cost * qty;
-
-    return DsCard(
-      key: Key('we_line_$index'),
-      padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
-      onTap: _isLoading ? null : () => _editExistingProduct(index, orderLines),
-      child: Row(
-        children: [
-          const DsIconTile(Icons.checkroom_outlined),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  line['productName']?.toString() ?? 'Producto',
-                  style: AppTypography.titleSmall,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+  Widget _buildSearchRow() {
+    return Row(
+      children: [
+        Expanded(
+          child: SearchAnchor(
+            builder: (context, controller) {
+              return SearchBar(
+                key: const Key('we_search'),
+                controller: controller,
+                hintText: 'Buscar o escanear para agregar',
+                leading: const Icon(
+                  Icons.search_rounded,
+                  color: AppColors.textSecondary,
                 ),
-                Text(
-                  '$qty × ${Money.format(cost)} = ${Money.format(totalLine)}',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                elevation: const WidgetStatePropertyAll(0.0),
+                backgroundColor: const WidgetStatePropertyAll(
+                  AppColors.bgSurfaceMuted,
+                ),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-              ],
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 16),
+                ),
+                onTap: () => controller.openView(),
+                onChanged: (_) => controller.openView(),
+                trailing: [
+                  if (_isLoadingProduct)
+                    const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                ],
+              );
+            },
+            suggestionsBuilder: (context, controller) async {
+              final query = controller.text.trim();
+              final repo = ref.read(inventarioRepositoryProvider);
+              final productos = await repo.searchCatalogItems(
+                query,
+                widget.bodegaId,
+              );
+              if (productos.isEmpty) {
+                return [
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: DsEmptyState(
+                      icon: Icons.search_off_rounded,
+                      title: 'Sin resultados',
+                    ),
+                  ),
+                ];
+              }
+              return productos.map((item) {
+                final producto = item.producto;
+                return ListTile(
+                  leading: const DsIconTile(Icons.inventory_2_outlined),
+                  title: Text(producto.nombre, style: AppTypography.titleSmall),
+                  subtitle: Text(
+                    '${producto.codigoPersonalizado ?? 'Sin código'} · stock ${item.stock.toStringAsFixed(0)} · ${Money.format(item.precioVenta)}',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  onTap: () {
+                    controller.closeView('');
+                    FocusScope.of(context).unfocus();
+                    _goToProductDetail(
+                      productId: producto.id,
+                      categoriaId: producto.categoriaId,
+                      preferredBarcode: producto.codigoPersonalizado,
+                    );
+                  },
+                );
+              });
+            },
+          ),
+        ),
+        const SizedBox(width: 8),
+        IconButton.filled(
+          key: const Key('we_scan'),
+          tooltip: 'Escanear código',
+          style: IconButton.styleFrom(
+            fixedSize: const Size(48, 48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
             ),
           ),
-          IconButton(
-            tooltip: 'Quitar producto',
-            icon: const Icon(
-              Icons.delete_outline_rounded,
-              color: AppColors.iconDanger,
-            ),
-            onPressed: _isLoading
-                ? null
-                : () => ref
-                      .read(
-                        warehouseEntryDraftProvider(widget.bodegaId).notifier,
-                      )
-                      .removeOrderLine(index),
+          onPressed: _isLoading || _isLoadingProduct ? null : _openScanner,
+          icon: const Icon(Icons.qr_code_scanner_rounded),
+        ),
+      ],
+    );
+  }
+
+  /// "S ×3 · M ×3" en el orden en que se agregaron las tallas.
+  static String _sizesSummary(List items) {
+    final counts = <String, int>{};
+    for (final item in items) {
+      final size = (item as Map)['size']?.toString() ?? '';
+      if (size.isEmpty) continue;
+      counts[size] = (counts[size] ?? 0) + 1;
+    }
+    return counts.entries.map((e) => '${e.key} ×${e.value}').join(' · ');
+  }
+
+  Widget _buildOrderLine(int index, List<Map<String, dynamic>> orderLines) {
+    final line = orderLines[index];
+    final items = (line['items'] as List?) ?? const [];
+    final qty = items.length;
+    final cost = (line['cost'] as num?)?.toDouble() ?? 0.0;
+    final sizes = _sizesSummary(items);
+
+    return Dismissible(
+      key: Key('we_line_$index'),
+      direction: _isLoading
+          ? DismissDirection.none
+          : DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        color: AppColors.bgDangerSubtle,
+        child: const Icon(
+          Icons.delete_outline_rounded,
+          color: AppColors.iconDanger,
+        ),
+      ),
+      onDismissed: (_) => ref
+          .read(warehouseEntryDraftProvider(widget.bodegaId).notifier)
+          .removeOrderLine(index),
+      child: InkWell(
+        onTap: _isLoading
+            ? null
+            : () => _editExistingProduct(index, orderLines),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.bgSurfaceMuted,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(
+                  Icons.checkroom_outlined,
+                  size: 20,
+                  color: AppColors.iconMuted,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      line['productName']?.toString() ?? 'Producto',
+                      style: AppTypography.titleSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        if (sizes.isNotEmpty) sizes,
+                        'costo ${Money.format(cost)}',
+                      ].join(' · '),
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    Money.format(cost * qty),
+                    style: AppTypography.titleSmall,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '$qty und',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -839,58 +898,6 @@ class _ProductPickerSheetState extends ConsumerState<_ProductPickerSheet> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _SummaryLine extends StatelessWidget {
-  const _SummaryLine({
-    required this.label,
-    required this.value,
-    this.strong = false,
-    this.color,
-  });
-
-  final String label;
-  final String value;
-  final bool strong;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: strong
-                  ? AppTypography.titleSmall
-                  : AppTypography.bodyMedium.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  value,
-                  style:
-                      (strong
-                              ? AppTypography.titleMedium
-                              : AppTypography.titleSmall)
-                          .copyWith(color: color ?? AppColors.textPrimary),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -46,15 +46,19 @@ class DsKpiCard extends StatelessWidget {
                   icon,
                   tone: tone,
                   size: 32,
-                  background: highlighted ? AppColors.textOnBrand.withValues(alpha: 0.16) : null,
+                  background: highlighted
+                      ? AppColors.textOnBrand.withValues(alpha: 0.16)
+                      : null,
                   color: highlighted ? AppColors.textOnBrand : null,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(label,
-                      style: AppTypography.labelMedium.copyWith(color: fg),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
+                  child: Text(
+                    label,
+                    style: AppTypography.labelMedium.copyWith(color: fg),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),
@@ -66,8 +70,12 @@ class DsKpiCard extends StatelessWidget {
             ),
             if (caption != null) ...[
               const SizedBox(height: 4),
-              Text(caption!,
-                  style: AppTypography.bodySmall.copyWith(color: sub), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(
+                caption!,
+                style: AppTypography.bodySmall.copyWith(color: sub),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ],
         ),

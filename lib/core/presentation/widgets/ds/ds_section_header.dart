@@ -3,7 +3,13 @@ import 'package:inventario_v2/core/theme/app_typography.dart';
 
 /// Título de sección con acción opcional a la derecha (Figma: Section Header).
 class DsSectionHeader extends StatelessWidget {
-  const DsSectionHeader(this.title, {super.key, this.actionLabel, this.onAction, this.padding});
+  const DsSectionHeader(
+    this.title, {
+    super.key,
+    this.actionLabel,
+    this.onAction,
+    this.padding,
+  });
 
   final String title;
   final String? actionLabel;
@@ -17,7 +23,10 @@ class DsSectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Semantics(header: true, child: Text(title, style: AppTypography.titleMedium)),
+            child: Semantics(
+              header: true,
+              child: Text(title, style: AppTypography.titleMedium),
+            ),
           ),
           if (actionLabel != null)
             TextButton(
@@ -25,7 +34,9 @@ class DsSectionHeader extends StatelessWidget {
               style: TextButton.styleFrom(
                 minimumSize: const Size(48, 40),
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                textStyle: AppTypography.labelMedium.copyWith(fontWeight: FontWeight.w600),
+                textStyle: AppTypography.labelMedium.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               child: Text(actionLabel!),
             ),

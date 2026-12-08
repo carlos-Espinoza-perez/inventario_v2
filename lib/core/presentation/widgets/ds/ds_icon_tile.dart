@@ -3,7 +3,14 @@ import 'ds_tone.dart';
 
 /// Ícono dentro de un mosaico redondeado (Figma: Icon tile).
 class DsIconTile extends StatelessWidget {
-  const DsIconTile(this.icon, {super.key, this.tone = DsTone.brand, this.size = 40, this.background, this.color});
+  const DsIconTile(
+    this.icon, {
+    super.key,
+    this.tone = DsTone.brand,
+    this.size = 40,
+    this.background,
+    this.color,
+  });
 
   final IconData icon;
   final DsTone tone;
