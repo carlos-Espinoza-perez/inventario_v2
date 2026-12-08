@@ -10,31 +10,41 @@ class RoleAccessRepository {
   RoleAccessRepository(this._db);
 
   Future<void> ensureBaseRolesForUser(SessionUserDrift currentUser) async {
-    final roles = await (_db.select(_db.roles)
-          ..where((t) => t.empresaId.equals(currentUser.empresaId) & t.estado.equals(true)))
-        .get();
+    final roles =
+        await (_db.select(_db.roles)..where(
+              (t) =>
+                  t.empresaId.equals(currentUser.empresaId) &
+                  t.estado.equals(true),
+            ))
+            .get();
 
     if (roles.isEmpty) {
       final adminId = const Uuid().v4();
       final operatorId = const Uuid().v4();
 
       await _db.batch((batch) {
-        batch.insert(_db.roles, RolesCompanion.insert(
-          id: adminId,
-          empresaId: currentUser.empresaId,
-          nombre: 'Administrador',
-          userAdmin: const Value(true),
-          usuarioRegistroId: Value(currentUser.serverId),
-          syncStatus: const Value('pending_insert'),
-        ));
-        batch.insert(_db.roles, RolesCompanion.insert(
-          id: operatorId,
-          empresaId: currentUser.empresaId,
-          nombre: 'Operador',
-          userAdmin: const Value(false),
-          usuarioRegistroId: Value(currentUser.serverId),
-          syncStatus: const Value('pending_insert'),
-        ));
+        batch.insert(
+          _db.roles,
+          RolesCompanion.insert(
+            id: adminId,
+            empresaId: currentUser.empresaId,
+            nombre: 'Administrador',
+            userAdmin: const Value(true),
+            usuarioRegistroId: Value(currentUser.serverId),
+            syncStatus: const Value('pending_insert'),
+          ),
+        );
+        batch.insert(
+          _db.roles,
+          RolesCompanion.insert(
+            id: operatorId,
+            empresaId: currentUser.empresaId,
+            nombre: 'Operador',
+            userAdmin: const Value(false),
+            usuarioRegistroId: Value(currentUser.serverId),
+            syncStatus: const Value('pending_insert'),
+          ),
+        );
       });
 
       await syncRolePermissions(
@@ -68,9 +78,9 @@ class RoleAccessRepository {
     required String currentUserId,
     bool additiveOnly = false,
   }) async {
-    final existing = await (_db.select(_db.accesosRol)
-          ..where((t) => t.rolId.equals(roleId)))
-        .get();
+    final existing = await (_db.select(
+      _db.accesosRol,
+    )..where((t) => t.rolId.equals(roleId))).get();
 
     final byCode = {for (final access in existing) access.codigoAcceso: access};
 
@@ -78,29 +88,42 @@ class RoleAccessRepository {
       for (final code in codes) {
         final access = byCode[code];
         if (access == null) {
-          batch.insert(_db.accesosRol, AccesosRolCompanion.insert(
-            id: const Uuid().v4(),
-            rolId: roleId,
-            codigoAcceso: code,
-            usuarioRegistroId: Value(currentUserId),
-            estado: const Value(true),
-            syncStatus: const Value('pending_insert'),
-          ));
+          batch.insert(
+            _db.accesosRol,
+            AccesosRolCompanion.insert(
+              id: const Uuid().v4(),
+              rolId: roleId,
+              codigoAcceso: code,
+              usuarioRegistroId: Value(currentUserId),
+              estado: const Value(true),
+              syncStatus: const Value('pending_insert'),
+            ),
+          );
         } else if (!access.estado) {
-          batch.update(_db.accesosRol, const AccesosRolCompanion(
-            estado: Value(true),
-            syncStatus: Value('pending_update'),
-          ), where: (t) => t.rolId.equals(roleId) & t.codigoAcceso.equals(code));
+          batch.update(
+            _db.accesosRol,
+            const AccesosRolCompanion(
+              estado: Value(true),
+              syncStatus: Value('pending_update'),
+            ),
+            where: (t) => t.rolId.equals(roleId) & t.codigoAcceso.equals(code),
+          );
         }
       }
 
       if (!additiveOnly) {
         for (final access in existing) {
           if (!codes.contains(access.codigoAcceso) && access.estado) {
-            batch.update(_db.accesosRol, const AccesosRolCompanion(
-              estado: Value(false),
-              syncStatus: Value('pending_update'),
-            ), where: (t) => t.rolId.equals(roleId) & t.codigoAcceso.equals(access.codigoAcceso));
+            batch.update(
+              _db.accesosRol,
+              const AccesosRolCompanion(
+                estado: Value(false),
+                syncStatus: Value('pending_update'),
+              ),
+              where: (t) =>
+                  t.rolId.equals(roleId) &
+                  t.codigoAcceso.equals(access.codigoAcceso),
+            );
           }
         }
       }

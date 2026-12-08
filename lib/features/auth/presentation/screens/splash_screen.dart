@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../providers/auth_provider.dart';
+import 'package:inventario_v2/core/theme/app_borders.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+
+import '../providers/auth_provider.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -22,43 +25,52 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.bgSurface,
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColors.bgInfoSubtle,
-                shape: BoxShape.circle,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 88,
+                height: 88,
+                decoration: const BoxDecoration(
+                  color: AppColors.bgBrand,
+                  borderRadius: AppBorders.r16,
+                ),
+                child: const Icon(
+                  Icons.inventory_2_outlined,
+                  size: 44,
+                  color: AppColors.textOnBrand,
+                ),
               ),
-              child: Icon(
-                Icons.inventory_2_rounded,
-                size: 80,
-                color: AppColors.textInfo,
+              const SizedBox(height: 24),
+              Semantics(
+                header: true,
+                child: Text(
+                  'Inventario',
+                  style: AppTypography.h2.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              "Inventario App",
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-                letterSpacing: 0.5,
+              const SizedBox(height: 32),
+              const SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(strokeWidth: 3),
               ),
-            ),
-            const SizedBox(height: 48),
-            const CircularProgressIndicator(strokeWidth: 3),
-            const SizedBox(height: 20),
-            Text(
-              "Cargando datos...",
-              style: TextStyle(color: AppColors.gray500, fontSize: 14),
-            ),
-          ],
+              const SizedBox(height: 16),
+              Text(
+                'Cargando tus datos…',
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

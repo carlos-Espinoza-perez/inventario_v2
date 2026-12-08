@@ -115,7 +115,11 @@ class FormLoginState extends ConsumerState<FormLogin> {
       );
     } on AuthException catch (e) {
       if (!context.mounted) return;
-      _showMessage('Error: ${e.message}', icon: Icons.error_outline, background: AppColors.bgDanger);
+      _showMessage(
+        'Error: ${e.message}',
+        icon: Icons.error_outline,
+        background: AppColors.bgDanger,
+      );
     } catch (e) {
       if (!context.mounted) return;
       _showMessage(
@@ -136,7 +140,11 @@ class FormLoginState extends ConsumerState<FormLogin> {
         final mensajeAmigable = ErrorHandler.humanize(next.error);
 
         if (!context.mounted) return;
-        _showMessage(mensajeAmigable, icon: Icons.error_outline, background: AppColors.bgDanger);
+        _showMessage(
+          mensajeAmigable,
+          icon: Icons.error_outline,
+          background: AppColors.bgDanger,
+        );
       }
 
       if (next is AsyncData && !next.isLoading) {
@@ -187,9 +195,13 @@ class FormLoginState extends ConsumerState<FormLogin> {
                 hintText: 'Tu contraseña',
                 prefixIcon: const Icon(Icons.lock_outline),
                 suffixIcon: IconButton(
-                  tooltip: obscureText ? 'Mostrar contraseña' : 'Ocultar contraseña',
+                  tooltip: obscureText
+                      ? 'Mostrar contraseña'
+                      : 'Ocultar contraseña',
                   icon: Icon(
-                    obscureText ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                    obscureText
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
                   ),
                   onPressed: toggleObscureText,
                 ),
@@ -204,7 +216,9 @@ class FormLoginState extends ConsumerState<FormLogin> {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: isLoading ? null : () => _showResetPasswordDialog(context),
+                onPressed: isLoading
+                    ? null
+                    : () => _showResetPasswordDialog(context),
                 style: TextButton.styleFrom(
                   minimumSize: const Size(48, 48),
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -274,12 +288,16 @@ class _OfflineNotice extends StatelessWidget {
               children: [
                 Text(
                   'Primer inicio requiere internet',
-                  style: AppTypography.titleSmall.copyWith(color: AppColors.textInfo),
+                  style: AppTypography.titleSmall.copyWith(
+                    color: AppColors.textInfo,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   'Después podrás vender y registrar inventario sin conexión.',
-                  style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ],
             ),

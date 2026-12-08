@@ -1,6 +1,5 @@
 import 'dart:async';
 
-
 import 'package:inventario_v2/core/db/app_database.dart';
 import 'package:inventario_v2/core/db/models/sesion_activa_drift.dart';
 import 'package:inventario_v2/core/providers/auto_sync_provider.dart';
@@ -79,7 +78,9 @@ class AuthController extends _$AuthController {
             // evitamos el sync automático porque public.usuario está vacío temporalmente
             // hasta que se ejecute repo.createCompanyAndUser en la llamada de createUser.
             if (_draft != null) {
-              AppLogger.info('[Auth] Detectada creación de empresa en curso, omitiendo sincronización automática en stream.');
+              AppLogger.info(
+                '[Auth] Detectada creación de empresa en curso, omitiendo sincronización automática en stream.',
+              );
               return;
             }
 
@@ -88,7 +89,11 @@ class AuthController extends _$AuthController {
               await _syncSessionFromSupabaseUser(session.user.id);
               state = const AsyncData(null);
             } catch (e, st) {
-              AppLogger.error('[Auth] Error syncing session on auth event', e, st);
+              AppLogger.error(
+                '[Auth] Error syncing session on auth event',
+                e,
+                st,
+              );
               RemoteLogger.error(
                 'Error al restaurar sesión desde Supabase',
                 module: 'auth',
@@ -109,9 +114,10 @@ class AuthController extends _$AuthController {
       },
       onError: (Object error, StackTrace stackTrace) {
         AppLogger.error('[Auth] Error en stream de auth', error, stackTrace);
-        
+
         final errorStr = error.toString();
-        final isNetworkError = errorStr.contains('SocketException') ||
+        final isNetworkError =
+            errorStr.contains('SocketException') ||
             errorStr.contains('Network') ||
             errorStr.contains('ClientException') ||
             errorStr.contains('Failed host lookup');

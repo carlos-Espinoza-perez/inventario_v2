@@ -44,7 +44,8 @@ final authorizationStateProvider =
       final auth = ref.watch(authControllerProvider.notifier);
       final db = ref.watch(driftDatabaseProvider);
       final sesion = auth.sesionActiva ?? await db.authDao.getSesionActiva();
-      final user = sesion?.userView ?? auth.usuarioActual ?? await auth.getUser();
+      final user =
+          sesion?.userView ?? auth.usuarioActual ?? await auth.getUser();
 
       if (user == null) {
         return const AuthorizationState(

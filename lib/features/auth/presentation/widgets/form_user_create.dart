@@ -204,7 +204,9 @@ class _FormUserCreateState extends ConsumerState<FormUserCreate> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.bgBrand,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: AppColors.bgBrand.withValues(alpha: 0.5),
+                    disabledBackgroundColor: AppColors.bgBrand.withValues(
+                      alpha: 0.5,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(55),
                     ),

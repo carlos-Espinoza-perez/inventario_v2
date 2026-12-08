@@ -48,65 +48,76 @@ class StaffAccountRepository {
         .toList();
 
     await _db.transaction(() async {
-      await _db.into(_db.usuarios).insertOnConflictUpdate(
-        UsuariosCompanion.insert(
-          id: userJson['id'] as String,
-          empresaId: userJson['empresa_id'] as String,
-          rolId: userJson['rol_id'] as String,
-          nombreCompleto: userJson['nombre_completo'] as String? ?? '',
-          correo: Value(userJson['correo'] as String?),
-          passwordHash: Value(userJson['password_hash'] as String?),
-          pinOffline: Value(userJson['pin_offline'] as String?),
-          usuarioRegistroId: Value(userJson['usuario_registro_id'] as String?),
-          bodegaDefaultId: Value(userJson['bodega_default_id'] as String?),
-          estado: Value(userJson['estado'] as bool? ?? true),
-          createdAt: Value(
-            DateTime.tryParse(userJson['fecha_registro']?.toString() ?? '') ??
-                DateTime.now(),
-          ),
-          updatedAt: Value(
-            DateTime.tryParse(
-                  userJson['ultima_actualizacion']?.toString() ?? '',
-                ) ??
-                DateTime.now(),
-          ),
-          fechaEliminacion: Value(
-            DateTime.tryParse(userJson['fecha_eliminacion']?.toString() ?? ''),
-          ),
-          syncStatus: const Value('synced'),
-        ),
-      );
+      await _db
+          .into(_db.usuarios)
+          .insertOnConflictUpdate(
+            UsuariosCompanion.insert(
+              id: userJson['id'] as String,
+              empresaId: userJson['empresa_id'] as String,
+              rolId: userJson['rol_id'] as String,
+              nombreCompleto: userJson['nombre_completo'] as String? ?? '',
+              correo: Value(userJson['correo'] as String?),
+              passwordHash: Value(userJson['password_hash'] as String?),
+              pinOffline: Value(userJson['pin_offline'] as String?),
+              usuarioRegistroId: Value(
+                userJson['usuario_registro_id'] as String?,
+              ),
+              bodegaDefaultId: Value(userJson['bodega_default_id'] as String?),
+              estado: Value(userJson['estado'] as bool? ?? true),
+              createdAt: Value(
+                DateTime.tryParse(
+                      userJson['fecha_registro']?.toString() ?? '',
+                    ) ??
+                    DateTime.now(),
+              ),
+              updatedAt: Value(
+                DateTime.tryParse(
+                      userJson['ultima_actualizacion']?.toString() ?? '',
+                    ) ??
+                    DateTime.now(),
+              ),
+              fechaEliminacion: Value(
+                DateTime.tryParse(
+                  userJson['fecha_eliminacion']?.toString() ?? '',
+                ),
+              ),
+              syncStatus: const Value('synced'),
+            ),
+          );
 
       for (final assignmentJson in assignmentsJson) {
-        await _db.into(_db.bodegasUsuarios).insertOnConflictUpdate(
-          BodegasUsuariosCompanion.insert(
-            id: assignmentJson['id'] as String,
-            usuarioId: assignmentJson['usuario_id'] as String,
-            bodegaId: assignmentJson['bodega_id'] as String,
-            usuarioRegistroId: Value(
-              assignmentJson['usuario_registro_id'] as String?,
-            ),
-            estado: Value(assignmentJson['estado'] as bool? ?? true),
-            createdAt: Value(
-              DateTime.tryParse(
-                    assignmentJson['fecha_registro']?.toString() ?? '',
-                  ) ??
-                  DateTime.now(),
-            ),
-            updatedAt: Value(
-              DateTime.tryParse(
-                    assignmentJson['ultima_actualizacion']?.toString() ?? '',
-                  ) ??
-                  DateTime.now(),
-            ),
-            fechaEliminacion: Value(
-              DateTime.tryParse(
-                assignmentJson['fecha_eliminacion']?.toString() ?? '',
+        await _db
+            .into(_db.bodegasUsuarios)
+            .insertOnConflictUpdate(
+              BodegasUsuariosCompanion.insert(
+                id: assignmentJson['id'] as String,
+                usuarioId: assignmentJson['usuario_id'] as String,
+                bodegaId: assignmentJson['bodega_id'] as String,
+                usuarioRegistroId: Value(
+                  assignmentJson['usuario_registro_id'] as String?,
+                ),
+                estado: Value(assignmentJson['estado'] as bool? ?? true),
+                createdAt: Value(
+                  DateTime.tryParse(
+                        assignmentJson['fecha_registro']?.toString() ?? '',
+                      ) ??
+                      DateTime.now(),
+                ),
+                updatedAt: Value(
+                  DateTime.tryParse(
+                        assignmentJson['ultima_actualizacion']?.toString() ??
+                            '',
+                      ) ??
+                      DateTime.now(),
+                ),
+                fechaEliminacion: Value(
+                  DateTime.tryParse(
+                    assignmentJson['fecha_eliminacion']?.toString() ?? '',
+                  ),
+                ),
+                syncStatus: const Value('synced'),
               ),
-            ),
-            syncStatus: const Value('synced'),
-          ),
-        );
+            );
       }
     });
 
@@ -122,10 +133,7 @@ class StaffAccountRepository {
   }) async {
     final response = await _supabase.functions.invoke(
       'reset-staff-password',
-      body: {
-        'target_user_id': targetUserId,
-        'empresa_id': empresaId,
-      },
+      body: {'target_user_id': targetUserId, 'empresa_id': empresaId},
     );
 
     if (response.status != 200) {
@@ -187,17 +195,15 @@ class StaffAccountRepository {
   }) async {
     final response = await _supabase.functions.invoke(
       'delete-staff-user',
-      body: {
-        'target_user_id': targetUserId,
-        'empresa_id': empresaId,
-      },
+      body: {'target_user_id': targetUserId, 'empresa_id': empresaId},
     );
 
     if (response.status != 200) {
       final data = response.data;
       throw Exception(
         data is Map<String, dynamic>
-            ? (data['error'] ?? 'No se pudo eliminar el usuario de autenticación')
+            ? (data['error'] ??
+                  'No se pudo eliminar el usuario de autenticación')
             : 'No se pudo eliminar el usuario de autenticación',
       );
     }

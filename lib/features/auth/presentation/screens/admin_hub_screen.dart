@@ -10,26 +10,28 @@ import 'package:inventario_v2/features/auth/data/repositories/role_access_reposi
 import 'package:inventario_v2/features/auth/presentation/providers/auth_provider.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/authorization_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 
 /// Provider que carga los datos necesarios para el hub de administración.
 /// Reutiliza la misma lógica que staffAdminDataProvider.
-final adminHubDataProvider =
-    FutureProvider.autoDispose<StaffAdminDataDrift>((ref) async {
-      final auth = ref.read(authControllerProvider.notifier);
-      final user = auth.usuarioActual ?? await auth.getUser();
-      if (user == null) {
-        return const StaffAdminDataDrift(
-          users: [],
-          roles: [],
-          warehouses: [],
-          assignments: [],
-        );
-      }
+final adminHubDataProvider = FutureProvider.autoDispose<StaffAdminDataDrift>((
+  ref,
+) async {
+  final auth = ref.read(authControllerProvider.notifier);
+  final user = auth.usuarioActual ?? await auth.getUser();
+  if (user == null) {
+    return const StaffAdminDataDrift(
+      users: [],
+      roles: [],
+      warehouses: [],
+      assignments: [],
+    );
+  }
 
-      final db = ref.watch(driftDatabaseProvider);
-      await RoleAccessRepository(db).ensureBaseRolesForUser(user);
-      return db.authDao.getStaffAdminData(user.empresaId);
-    });
+  final db = ref.watch(driftDatabaseProvider);
+  await RoleAccessRepository(db).ensureBaseRolesForUser(user);
+  return db.authDao.getStaffAdminData(user.empresaId);
+});
 
 class AdminHubScreen extends ConsumerStatefulWidget {
   const AdminHubScreen({super.key});
@@ -42,11 +44,13 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen>
     with AppBarConfigMixin {
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
-      title: 'Administración',
-      subtitle: 'Panel de control del sistema',
-      showBackButton: true,
-    );
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(
+          title: 'Administración',
+          subtitle: 'Equipo, permisos y sistema',
+          showBackButton: true,
+        );
   }
 
   @override
@@ -61,311 +65,165 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen>
     final authState = ref.watch(authorizationStateProvider).value;
 
     return Scaffold(
-      backgroundColor: AppColors.gray50,
+      backgroundColor: AppColors.bgCanvas,
       body: dataAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
-        data: (data) => ListView(
+        error: (err, _) => Padding(
           padding: const EdgeInsets.all(16),
-          children: [
-            // ── Resumen general ──
-            _buildSummarySection(data),
-
-            const SizedBox(height: 24),
-
-            // ── Secciones de administración ──
-            const Text(
-              'Gestión',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Personal
-            if (authState?.can(PermissionCode.staffRead) ?? false)
-              _AdminCard(
-                icon: Icons.groups_2_outlined,
-                iconColor: AppColors.iconInfo,
-                iconBgColor: AppColors.bgInfoSubtle,
-                title: 'Personal',
-                subtitle: '${data.users.length} usuarios registrados',
-                description: 'Crear, editar y gestionar miembros del equipo. '
-                    'Asignar roles y bodegas.',
-                onTap: () => context.push('/staff-management'),
-              ),
-
-            // Roles y Permisos
-            if (authState?.can(PermissionCode.roleRead) ?? false)
-              _AdminCard(
-                icon: Icons.admin_panel_settings_outlined,
-                iconColor: AppColors.iconInfo,
-                iconBgColor: AppColors.bgInfoSubtle,
-                title: 'Roles y Permisos',
-                subtitle: '${data.roles.length} roles configurados',
-                description: 'Crear roles personalizados y asignar permisos '
-                    'granulares por sección del sistema.',
-                onTap: () => context.push('/role-management'),
-              ),
-
-            // Bodegas
-            if (authState?.can(PermissionCode.warehouseRead) ?? false)
-              _AdminCard(
-                icon: Icons.warehouse_outlined,
-                iconColor: AppColors.bgBrand,
-                iconBgColor: AppColors.bgBrandSubtle,
-                title: 'Bodegas',
-                subtitle: '${data.warehouses.length} bodegas activas',
-                description: 'Administrar bodegas, puntos de venta y '
-                    'asignaciones de personal.',
-                onTap: () => context.push('/warehouse'),
-              ),
-
-            const SizedBox(height: 24),
-
-            // ── Herramientas del sistema ──
-            const Text(
-              'Sistema',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Sincronización
-            _AdminCard(
-              icon: Icons.cloud_sync_outlined,
-              iconColor: AppColors.bgBrand,
-              iconBgColor: AppColors.bgBrandSubtle,
-              title: 'Sincronización',
-              subtitle: 'Estado de la conexión con el servidor',
-              description: 'Monitorear contadores locales, ver estado de sync '
-                  'y diagnosticar problemas de conexión.',
-              onTap: () => context.push('/sync-status'),
-            ),
-
-            // Logs
-            if (authState?.isAdmin ?? false)
-              _AdminCard(
-                icon: Icons.bug_report_outlined,
-                iconColor: AppColors.iconWarning,
-                iconBgColor: AppColors.bgWarningSubtle,
-                title: 'Registro del sistema',
-                subtitle: 'Logs de actividad y errores',
-                description: 'Ver el registro en vivo del sistema para '
-                    'diagnosticar errores y monitorear operaciones.',
-                onTap: () => context.push('/log-viewer'),
-              ),
-          ],
+          child: DsBanner(
+            title: 'No se pudo cargar la administración',
+            message: '$err',
+            tone: DsTone.danger,
+            icon: Icons.error_outline,
+            actionLabel: 'Reintentar',
+            onAction: () => ref.invalidate(adminHubDataProvider),
+          ),
         ),
-      ),
-    );
-  }
+        data: (data) {
+          final activeUsers = data.users.where((u) => u.estado).length;
+          final pendingUsers = data.users
+              .where((u) => u.passwordHash == null)
+              .length;
+          final textScale = MediaQuery.textScalerOf(context).scale(1);
 
-  Widget _buildSummarySection(StaffAdminDataDrift data) {
-    // Contar usuarios por estado
-    final activeUsers = data.users.where((u) => u.estado).length;
-    // Contar usuarios sin password_hash (pendientes de activación)
-    final pendingUsers = data.users.where((u) => u.passwordHash == null).length;
+          final kpis = [
+            DsKpiCard(
+              key: const ValueKey('ah_kpi_usuarios'),
+              label: 'Usuarios activos',
+              value: '$activeUsers',
+              caption: 'de ${data.users.length}',
+              icon: Icons.groups_2_outlined,
+              tone: DsTone.brand,
+            ),
+            DsKpiCard(
+              key: const ValueKey('ah_kpi_pendientes'),
+              label: 'Por activar',
+              value: '$pendingUsers',
+              icon: Icons.hourglass_empty,
+              tone: pendingUsers > 0 ? DsTone.warning : DsTone.neutral,
+            ),
+            DsKpiCard(
+              key: const ValueKey('ah_kpi_roles'),
+              label: 'Roles',
+              value: '${data.roles.length}',
+              icon: Icons.admin_panel_settings_outlined,
+              tone: DsTone.info,
+            ),
+            DsKpiCard(
+              key: const ValueKey('ah_kpi_bodegas'),
+              label: 'Bodegas',
+              value: '${data.warehouses.length}',
+              icon: Icons.warehouse_outlined,
+              tone: DsTone.neutral,
+            ),
+          ];
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.teal700, AppColors.teal900],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.dashboard_customize_outlined, color: Colors.white, size: 28),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Resumen del sistema',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
+          return RefreshIndicator(
+            onRefresh: () async => ref.invalidate(adminHubDataProvider),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              children: [
+                LayoutBuilder(
+                  builder: (context, c) {
+                    final columns = (c.maxWidth / 180).floor().clamp(1, 4);
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: kpis.length,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns < 2 ? 1 : columns,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        mainAxisExtent: 112 * textScale.clamp(1.0, 2.2),
+                      ),
+                      itemBuilder: (_, i) => kpis[i],
+                    );
+                  },
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              _SummaryChip(
-                icon: Icons.people_outline,
-                label: '$activeUsers activos',
-                sublabel: pendingUsers > 0 ? '$pendingUsers pendientes' : null,
-              ),
-              _SummaryChip(
-                icon: Icons.verified_user_outlined,
-                label: '${data.roles.length} roles',
-              ),
-              _SummaryChip(
-                icon: Icons.warehouse_outlined,
-                label: '${data.warehouses.length} bodegas',
-              ),
-            ],
-          ),
-        ],
+                const SizedBox(height: 24),
+                const DsSectionHeader('Gestión'),
+                const SizedBox(height: 8),
+                if (authState?.can(PermissionCode.staffRead) ?? false)
+                  _AdminRow(
+                    key: const ValueKey('ah_personal'),
+                    icon: Icons.groups_2_outlined,
+                    tone: DsTone.info,
+                    title: 'Personal',
+                    subtitle: 'Equipo, roles asignados y bodegas',
+                    onTap: () => context.push('/staff-management'),
+                  ),
+                if (authState?.can(PermissionCode.roleRead) ?? false)
+                  _AdminRow(
+                    key: const ValueKey('ah_roles'),
+                    icon: Icons.admin_panel_settings_outlined,
+                    tone: DsTone.info,
+                    title: 'Roles y permisos',
+                    subtitle: 'Qué puede hacer cada rol',
+                    onTap: () => context.push('/role-management'),
+                  ),
+                if (authState?.can(PermissionCode.warehouseRead) ?? false)
+                  _AdminRow(
+                    key: const ValueKey('ah_bodegas'),
+                    icon: Icons.warehouse_outlined,
+                    tone: DsTone.brand,
+                    title: 'Bodegas',
+                    subtitle: 'Bodegas, puntos de venta y personal',
+                    onTap: () => context.push('/warehouse'),
+                  ),
+                const SizedBox(height: 16),
+                const DsSectionHeader('Sistema'),
+                const SizedBox(height: 8),
+                _AdminRow(
+                  key: const ValueKey('ah_sync'),
+                  icon: Icons.cloud_sync_outlined,
+                  tone: DsTone.brand,
+                  title: 'Sincronización',
+                  subtitle: 'Conexión con el servidor y pendientes',
+                  onTap: () => context.push('/sync-status'),
+                ),
+                if (authState?.isAdmin ?? false)
+                  _AdminRow(
+                    key: const ValueKey('ah_logs'),
+                    icon: Icons.bug_report_outlined,
+                    tone: DsTone.warning,
+                    title: 'Registro del sistema',
+                    subtitle: 'Actividad y errores en vivo',
+                    onTap: () => context.push('/log-viewer'),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
 }
 
-/// Card de sección administrativa.
-class _AdminCard extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final Color iconBgColor;
-  final String title;
-  final String subtitle;
-  final String description;
-  final VoidCallback onTap;
-
-  const _AdminCard({
+class _AdminRow extends StatelessWidget {
+  const _AdminRow({
+    super.key,
     required this.icon,
-    required this.iconColor,
-    required this.iconBgColor,
+    required this.tone,
     required this.title,
     required this.subtitle,
-    required this.description,
     required this.onTap,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: iconBgColor,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(icon, color: iconColor, size: 28),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.gray600,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        description,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.gray500,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  Icons.arrow_forward_ios,
-                  color: AppColors.gray400,
-                  size: 16,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Chip de resumen para el header.
-class _SummaryChip extends StatelessWidget {
   final IconData icon;
-  final String label;
-  final String? sublabel;
-
-  const _SummaryChip({
-    required this.icon,
-    required this.label,
-    this.sublabel,
-  });
+  final DsTone tone;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.abc, color: Colors.transparent, size: 0), // Just to trigger layout without opacity bugs in flutter < 3.24
-          Icon(icon, color: Colors.white70, size: 18),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-              if (sublabel != null)
-                Text(
-                  sublabel!,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
-                    fontSize: 11,
-                  ),
-                ),
-            ],
-          ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: DsListRow(
+        title: title,
+        subtitle: subtitle,
+        leading: DsIconTile(icon, tone: tone),
+        onTap: onTap,
       ),
     );
   }

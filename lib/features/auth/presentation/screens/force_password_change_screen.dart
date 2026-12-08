@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:inventario_v2/core/utils/error_handler.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/auth_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/features/auth/presentation/widgets/headline_custom.dart';
 
 class ForcePasswordChangeScreen extends ConsumerStatefulWidget {
   const ForcePasswordChangeScreen({super.key});
@@ -43,7 +45,7 @@ class _ForcePasswordChangeScreenState
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Contrasena actualizada correctamente.'),
+          content: Text('Contraseña actualizada'),
           backgroundColor: AppColors.textSuccess,
         ),
       );
@@ -66,135 +68,111 @@ class _ForcePasswordChangeScreenState
 
   @override
   Widget build(BuildContext context) {
+    InputDecoration passwordDecoration({
+      required String label,
+      required bool obscure,
+      required VoidCallback onToggle,
+    }) => InputDecoration(
+      labelText: label,
+      prefixIcon: const Icon(Icons.lock_outline),
+      suffixIcon: IconButton(
+        tooltip: obscure ? 'Mostrar contraseña' : 'Ocultar contraseña',
+        icon: Icon(
+          obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+        ),
+        onPressed: onToggle,
+      ),
+    );
+
     return Scaffold(
-      backgroundColor: AppColors.gray50,
       appBar: AppBar(
-        title: const Text('Actualiza tu contrasena'),
-        centerTitle: true,
         automaticallyImplyLeading: false,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
+          TextButton.icon(
+            key: const ValueKey('fp_salir'),
             onPressed: () => ref.read(authControllerProvider.notifier).logout(),
+            icon: const Icon(Icons.logout),
+            label: const Text('Salir'),
           ),
         ],
       ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: Card(
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.security_rounded,
-                        size: 64,
-                        color: AppColors.iconInfo,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const HeadlineCustom(
+                      title: 'Crea una contraseña nueva',
+                      subtitle:
+                          'Por seguridad, cambia tu contraseña temporal antes de continuar.',
+                      icon: Icons.shield_outlined,
+                    ),
+                    TextFormField(
+                      key: const ValueKey('fp_nueva'),
+                      controller: _passwordCtrl,
+                      obscureText: _obscurePass,
+                      autofillHints: const [AutofillHints.newPassword],
+                      decoration: passwordDecoration(
+                        label: 'Nueva contraseña',
+                        obscure: _obscurePass,
+                        onToggle: () =>
+                            setState(() => _obscurePass = !_obscurePass),
                       ),
-                      const SizedBox(height: 24),
-                      const Text(
-                        'Por motivos de seguridad, debes cambiar tu contrasena antes de continuar.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 16, color: AppColors.textPrimary),
+                      validator: (value) {
+                        if (value == null || value.length < 6) {
+                          return 'Usa al menos 6 caracteres';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      key: const ValueKey('fp_confirmar'),
+                      controller: _confirmCtrl,
+                      obscureText: _obscureConfirm,
+                      autofillHints: const [AutofillHints.newPassword],
+                      decoration: passwordDecoration(
+                        label: 'Confirmar contraseña',
+                        obscure: _obscureConfirm,
+                        onToggle: () =>
+                            setState(() => _obscureConfirm = !_obscureConfirm),
                       ),
-                      const SizedBox(height: 32),
-                      TextFormField(
-                        controller: _passwordCtrl,
-                        obscureText: _obscurePass,
-                        decoration: InputDecoration(
-                          labelText: 'Nueva contrasena',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscurePass
-                                  ? Icons.visibility
-                                  : Icons.visibility_off,
-                            ),
-                            onPressed: () =>
-                                setState(() => _obscurePass = !_obscurePass),
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.length < 6) {
-                            return 'La contrasena debe tener al menos 6 caracteres';
-                          }
-                          return null;
-                        },
+                      validator: (value) {
+                        if (value != _passwordCtrl.text) {
+                          return 'Las contraseñas no coinciden';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Mínimo 6 caracteres.',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
                       ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _confirmCtrl,
-                        obscureText: _obscureConfirm,
-                        decoration: InputDecoration(
-                          labelText: 'Confirmar contrasena',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscureConfirm
-                                  ? Icons.visibility
-                                  : Icons.visibility_off,
-                            ),
-                            onPressed: () => setState(
-                              () => _obscureConfirm = !_obscureConfirm,
-                            ),
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        validator: (value) {
-                          if (value != _passwordCtrl.text) {
-                            return 'Las contrasenas no coinciden';
-                          }
-                          return null;
-                        },
+                    ),
+                    const SizedBox(height: 32),
+                    FilledButton(
+                      key: const ValueKey('fp_guardar'),
+                      onPressed: _isLoading ? null : _changePassword,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
                       ),
-                      const SizedBox(height: 32),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: _isLoading ? null : _changePassword,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.bgBrand,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: _isLoading
-                              ? const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Text(
-                                  'Actualizar y continuar',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                        ),
-                      ),
-                    ],
-                  ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Guardar y continuar'),
+                    ),
+                  ],
                 ),
               ),
             ),

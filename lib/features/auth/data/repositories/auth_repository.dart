@@ -5,7 +5,6 @@ import 'package:inventario_v2/core/utils/password_hasher.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-
 class AuthRepository {
   final SupabaseClient _supabase;
   final AppDatabase _db;

@@ -31,14 +31,13 @@ class HeadlineCustom extends StatelessWidget {
           child: Icon(icon, color: AppColors.iconBrand, size: 32),
         ),
         const SizedBox(height: 24),
-        Semantics(
-          header: true,
-          child: Text(title, style: AppTypography.h1),
-        ),
+        Semantics(header: true, child: Text(title, style: AppTypography.h1)),
         const SizedBox(height: 8),
         Text(
           subtitle,
-          style: AppTypography.bodyLarge.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.bodyLarge.copyWith(
+            color: AppColors.textSecondary,
+          ),
         ),
         const SizedBox(height: 32),
       ],

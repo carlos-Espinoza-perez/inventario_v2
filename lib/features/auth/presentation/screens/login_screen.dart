@@ -17,7 +17,9 @@ class LoginScreen extends StatelessWidget {
           builder: (context, constraints) => SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 48, 24, 16),
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight - 64),
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - 64,
+              ),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),
@@ -27,7 +29,8 @@ class LoginScreen extends StatelessWidget {
                       children: [
                         const HeadlineCustom(
                           title: 'Bienvenido',
-                          subtitle: 'Inicia sesión para gestionar tu inventario y tus ventas.',
+                          subtitle:
+                              'Inicia sesión para gestionar tu inventario y tus ventas.',
                           icon: Icons.inventory_2_outlined,
                         ),
                         const FormLogin(),

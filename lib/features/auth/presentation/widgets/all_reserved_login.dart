@@ -20,8 +20,12 @@ class AllReservedLogin extends StatelessWidget {
           builder: (context, snap) {
             final version = snap.data?.version;
             return Text(
-              version == null || version.isEmpty ? 'Inventario' : 'Inventario v$version',
-              style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+              version == null || version.isEmpty
+                  ? 'Inventario'
+                  : 'Inventario v$version',
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColors.textMuted,
+              ),
             );
           },
         ),

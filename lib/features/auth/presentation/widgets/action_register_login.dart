@@ -15,7 +15,9 @@ class ActionRegisterLogin extends StatelessWidget {
       children: [
         Text(
           '¿Tu negocio es nuevo?',
-          style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.bodyMedium.copyWith(
+            color: AppColors.textSecondary,
+          ),
         ),
         TextButton(
           onPressed: () => context.push('/create-company'),

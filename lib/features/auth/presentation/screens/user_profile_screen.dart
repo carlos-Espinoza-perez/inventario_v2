@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:inventario_v2/core/presentation/widgets/custom_card.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/constants/permission_codes.dart';
@@ -25,11 +26,9 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
 
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
-      title: 'Mi Perfil',
-      showBackButton: true,
-      actions: [],
-    );
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(title: 'Mi perfil', showBackButton: true, actions: []);
   }
 
   @override
@@ -38,252 +37,150 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
     Future.microtask(configureAppBar);
   }
 
+  Future<void> _logout() async {
+    setState(() => _isLoggingOut = true);
+    try {
+      await ref.read(authControllerProvider.notifier).logout();
+      if (!mounted) return;
+      context.go('/login');
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(ErrorHandler.humanize(e)),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoggingOut = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final usuario = ref.watch(authControllerProvider.notifier).usuarioActual;
+    final authState = ref.watch(authorizationStateProvider).value;
+    final canSeeAdmin =
+        authState != null &&
+        (authState.can(PermissionCode.staffRead) ||
+            authState.can(PermissionCode.roleRead) ||
+            authState.can(PermissionCode.warehouseRead) ||
+            authState.isAdmin);
+    final nombre = usuario?.nombreCompleto ?? 'Usuario';
+    final iniciales = nombre
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .take(2)
+        .map((p) => p[0].toUpperCase())
+        .join();
 
     return Scaffold(
-      backgroundColor: AppColors.gray50,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            const SizedBox(height: 20),
-            CircleAvatar(
-              radius: 50,
-              backgroundColor: AppColors.blue100,
-              child: const Icon(Icons.person, size: 60, color: AppColors.iconInfo),
+      backgroundColor: AppColors.bgCanvas,
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          DsCard(
+            key: const ValueKey('up_header'),
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: AppColors.bgBrand,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    iniciales.isEmpty ? '?' : iniciales,
+                    style: AppTypography.titleLarge.copyWith(
+                      color: AppColors.textOnBrand,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        nombre,
+                        style: AppTypography.titleLarge.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        usuario?.correo ?? 'Sin correo',
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      if (authState?.isAdmin ?? false) ...[
+                        const SizedBox(height: 8),
+                        const DsBadge('Administrador', tone: DsTone.brand),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 20),
-            Text(
-              usuario?.nombreCompleto ?? 'Usuario Desconocido',
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 24),
+          const DsSectionHeader('Cuenta'),
+          const SizedBox(height: 8),
+          DsListRow(
+            key: const ValueKey('up_sync'),
+            title: 'Sincronización',
+            subtitle: 'Datos pendientes y registro del sistema',
+            leading: const DsIconTile(
+              Icons.cloud_sync_outlined,
+              tone: DsTone.brand,
             ),
+            onTap: () => context.push('/sync-status'),
+          ),
+          const SizedBox(height: 8),
+          DsListRow(
+            key: const ValueKey('up_password'),
+            title: 'Cambiar contraseña',
+            subtitle: 'Actualiza tu contraseña de acceso',
+            leading: const DsIconTile(Icons.lock_reset, tone: DsTone.warning),
+            onTap: () => _showChangePasswordDialog(context, ref),
+          ),
+          if (canSeeAdmin) ...[
             const SizedBox(height: 8),
-            Text(
-              usuario?.correo ?? 'Sin correo',
-              style: TextStyle(fontSize: 16, color: AppColors.gray600),
-            ),
-            const SizedBox(height: 32),
-            CustomCard(
-              padding: const EdgeInsets.all(16),
-              onTap: () => context.push('/sync-status'),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.bgBrandSubtle,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.cloud_sync,
-                      color: AppColors.teal700,
-                      size: 28,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Estado de Sincronización",
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          "Monitorear contadores locales y ver logs del sistema en vivo",
-                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(
-                    Icons.arrow_forward_ios,
-                    color: AppColors.gray500,
-                    size: 16,
-                  ),
-                ],
+            DsListRow(
+              key: const ValueKey('up_admin'),
+              title: 'Administración',
+              subtitle: 'Personal, roles, bodegas y herramientas',
+              leading: const DsIconTile(
+                Icons.settings_outlined,
+                tone: DsTone.info,
               ),
-            ),
-            const SizedBox(height: 16),
-            CustomCard(
-              padding: const EdgeInsets.all(16),
-              onTap: () => _showChangePasswordDialog(context, ref),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.bgWarningSubtle,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.lock_reset,
-                      color: AppColors.iconWarning,
-                      size: 28,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Cambiar Contraseña",
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          "Actualizar tu contraseña de acceso al sistema",
-                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(
-                    Icons.arrow_forward_ios,
-                    color: AppColors.gray500,
-                    size: 16,
-                  ),
-                ],
-              ),
-            ),
-            Builder(
-              builder: (context) {
-                final authState = ref.watch(authorizationStateProvider).value;
-                final canSeeAdmin =
-                    authState != null &&
-                    (authState.can(PermissionCode.staffRead) ||
-                        authState.can(PermissionCode.roleRead) ||
-                        authState.can(PermissionCode.warehouseRead) ||
-                        authState.isAdmin);
-
-                if (!canSeeAdmin) return const SizedBox.shrink();
-
-                return Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: CustomCard(
-                    padding: const EdgeInsets.all(16),
-                    onTap: () => context.push('/admin'),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.bgBrandSubtle,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            Icons.settings_outlined,
-                            color: AppColors.teal700,
-                            size: 28,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "Administración",
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                "Personal, roles, permisos, bodegas y herramientas del sistema",
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.arrow_forward_ios,
-                          color: AppColors.gray500,
-                          size: 16,
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 32),
-            SizedBox(
-              width: double.infinity,
-              height: 55,
-              child: ElevatedButton.icon(
-                onPressed: _isLoggingOut
-                    ? null
-                    : () async {
-                        setState(() => _isLoggingOut = true);
-                        try {
-                          await ref
-                              .read(authControllerProvider.notifier)
-                              .logout();
-                          if (!context.mounted) return;
-                          context.go('/login');
-                        } catch (e) {
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(ErrorHandler.humanize(e)),
-                              backgroundColor: AppColors.textWarning,
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        } finally {
-                          if (mounted) {
-                            setState(() => _isLoggingOut = false);
-                          }
-                        }
-                      },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.bgDangerSubtle,
-                  foregroundColor: AppColors.textDanger,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: AppColors.red100),
-                  ),
-                ),
-                icon: _isLoggingOut
-                    ? SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.textDanger,
-                        ),
-                      )
-                    : const Icon(Icons.logout),
-                label: Text(
-                  _isLoggingOut ? "CERRANDO SESIÓN..." : "CERRAR SESIÓN",
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
+              onTap: () => context.push('/admin'),
             ),
           ],
-        ),
+          const SizedBox(height: 32),
+          OutlinedButton.icon(
+            key: const ValueKey('up_logout'),
+            onPressed: _isLoggingOut ? null : _logout,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              foregroundColor: AppColors.textDanger,
+              side: const BorderSide(color: AppColors.borderDanger),
+            ),
+            icon: _isLoggingOut
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.logout),
+            label: Text(_isLoggingOut ? 'Cerrando sesión…' : 'Cerrar sesión'),
+          ),
+        ],
       ),
     );
   }
@@ -372,34 +269,11 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
                 ),
                 if (_dialogError != null) ...[
                   const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.bgDangerSubtle,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.red100),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.error_outline,
-                          color: AppColors.textDanger,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _dialogError!,
-                            style: TextStyle(
-                              color: AppColors.textDanger,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  DsBanner(
+                    title: 'No se pudo cambiar',
+                    message: _dialogError!,
+                    tone: DsTone.danger,
+                    icon: Icons.error_outline,
                   ),
                 ],
                 const SizedBox(height: 20),
@@ -411,14 +285,14 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
                     labelText: 'Nueva contraseña',
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
+                      tooltip: _obscurePass
+                          ? 'Mostrar contraseña'
+                          : 'Ocultar contraseña',
                       icon: Icon(
                         _obscurePass ? Icons.visibility : Icons.visibility_off,
                       ),
                       onPressed: () =>
                           setState(() => _obscurePass = !_obscurePass),
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   validator: (value) {
@@ -445,9 +319,6 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
                       onPressed: () =>
                           setState(() => _obscureConfirm = !_obscureConfirm),
                     ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
                   ),
                   validator: (value) {
                     if (value != _passwordCtrl.text) {
@@ -467,20 +338,14 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
             onPressed: () => Navigator.pop(context),
             child: const Text('Cancelar'),
           ),
-        ElevatedButton(
+        FilledButton(
+          key: const ValueKey('up_pw_guardar'),
           onPressed: _isLoading ? null : _submit,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.bgBrand,
-            foregroundColor: Colors.white,
-          ),
           child: _isLoading
               ? const SizedBox(
                   width: 20,
                   height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
+                  child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Text('Actualizar'),
         ),
