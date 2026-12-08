@@ -12,7 +12,6 @@ import 'package:inventario_v2/features/inventory/data/providers/categoria_provid
 import 'package:inventario_v2/core/theme/app_colors.dart';
 import 'package:inventario_v2/core/theme/app_typography.dart';
 import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
-import 'package:inventario_v2/core/utils/money.dart';
 
 class WarehouseInventoryScreen extends ConsumerStatefulWidget {
   final String warehouseId;
@@ -28,6 +27,7 @@ class _WarehouseInventoryScreenState
     with AppBarConfigMixin {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = "";
+  String _subtitle = "Inventario actual";
 
   @override
   void initState() {
@@ -64,7 +64,7 @@ class _WarehouseInventoryScreenState
               .read(appBarProvider.notifier)
               .setOptions(
                 title: bodega?.nombre ?? "Bodega",
-                subtitle: "Inventario actual",
+                subtitle: _subtitle,
                 showBackButton: true,
                 actions: [
                   IconButton(
@@ -75,7 +75,7 @@ class _WarehouseInventoryScreenState
                       Icons.history,
                       color: AppColors.textPrimary,
                     ),
-                    tooltip: "Ver Historial",
+                    tooltip: "Historial de movimientos",
                   ),
                 ],
               );
@@ -88,7 +88,7 @@ class _WarehouseInventoryScreenState
               .read(appBarProvider.notifier)
               .setOptions(
                 title: "Cargando...",
-                subtitle: "Inventario actual",
+                subtitle: _subtitle,
                 showBackButton: true,
                 actions: [
                   IconButton(
@@ -99,7 +99,7 @@ class _WarehouseInventoryScreenState
                       Icons.history,
                       color: AppColors.textPrimary,
                     ),
-                    tooltip: "Ver Historial",
+                    tooltip: "Historial de movimientos",
                   ),
                 ],
               );
@@ -112,7 +112,7 @@ class _WarehouseInventoryScreenState
               .read(appBarProvider.notifier)
               .setOptions(
                 title: "Bodega",
-                subtitle: "Inventario actual",
+                subtitle: _subtitle,
                 showBackButton: true,
                 actions: [
                   IconButton(
@@ -123,7 +123,7 @@ class _WarehouseInventoryScreenState
                       Icons.history,
                       color: AppColors.textPrimary,
                     ),
-                    tooltip: "Ver Historial",
+                    tooltip: "Historial de movimientos",
                   ),
                 ],
               );
@@ -151,21 +151,45 @@ class _WarehouseInventoryScreenState
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: TextField(
-              key: const Key('wi_search'),
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Buscar producto, SKU o talla',
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: IconButton(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('wi_search'),
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: 'Buscar producto o SKU',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      filled: true,
+                      fillColor: AppColors.bgSurfaceMuted,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  key: const Key('wi_escanear'),
                   tooltip: 'Escanear código',
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
                   icon: const Icon(Icons.qr_code_scanner_rounded),
                   onPressed: () => context.push(
                     '/barcode-scanner?bodegaId=${widget.warehouseId}',
                   ),
                 ),
-              ),
+              ],
             ),
           ),
           const Padding(
@@ -193,6 +217,25 @@ class _WarehouseInventoryScreenState
               ),
               data: (products) {
                 final groupedProducts = _groupProducts(products);
+                final unidades = groupedProducts.fold<double>(
+                  0,
+                  (a, p) => a + (p.stock > 0 ? p.stock : 0),
+                );
+                final conStock = groupedProducts
+                    .where((p) => p.stock >= 1)
+                    .length;
+                final u = unidades.truncateToDouble() == unidades
+                    ? unidades.toStringAsFixed(0)
+                    : unidades.toStringAsFixed(1);
+                final sub =
+                    '$u ${unidades == 1 ? 'unidad' : 'unidades'} · '
+                    '$conStock ${conStock == 1 ? 'producto' : 'productos'}';
+                if (sub != _subtitle) {
+                  _subtitle = sub;
+                  Future.microtask(() {
+                    if (mounted) setState(() {});
+                  });
+                }
 
                 // Categorías dependientes (subcategorías) si hay filtro activo
                 final Set<String> targetCategoryIds = {};
@@ -206,22 +249,27 @@ class _WarehouseInventoryScreenState
                   }
                 }
 
-                final filteredProducts = groupedProducts.where((p) {
-                  final matchesSearch =
-                      p.nombre.toLowerCase().contains(_searchQuery) ||
-                      p.sku.toLowerCase().contains(_searchQuery) ||
-                      p.tallasDisponibles.any(
-                        (size) => size.toLowerCase().contains(_searchQuery),
-                      );
-                  if (!matchesSearch) return false;
-                  if (selectedFilter == kFiltroBajoStock) {
-                    return p.stock <= 3.0 && p.stock >= 1.0;
-                  } else if (selectedFilter != null) {
-                    return targetCategoryIds.contains(p.categoria) &&
-                        p.stock >= 1.0;
-                  }
-                  return p.stock >= 1.0;
-                }).toList();
+                final filteredProducts =
+                    groupedProducts.where((p) {
+                      final matchesSearch =
+                          p.nombre.toLowerCase().contains(_searchQuery) ||
+                          p.sku.toLowerCase().contains(_searchQuery) ||
+                          p.tallasDisponibles.any(
+                            (size) => size.toLowerCase().contains(_searchQuery),
+                          );
+                      if (!matchesSearch) return false;
+                      if (selectedFilter == kFiltroBajoStock) {
+                        return p.stock <= 3.0 && p.stock >= 1.0;
+                      } else if (selectedFilter != null) {
+                        return targetCategoryIds.contains(p.categoria) &&
+                            p.stock >= 1.0;
+                      }
+                      return true;
+                    }).toList()..sort((a, b) {
+                      final ao = a.stock >= 1 ? 0 : 1;
+                      final bo = b.stock >= 1 ? 0 : 1;
+                      return ao != bo ? ao - bo : a.nombre.compareTo(b.nombre);
+                    });
 
                 if (filteredProducts.isEmpty) {
                   return DsEmptyState(
@@ -244,7 +292,7 @@ class _WarehouseInventoryScreenState
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                   itemCount: filteredProducts.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final prod = filteredProducts[index];
                     return _ProductCard(
@@ -278,22 +326,26 @@ class _WarehouseInventoryScreenState
           child: Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  key: const Key('wi_traslado'),
-                  onPressed: () =>
-                      context.push('/warehouse-transfer/${widget.warehouseId}'),
-                  icon: const Icon(Icons.swap_horiz_rounded),
-                  label: const Text('Traslado'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
                 child: FilledButton.icon(
                   key: const Key('wi_entrada'),
                   onPressed: () =>
                       context.push('/batch-entry/${widget.warehouseId}'),
                   icon: const Icon(Icons.download_rounded),
                   label: const Text('Entrada'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  key: const Key('wi_traslado'),
+                  onPressed: () =>
+                      context.push('/warehouse-transfer/${widget.warehouseId}'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.bgBrandSubtle,
+                    foregroundColor: AppColors.textBrand,
+                  ),
+                  icon: const Icon(Icons.swap_horiz_rounded),
+                  label: const Text('Traslado'),
                 ),
               ),
             ],
@@ -394,11 +446,13 @@ class _GroupedInventoryProduct {
   String get precioLabel {
     if (precios.isEmpty) return 'Sin precio';
 
+    String n(double v) =>
+        v.truncateToDouble() == v ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
     final sorted = [...precios]..sort();
     final min = sorted.first;
     final max = sorted.last;
-    if (min == max) return Money.format(min);
-    return '${Money.format(min)} - ${Money.format(max)}';
+    if (min == max) return 'C\$ ${n(min)}';
+    return 'C\$ ${n(min)}–${n(max)}';
   }
 
   static bool _isRealSize(String value) {
@@ -443,90 +497,78 @@ class _ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isLowStock = stock <= 3;
+    final agotado = stock < 1;
+    final isLowStock = !agotado && stock <= 3;
     final stockLabel = stock.truncateToDouble() == stock
         ? stock.toStringAsFixed(0)
         : stock.toStringAsFixed(1);
-    final meta = [
-      sku,
-      if (tallasDisponibles.isNotEmpty)
-        'Tallas ${_formatTallas(tallasDisponibles)}',
-    ].join(' · ');
+    final meta = agotado
+        ? 'Sin variantes con stock'
+        : [
+            if (tallasDisponibles.isNotEmpty)
+              '${tallasDisponibles.length == 1 ? 'Talla' : 'Tallas'} '
+                  '${_formatTallas(tallasDisponibles)}',
+            precioLabel,
+          ].join(' · ');
+    final (badge, tone) = agotado
+        ? ('Agotado', DsTone.danger)
+        : isLowStock
+        ? ('Stock bajo', DsTone.warning)
+        : ('En stock', DsTone.success);
 
-    return DsCard(
-      key: Key('wi_product_$productId'),
-      padding: const EdgeInsets.all(12),
-      semanticLabel: '$nombre, $stockLabel unidades, $precioLabel',
-      onTap: () =>
-          context.push('/product-detail/$productId?bodegaId=$warehouseId'),
-      child: Row(
-        children: [
-          _ProductImage(imageUrl: imageUrl, categoria: categoria),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return Opacity(
+      opacity: agotado ? 0.6 : 1,
+      child: DsCard(
+        key: Key('wi_product_$productId'),
+        padding: const EdgeInsets.all(12),
+        semanticLabel: '$nombre, $stockLabel unidades, $badge, $precioLabel',
+        onTap: () =>
+            context.push('/product-detail/$productId?bodegaId=$warehouseId'),
+        child: Row(
+          children: [
+            _ProductImage(imageUrl: imageUrl, categoria: categoria),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    nombre,
+                    style: AppTypography.titleSmall.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    meta,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  nombre,
+                  '$stockLabel und',
                   style: AppTypography.titleSmall.copyWith(
                     color: AppColors.textPrimary,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  meta,
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      precioLabel,
-                      style: AppTypography.titleSmall.copyWith(
-                        color: AppColors.textBrand,
-                      ),
-                    ),
-                    Text(
-                      'Costo ${costo.toStringAsFixed(2)}',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
+                const SizedBox(height: 4),
+                DsBadge(badge, tone: tone),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                stockLabel,
-                style: AppTypography.titleLarge.copyWith(
-                  color: isLowStock
-                      ? AppColors.textDanger
-                      : AppColors.textPrimary,
-                ),
-              ),
-              DsBadge(
-                isLowStock ? 'Bajo' : 'uds',
-                tone: isLowStock ? DsTone.danger : DsTone.neutral,
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

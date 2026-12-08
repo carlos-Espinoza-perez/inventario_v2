@@ -26,16 +26,45 @@ class WarehouseScreen extends ConsumerStatefulWidget {
 
 class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
     with AppBarConfigMixin {
+  bool _showSearch = false;
+  String? _subtitle;
+
   @override
   void configureAppBar() {
     ref
         .read(appBarProvider.notifier)
         .setOptions(
           title: 'Inventario',
-          subtitle: null,
+          subtitle: _subtitle,
           showBackButton: false,
-          actions: [],
+          actions: [
+            IconButton(
+              key: const Key('warehouse_search_toggle'),
+              tooltip: _showSearch ? 'Cerrar búsqueda' : 'Buscar bodega',
+              icon: Icon(_showSearch ? Icons.close : Icons.search),
+              onPressed: () {
+                setState(() => _showSearch = !_showSearch);
+                if (!_showSearch) {
+                  ref.read(bodegaSearchQueryProvider.notifier).state = '';
+                }
+                configureAppBar();
+              },
+            ),
+          ],
         );
+  }
+
+  void _syncSubtitle(int bodegas, int? productos) {
+    final s = [
+      '$bodegas ${bodegas == 1 ? 'bodega' : 'bodegas'}',
+      if (productos != null)
+        '$productos ${productos == 1 ? 'producto' : 'productos'}',
+    ].join(' · ');
+    if (s == _subtitle) return;
+    _subtitle = s;
+    Future.microtask(() {
+      if (mounted) configureAppBar();
+    });
   }
 
   @override
@@ -114,17 +143,20 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                   actionLabel: canCreate ? '+ Nueva bodega' : null,
                   onAction: () => context.push('/warehouse-create'),
                 ),
-                TextField(
-                  key: const Key('warehouse_search'),
-                  onChanged: (value) =>
-                      ref.read(bodegaSearchQueryProvider.notifier).state =
-                          value,
-                  decoration: const InputDecoration(
-                    hintText: 'Buscar bodega',
-                    prefixIcon: Icon(Icons.search),
+                if (_showSearch) ...[
+                  TextField(
+                    key: const Key('warehouse_search'),
+                    autofocus: true,
+                    onChanged: (value) =>
+                        ref.read(bodegaSearchQueryProvider.notifier).state =
+                            value,
+                    decoration: const InputDecoration(
+                      hintText: 'Buscar bodega',
+                      prefixIcon: Icon(Icons.search),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
+                  const SizedBox(height: 12),
+                ],
               ],
             ),
           ),
@@ -145,6 +177,7 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
             ),
           ],
           data: (bodegas) {
+            _syncSubtitle(bodegas.length, counts?.productos);
             if (bodegas.isEmpty) {
               return [
                 SliverToBoxAdapter(
