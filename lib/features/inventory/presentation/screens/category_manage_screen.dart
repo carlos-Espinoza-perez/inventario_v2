@@ -10,6 +10,7 @@ import 'package:inventario_v2/core/services/app_logger.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/auth_provider.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/authorization_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/categoria_provider.dart';
+import 'package:inventario_v2/features/inventory/data/providers/producto_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
 import 'package:inventario_v2/core/theme/app_typography.dart';
 import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
@@ -27,16 +28,46 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _tallasCtrl = TextEditingController();
   String? _parentId;
+  String? _subtitle;
+  final Set<String> _expanded = {};
+  final Set<String> _expandedGroups = {};
 
   @override
   void configureAppBar() {
+    final canCreate =
+        ref
+            .read(authorizationStateProvider)
+            .value
+            ?.can(PermissionCode.categoryCreate) ??
+        false;
+    final cats = ref.read(listCategoriasAllProvider).value;
     ref
         .read(appBarProvider.notifier)
         .setOptions(
           title: 'Categorías',
-          subtitle: 'Organiza tu catálogo',
+          subtitle: _subtitle ?? 'Organiza tu catálogo',
           showBackButton: true,
+          actions: [
+            if (canCreate && cats != null)
+              IconButton(
+                key: const ValueKey('cm_nueva'),
+                tooltip: 'Nueva categoría',
+                icon: const Icon(Icons.add),
+                onPressed: () => _showCategoryDialog(cats),
+              ),
+          ],
         );
+  }
+
+  void _syncAppBar(int roots, int subs) {
+    final s =
+        '$roots ${roots == 1 ? 'principal' : 'principales'} · '
+        '$subs ${subs == 1 ? 'subcategoría' : 'subcategorías'}';
+    if (s == _subtitle) return;
+    _subtitle = s;
+    Future.microtask(() {
+      if (mounted) configureAppBar();
+    });
   }
 
   @override
@@ -291,60 +322,63 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
   @override
   Widget build(BuildContext context) {
     final asyncCategorias = ref.watch(listCategoriasAllProvider);
+    final productos = ref.watch(listaProductosProvider).value ?? const [];
     final authorization = ref.watch(authorizationStateProvider).value;
-    final canCreate =
-        authorization?.can(PermissionCode.categoryCreate) ?? false;
     final canUpdate =
         authorization?.can(PermissionCode.categoryUpdate) ?? false;
     final canDelete =
         authorization?.can(PermissionCode.categoryDelete) ?? false;
-    final categoriasData = asyncCategorias.value;
 
-    Widget actions(List<Categoria> categorias, Categoria item) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (canUpdate)
-          IconButton(
-            key: ValueKey('cm_editar_${item.id}'),
-            tooltip: 'Editar ${item.nombre}',
-            icon: Icon(Icons.edit_outlined, color: AppColors.iconDefault),
-            onPressed: () => _showCategoryDialog(categorias, category: item),
-          ),
-        if (canDelete)
-          IconButton(
-            key: ValueKey('cm_eliminar_${item.id}'),
-            tooltip: 'Eliminar ${item.nombre}',
-            icon: Icon(Icons.delete_outline, color: AppColors.iconDanger),
-            onPressed: () => _deleteCategory(item),
-          ),
-      ],
-    );
+    final productsByCat = <String, int>{};
+    for (final p in productos) {
+      final id = p.categoriaId;
+      if (id != null) productsByCat[id] = (productsByCat[id] ?? 0) + 1;
+    }
+
+    String n(int v, String one, String many) => '$v ${v == 1 ? one : many}';
+
+    Widget menu(List<Categoria> categorias, Categoria item) {
+      if (!canUpdate && !canDelete) return const SizedBox(width: 8);
+      return PopupMenuButton<String>(
+        key: ValueKey('cm_menu_${item.id}'),
+        tooltip: 'Opciones de ${item.nombre}',
+        icon: Icon(Icons.more_vert, color: AppColors.iconMuted),
+        onSelected: (v) => v == 'editar'
+            ? _showCategoryDialog(categorias, category: item)
+            : _deleteCategory(item),
+        itemBuilder: (_) => [
+          if (canUpdate)
+            PopupMenuItem(
+              key: ValueKey('cm_editar_${item.id}'),
+              value: 'editar',
+              child: const ListTile(
+                leading: Icon(Icons.edit_outlined),
+                title: Text('Editar'),
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+          if (canDelete)
+            PopupMenuItem(
+              key: ValueKey('cm_eliminar_${item.id}'),
+              value: 'eliminar',
+              child: ListTile(
+                leading: Icon(
+                  Icons.delete_outline,
+                  color: AppColors.iconDanger,
+                ),
+                title: Text(
+                  'Eliminar',
+                  style: TextStyle(color: AppColors.textDanger),
+                ),
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+        ],
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
-      bottomNavigationBar: canCreate && categoriasData != null
-          ? SafeArea(
-              top: false,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                decoration: BoxDecoration(
-                  color: AppColors.bgSurface,
-                  border: Border(
-                    top: BorderSide(color: AppColors.borderDefault),
-                  ),
-                ),
-                child: FilledButton.icon(
-                  key: const ValueKey('cm_nueva'),
-                  onPressed: () => _showCategoryDialog(categoriasData),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Nueva categoría'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                  ),
-                ),
-              ),
-            )
-          : null,
       body: asyncCategorias.when(
         data: (categorias) {
           if (categorias.isEmpty) {
@@ -352,92 +386,230 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
               child: DsEmptyState(
                 title: 'Sin categorías',
                 description:
-                    'Crea tu primera categoría para organizar los productos.',
+                    'Toca + para crear tu primera categoría y organizar los productos.',
                 icon: Icons.category_outlined,
               ),
             );
           }
 
-          final rootCategories =
-              categorias.where((item) => item.categoriaPadreId == null).toList()
+          final roots =
+              categorias.where((c) => c.categoriaPadreId == null).toList()
                 ..sort((a, b) => a.nombre.compareTo(b.nombre));
+          _syncAppBar(roots.length, categorias.length - roots.length);
 
-          return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            itemCount: rootCategories.length,
-            itemBuilder: (context, index) {
-              final root = rootCategories[index];
-              final children =
-                  categorias
-                      .where((item) => item.categoriaPadreId == root.id)
-                      .toList()
-                    ..sort((a, b) => a.nombre.compareTo(b.nombre));
+          // Subcategorías agrupadas por nombre dentro de cada principal.
+          final groupsByRoot = <String, List<List<Categoria>>>{};
+          final dupes = <(Categoria root, String name, int count)>[];
+          for (final root in roots) {
+            final byName = <String, List<Categoria>>{};
+            for (final c in categorias.where(
+              (c) => c.categoriaPadreId == root.id,
+            )) {
+              byName
+                  .putIfAbsent(c.nombre.trim().toLowerCase(), () => [])
+                  .add(c);
+            }
+            final groups = byName.values.toList()
+              ..sort((a, b) => a.first.nombre.compareTo(b.first.nombre));
+            groupsByRoot[root.id] = groups;
+            for (final g in groups.where((g) => g.length > 1)) {
+              dupes.add((root, g.first.nombre, g.length));
+            }
+          }
 
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: DsCard(
-                  key: ValueKey('cm_cat_${root.id}'),
-                  padding: EdgeInsets.zero,
-                  child: Theme(
-                    data: Theme.of(
-                      context,
-                    ).copyWith(dividerColor: Colors.transparent),
-                    child: ExpansionTile(
-                      tilePadding: const EdgeInsets.only(left: 14, right: 4),
-                      childrenPadding: const EdgeInsets.fromLTRB(12, 0, 4, 8),
-                      leading: const DsIconTile(
+          int countTree(Categoria root) =>
+              (productsByCat[root.id] ?? 0) +
+              categorias
+                  .where((c) => c.categoriaPadreId == root.id)
+                  .fold(0, (a, c) => a + (productsByCat[c.id] ?? 0));
+
+          Widget subRow(Categoria c, {int dup = 1, String? groupKey}) {
+            final count = dup > 1
+                ? groupsByRoot[c.categoriaPadreId]!
+                      .firstWhere((g) => g.first.id == c.id)
+                      .fold(0, (a, x) => a + (productsByCat[x.id] ?? 0))
+                : (productsByCat[c.id] ?? 0);
+            final open = groupKey != null && _expandedGroups.contains(groupKey);
+            return InkWell(
+              key: ValueKey('cm_sub_${c.id}'),
+              onTap: groupKey == null
+                  ? null
+                  : () => setState(
+                      () => open
+                          ? _expandedGroups.remove(groupKey)
+                          : _expandedGroups.add(groupKey),
+                    ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 0, 8),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 24,
+                      child: groupKey == null
+                          ? null
+                          : Icon(
+                              open ? Icons.expand_more : Icons.chevron_right,
+                              size: 18,
+                              color: AppColors.iconMuted,
+                            ),
+                    ),
+                    const SizedBox(width: 4),
+                    const DsIconTile(
+                      Icons.category_outlined,
+                      tone: DsTone.neutral,
+                      size: 36,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            c.nombre,
+                            style: AppTypography.titleSmall.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            n(count, 'producto', 'productos'),
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (dup > 1) DsBadge('×$dup', tone: DsTone.warning),
+                    if (dup > 1)
+                      const SizedBox(width: 48)
+                    else
+                      menu(categorias, c),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          final rows = <Widget>[];
+          for (var i = 0; i < roots.length; i++) {
+            final root = roots[i];
+            final groups = groupsByRoot[root.id]!;
+            final subCount = groups.fold(0, (a, g) => a + g.length);
+            final open = _expanded.contains(root.id);
+            if (i > 0) {
+              rows.add(Divider(height: 1, color: AppColors.borderDefault));
+            }
+            rows.add(
+              InkWell(
+                key: ValueKey('cm_cat_${root.id}'),
+                onTap: subCount == 0
+                    ? null
+                    : () => setState(
+                        () => open
+                            ? _expanded.remove(root.id)
+                            : _expanded.add(root.id),
+                      ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 0, 12),
+                  child: Row(
+                    children: [
+                      const DsIconTile(
                         Icons.category_outlined,
                         tone: DsTone.brand,
                       ),
-                      title: Text(
-                        root.nombre,
-                        style: AppTypography.titleMedium.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      subtitle: Text(
-                        children.isEmpty
-                            ? 'Sin subcategorías'
-                            : '${children.length} subcategorías',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      trailing: actions(categorias, root),
-                      children: [
-                        for (final child in children)
-                          Container(
-                            key: ValueKey('cm_sub_${child.id}'),
-                            margin: const EdgeInsets.only(top: 4),
-                            padding: const EdgeInsets.only(left: 8),
-                            decoration: BoxDecoration(
-                              border: Border(
-                                left: BorderSide(
-                                  color: AppColors.borderStrong,
-                                  width: 2,
-                                ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              root.nombre,
+                              style: AppTypography.titleMedium.copyWith(
+                                color: AppColors.textPrimary,
                               ),
                             ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    child.nombre,
-                                    style: AppTypography.bodyMedium.copyWith(
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                                actions(categorias, child),
-                              ],
+                            Text(
+                              [
+                                if (subCount > 0)
+                                  n(subCount, 'subcategoría', 'subcategorías'),
+                                n(countTree(root), 'producto', 'productos'),
+                              ].join(' · '),
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
                             ),
-                          ),
-                      ],
-                    ),
+                          ],
+                        ),
+                      ),
+                      if (subCount > 0)
+                        Icon(
+                          open ? Icons.expand_less : Icons.expand_more,
+                          color: AppColors.iconMuted,
+                        ),
+                      menu(categorias, root),
+                    ],
                   ),
                 ),
-              );
-            },
+              ),
+            );
+            if (open) {
+              for (final g in groups) {
+                rows.add(
+                  Divider(
+                    height: 1,
+                    indent: 16,
+                    color: AppColors.borderDefault,
+                  ),
+                );
+                if (g.length == 1) {
+                  rows.add(subRow(g.first));
+                } else {
+                  final key = '${root.id}/${g.first.nombre.toLowerCase()}';
+                  rows.add(subRow(g.first, dup: g.length, groupKey: key));
+                  if (_expandedGroups.contains(key)) {
+                    for (final c in g) {
+                      rows.add(
+                        Padding(
+                          padding: const EdgeInsets.only(left: 28),
+                          child: subRow(c),
+                        ),
+                      );
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          final top = dupes.isEmpty
+              ? null
+              : dupes.reduce((a, b) => a.$3 >= b.$3 ? a : b);
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: [
+              if (top != null) ...[
+                DsBanner(
+                  key: const ValueKey('cm_duplicados'),
+                  title: '${top.$3} subcategorías se llaman «${top.$2}»',
+                  message:
+                      'Tienen el mismo nombre dentro de «${top.$1.nombre}», '
+                      'por eso los filtros se repiten. Edita o elimina las que sobran.',
+                  tone: DsTone.warning,
+                  icon: Icons.warning_amber_rounded,
+                  actionLabel: 'Ver',
+                  onAction: () => setState(() {
+                    _expanded.add(top.$1.id);
+                    _expandedGroups.add('${top.$1.id}/${top.$2.toLowerCase()}');
+                  }),
+                ),
+                const SizedBox(height: 12),
+              ],
+              DsCard(
+                padding: EdgeInsets.zero,
+                child: Column(children: rows),
+              ),
+            ],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),

@@ -13,6 +13,9 @@ import 'package:inventario_v2/features/auth/presentation/providers/authorization
 import 'package:inventario_v2/features/inventory/data/providers/inventario_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
 import 'package:inventario_v2/core/utils/money.dart';
+import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
+import 'package:inventario_v2/features/inventory/data/providers/categoria_provider.dart';
+import 'package:inventario_v2/features/inventory/presentation/screens/product_create_screen.dart';
 
 final productDetailProvider = FutureProvider.autoDispose
     .family<Producto?, String>((ref, id) async {
@@ -73,15 +76,58 @@ class ProductDetailScreen extends ConsumerStatefulWidget {
 
 class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
     with SingleTickerProviderStateMixin, AppBarConfigMixin {
+  String _title = 'Producto';
+  String? _subtitle = 'Detalle e inventario';
+  Producto? _product;
+
   @override
   void configureAppBar() {
+    final canEdit =
+        ref
+            .read(authorizationStateProvider)
+            .value
+            ?.can(PermissionCode.productUpdate) ??
+        false;
     ref
         .read(appBarProvider.notifier)
         .setOptions(
-          title: 'Producto',
-          subtitle: 'Detalle e inventario',
+          title: _title,
+          subtitle: _subtitle,
           showBackButton: true,
+          actions: [
+            if (canEdit && _product != null)
+              IconButton(
+                key: const Key('pd_editar'),
+                tooltip: 'Editar producto',
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: _editProduct,
+              ),
+          ],
         );
+  }
+
+  void _editProduct() {
+    final product = _product;
+    if (product == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProductCreateScreen(productToEdit: product),
+      ),
+    );
+  }
+
+  void _syncAppBar(Producto product, String? path) {
+    if (_title == product.nombre &&
+        _subtitle == path &&
+        identical(_product, product)) {
+      return;
+    }
+    _title = product.nombre;
+    _subtitle = path;
+    _product = product;
+    Future.microtask(() {
+      if (mounted) configureAppBar();
+    });
   }
 
   late final TabController _tabController;
@@ -128,28 +174,54 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
             );
           }
 
+          final categorias = ref.watch(listCategoriasAllProvider).value ?? [];
+          final byId = {for (final c in categorias) c.id: c};
+          final cat = byId[product.categoriaId];
+          final parent = byId[cat?.categoriaPadreId];
+          final path = cat == null
+              ? 'Sin categoría'
+              : parent == null
+              ? cat.nombre
+              : '${parent.nombre} › ${cat.nombre}';
+          _syncAppBar(product, path);
+
           return Column(
             children: [
-              Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.bgSurface,
-                  border: Border(
-                    bottom: BorderSide(color: AppColors.borderDefault),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: AppColors.bgSurfaceMuted,
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                ),
-                child: TabBar(
-                  key: const Key('pd_tabs'),
-                  controller: _tabController,
-                  labelColor: AppColors.textBrand,
-                  unselectedLabelColor: AppColors.textSecondary,
-                  indicatorColor: AppColors.bgBrand,
-                  labelStyle: AppTypography.titleSmall,
-                  dividerColor: Colors.transparent,
-                  tabs: const [
-                    Tab(text: 'Información'),
-                    Tab(text: 'Precios'),
-                    Tab(text: 'Movimientos'),
-                  ],
+                  child: TabBar(
+                    key: const Key('pd_tabs'),
+                    controller: _tabController,
+                    labelColor: AppColors.textPrimary,
+                    unselectedLabelColor: AppColors.textSecondary,
+                    labelStyle: AppTypography.titleSmall,
+                    unselectedLabelStyle: AppTypography.bodyMedium,
+                    dividerColor: Colors.transparent,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicator: BoxDecoration(
+                      color: AppColors.bgSurface,
+                      borderRadius: BorderRadius.circular(9),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x14000000),
+                          blurRadius: 4,
+                          offset: Offset(0, 1),
+                        ),
+                      ],
+                    ),
+                    tabs: const [
+                      Tab(text: 'Información'),
+                      Tab(text: 'Precios'),
+                      Tab(text: 'Kardex'),
+                    ],
+                  ),
                 ),
               ),
               Expanded(
@@ -193,7 +265,36 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
             variants: _groupVariantRows(_applyEditedValues(variants)),
           ),
         ),
-        const DsSectionHeader('Stock por variante'),
+        Builder(
+          builder: (_) {
+            final bodegaId = widget.bodegaId;
+            final bodega = bodegaId == null || bodegaId.isEmpty
+                ? null
+                : ref.watch(bodegaByIdProvider(bodegaId)).value;
+            return Padding(
+              padding: const EdgeInsets.only(top: 20, bottom: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Stock por talla',
+                      style: AppTypography.titleMedium.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  if (bodega != null)
+                    Text(
+                      bodega.nombre,
+                      style: AppTypography.labelLarge.copyWith(
+                        color: AppColors.textBrand,
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
         variantsAsync.when(
           loading: () => const LinearProgressIndicator(),
           error: (e, _) => DsBanner(
@@ -211,6 +312,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                 title: 'Sin variantes registradas',
               );
             }
+            final sinCodigo = (product.codigoPersonalizado ?? '')
+                .trim()
+                .isEmpty;
             return Column(
               children: [
                 for (final variant in groupedVariants)
@@ -221,6 +325,18 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                       onEditPrice: canEditPrice ? _showEditPriceSheet : null,
                     ),
                   ),
+                if (sinCodigo) ...[
+                  const SizedBox(height: 4),
+                  DsBanner(
+                    key: const Key('pd_sin_codigo'),
+                    title: 'El producto no tiene código de barras',
+                    message: 'Asígnalo para venderlo escaneando.',
+                    tone: DsTone.info,
+                    icon: Icons.info_outline,
+                    actionLabel: canEditPrice ? 'Asignar' : null,
+                    onAction: canEditPrice ? _editProduct : null,
+                  ),
+                ],
               ],
             );
           },
@@ -635,108 +751,69 @@ class _ProductSummaryCard extends StatelessWidget {
       0,
       (s, v) => s + (_asDouble(v['stock']) ?? 0),
     );
-    final sizes = _realSizes(variants);
     final hasImage = product.imagenUrl != null && product.imagenUrl!.isNotEmpty;
 
     return DsCard(
       key: const Key('pd_resumen'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.all(12),
+      child: Row(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  width: 80,
-                  height: 80,
-                  color: AppColors.bgSurfaceMuted,
-                  child: hasImage
-                      ? Image.network(
-                          product.imagenUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const Icon(
-                            Icons.inventory_2_outlined,
-                            size: 32,
-                            color: AppColors.iconMuted,
-                          ),
-                        )
-                      : const Icon(
-                          Icons.inventory_2_outlined,
-                          size: 32,
-                          color: AppColors.iconMuted,
-                        ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(product.nombre, style: AppTypography.h3),
-                    const SizedBox(height: 4),
-                    Text(
-                      'SKU ${_displayCode(product.codigoPersonalizado, fallback: 'sin código')}',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        priceLabel,
-                        key: const Key('pd_precio_label'),
-                        style: AppTypography.titleLarge.copyWith(
-                          color: AppColors.textBrand,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          const Divider(height: 1),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _Metric(
-                  label: 'En stock',
-                  value: _formatQuantity(stock),
-                ),
-              ),
-              Expanded(
-                child: _Metric(label: 'Último costo', value: _money(cost)),
-              ),
-              Expanded(
-                child: _Metric(label: 'Variantes', value: '${variants.length}'),
-              ),
-            ],
-          ),
-          if (sizes.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final size in sizes.take(6)) DsBadge(size),
-                if (sizes.length > 6) DsBadge('+${sizes.length - 6}'),
-              ],
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: 56,
+              height: 56,
+              color: AppColors.bgSurfaceMuted,
+              child: hasImage
+                  ? Image.network(
+                      product.imagenUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    )
+                  : null,
             ),
-          ],
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: _Metric(
+              label: 'Stock',
+              value: '${_formatQuantity(stock)} und',
+            ),
+          ),
+          Expanded(
+            child: _Metric(
+              key: const Key('pd_precio_label'),
+              label: r'Precio C$',
+              value: _compactPrice(priceLabel),
+            ),
+          ),
+          Expanded(
+            child: _Metric(label: 'Costo', value: _compactPrice(_money(cost))),
+          ),
         ],
       ),
     );
   }
 }
 
+/// "C\$ 380.00 - C\$ 400.00" → "380–400"; "C\$ 200.00" → "C\$ 200".
+String _compactPrice(String label) {
+  final nums = RegExp(r'[\d,]+(?:\.\d+)?')
+      .allMatches(label)
+      .map((m) => double.tryParse(m.group(0)!.replaceAll(',', '')))
+      .whereType<double>()
+      .toList();
+  String f(double v) =>
+      v.truncateToDouble() == v ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+  if (nums.isEmpty) return label;
+  if (nums.length >= 2 && nums.first != nums.last) {
+    return '${f(nums.first)}–${f(nums.last)}';
+  }
+  return f(nums.first);
+}
+
 class _Metric extends StatelessWidget {
-  const _Metric({required this.label, required this.value});
+  const _Metric({super.key, required this.label, required this.value});
 
   final String label;
   final String value;
@@ -779,16 +856,55 @@ class _VariantStockCard extends StatelessWidget {
         : stock <= 3
         ? DsTone.warning
         : DsTone.success;
-    return DsListRow(
-      title: _displaySize(variant['talla']),
-      subtitle: '$priceLabel · ${_displayCode(variant['sku'])}',
-      leading: const DsIconTile(Icons.straighten_rounded, tone: DsTone.neutral),
-      trailing: DsBadge(
-        stock <= 0 ? 'Agotado' : '${_formatQuantity(stock)} uds',
-        tone: tone,
-      ),
+    final size = _displaySize(variant['talla']);
+    return DsCard(
+      key: Key('pd_variante_${variant['talla']}'),
       onTap: onEditPrice == null ? null : () => onEditPrice!(variant),
-      showChevron: onEditPrice != null,
+      semanticLabel:
+          '$size, $priceLabel, ${stock <= 0 ? 'agotada' : '${_formatQuantity(stock)} en stock'}',
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  size.toLowerCase().startsWith('talla') || size == 'General'
+                      ? size
+                      : 'Talla $size',
+                  style: AppTypography.titleSmall.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'SKU ${_displayCode(variant['sku'])}',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                priceLabel,
+                style: AppTypography.titleSmall.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              DsBadge(
+                stock <= 0 ? 'Agotada' : '${_formatQuantity(stock)} en stock',
+                tone: tone,
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1023,15 +1139,6 @@ String _formatQuantity(double value) {
   return value.truncateToDouble() == value
       ? value.toStringAsFixed(0)
       : value.toStringAsFixed(1);
-}
-
-List<String> _realSizes(List<Map<String, dynamic>> variants) {
-  return variants
-      .map((variant) => variant['talla']?.toString().trim())
-      .whereType<String>()
-      .where((size) => size.isNotEmpty && size != 'General')
-      .toSet()
-      .toList();
 }
 
 List<Map<String, dynamic>> _groupVariantRows(List<Map<String, dynamic>> rows) {
