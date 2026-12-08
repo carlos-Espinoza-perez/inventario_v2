@@ -11,6 +11,10 @@ import 'package:inventario_v2/core/utils/error_handler.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/auth_provider.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/authorization_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:inventario_v2/core/providers/auto_sync_provider.dart';
+import 'package:inventario_v2/core/utils/es_date.dart';
+import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
 
 class UserProfileScreen extends ConsumerStatefulWidget {
@@ -60,6 +64,9 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
   Widget build(BuildContext context) {
     final usuario = ref.watch(authControllerProvider.notifier).usuarioActual;
     final authState = ref.watch(authorizationStateProvider).value;
+    final bodega = ref.watch(currentBodegaProvider).value;
+    final sync = ref.watch(autoSyncProvider).value;
+    final version = ref.watch(_appVersionProvider).value;
     final canSeeAdmin =
         authState != null &&
         (authState.can(PermissionCode.staffRead) ||
@@ -74,147 +81,281 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
         .take(2)
         .map((p) => p[0].toUpperCase())
         .join();
+    final role = authState?.isAdmin ?? false
+        ? 'Administrador'
+        : _capitalize(authState?.role);
+
+    final syncText = sync == null
+        ? 'Datos pendientes y registro'
+        : sync.isSyncing
+        ? 'Sincronizando…'
+        : sync.lastError != null
+        ? 'Hubo un problema · toca para revisar'
+        : sync.pendingCount > 0
+        ? '${sync.pendingCount} cambios por subir'
+        : sync.lastSync != null
+        ? 'Al día · ${EsDate.hace(sync.lastSync!)}'
+        : 'Aún no se ha sincronizado';
 
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: [
-          DsCard(
-            key: const ValueKey('up_header'),
-            padding: const EdgeInsets.all(16),
-            child: Row(
+      body: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight - 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: AppColors.bgBrand,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    iniciales.isEmpty ? '?' : iniciales,
-                    style: AppTypography.titleLarge.copyWith(
-                      color: AppColors.textOnBrand,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                DsCard(
+                  key: const ValueKey('up_header'),
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
                     children: [
-                      Text(
-                        nombre,
-                        style: AppTypography.titleLarge.copyWith(
-                          color: AppColors.textPrimary,
+                      ExcludeSemantics(
+                        child: Container(
+                          width: 64,
+                          height: 64,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(
+                            color: AppColors.bgBrand,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            iniciales.isEmpty ? '?' : iniciales,
+                            style: AppTypography.titleLarge.copyWith(
+                              color: AppColors.textOnBrand,
+                            ),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        usuario?.correo ?? 'Sin correo',
-                        style: AppTypography.bodyMedium.copyWith(
-                          color: AppColors.textSecondary,
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              nombre,
+                              style: AppTypography.titleLarge.copyWith(
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              usuario?.correo ?? 'Sin correo',
+                              style: AppTypography.bodyMedium.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            if (role != null || bodega != null) ...[
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  if (role != null)
+                                    DsBadge(role, tone: DsTone.brand),
+                                  if (bodega != null)
+                                    DsBadge(
+                                      bodega.nombre,
+                                      tone: DsTone.neutral,
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                      if (authState?.isAdmin ?? false) ...[
-                        const SizedBox(height: 8),
-                        const DsBadge('Administrador', tone: DsTone.brand),
-                      ],
                     ],
                   ),
                 ),
+                const SizedBox(height: 24),
+                const DsSectionHeader('Cuenta'),
+                const SizedBox(height: 8),
+                _ProfileRow(
+                  key: const ValueKey('up_password'),
+                  icon: Icons.lock_outline,
+                  title: 'Cambiar contraseña',
+                  subtitle: 'Actualiza tu contraseña de acceso',
+                  onTap: () =>
+                      _showChangePasswordSheet(context, ref, usuario?.correo),
+                ),
+                _ProfileRow(
+                  key: const ValueKey('up_sync'),
+                  icon: Icons.sync,
+                  title: 'Sincronización',
+                  subtitle: syncText,
+                  onTap: () => context.push('/sync-status'),
+                ),
+                if (canSeeAdmin) ...[
+                  const SizedBox(height: 12),
+                  const DsSectionHeader('Negocio'),
+                  const SizedBox(height: 8),
+                  _ProfileRow(
+                    key: const ValueKey('up_admin'),
+                    icon: Icons.account_tree_outlined,
+                    title: 'Administración',
+                    subtitle: 'Personal, roles y bodegas',
+                    onTap: () => context.push('/admin'),
+                  ),
+                ],
+                const SizedBox(height: 32),
+                Center(
+                  child: TextButton.icon(
+                    key: const ValueKey('up_logout'),
+                    onPressed: _isLoggingOut ? null : _logout,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textDanger,
+                      minimumSize: const Size(0, 48),
+                      textStyle: AppTypography.titleSmall,
+                    ),
+                    icon: _isLoggingOut
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.logout),
+                    label: Text(
+                      _isLoggingOut ? 'Cerrando sesión…' : 'Cerrar sesión',
+                    ),
+                  ),
+                ),
+                if (version != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    version,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: 24),
-          const DsSectionHeader('Cuenta'),
-          const SizedBox(height: 8),
-          DsListRow(
-            key: const ValueKey('up_sync'),
-            title: 'Sincronización',
-            subtitle: 'Datos pendientes y registro del sistema',
-            leading: const DsIconTile(
-              Icons.cloud_sync_outlined,
-              tone: DsTone.brand,
-            ),
-            onTap: () => context.push('/sync-status'),
-          ),
-          const SizedBox(height: 8),
-          DsListRow(
-            key: const ValueKey('up_password'),
-            title: 'Cambiar contraseña',
-            subtitle: 'Actualiza tu contraseña de acceso',
-            leading: const DsIconTile(Icons.lock_reset, tone: DsTone.warning),
-            onTap: () => _showChangePasswordDialog(context, ref),
-          ),
-          if (canSeeAdmin) ...[
-            const SizedBox(height: 8),
-            DsListRow(
-              key: const ValueKey('up_admin'),
-              title: 'Administración',
-              subtitle: 'Personal, roles, bodegas y herramientas',
-              leading: const DsIconTile(
-                Icons.settings_outlined,
-                tone: DsTone.info,
-              ),
-              onTap: () => context.push('/admin'),
-            ),
-          ],
-          const SizedBox(height: 32),
-          OutlinedButton.icon(
-            key: const ValueKey('up_logout'),
-            onPressed: _isLoggingOut ? null : _logout,
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
-              foregroundColor: AppColors.textDanger,
-              side: const BorderSide(color: AppColors.borderDanger),
-            ),
-            icon: _isLoggingOut
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.logout),
-            label: Text(_isLoggingOut ? 'Cerrando sesión…' : 'Cerrar sesión'),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-void _showChangePasswordDialog(BuildContext context, WidgetRef ref) {
-  showDialog<void>(
+String? _capitalize(String? s) {
+  final t = s?.trim();
+  if (t == null || t.isEmpty) return null;
+  return t[0].toUpperCase() + t.substring(1);
+}
+
+final _appVersionProvider = FutureProvider.autoDispose<String>((ref) async {
+  final info = await PackageInfo.fromPlatform();
+  return 'Inventario v${info.version} · build ${info.buildNumber}';
+});
+
+class _ProfileRow extends StatelessWidget {
+  const _ProfileRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DsCard(
+        onTap: onTap,
+        semanticLabel: '$title. $subtitle',
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            DsIconTile(icon, tone: DsTone.brand),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTypography.titleMedium.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: AppColors.iconMuted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+void _showChangePasswordSheet(
+  BuildContext context,
+  WidgetRef ref,
+  String? correo,
+) {
+  showModalBottomSheet<void>(
     context: context,
-    barrierDismissible: false,
-    builder: (_) => _ChangePasswordDialog(ref: ref),
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: AppColors.bgSurface,
+    builder: (_) => _ChangePasswordSheet(ref: ref, correo: correo),
   );
 }
 
-class _ChangePasswordDialog extends StatefulWidget {
-  const _ChangePasswordDialog({required this.ref});
+class _ChangePasswordSheet extends StatefulWidget {
+  const _ChangePasswordSheet({required this.ref, required this.correo});
 
   final WidgetRef ref;
+  final String? correo;
 
   @override
-  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
+  State<_ChangePasswordSheet> createState() => _ChangePasswordSheetState();
 }
 
-class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
+class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
+  final _currentCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
   bool _isLoading = false;
-  bool _obscurePass = true;
-  bool _obscureConfirm = true;
   String? _dialogError;
+
+  bool get _askCurrent => widget.correo != null;
+  bool get _longEnough => _passwordCtrl.text.length >= 8;
+  bool get _hasNumber => RegExp(r'\d').hasMatch(_passwordCtrl.text);
+  bool get _isDifferent =>
+      _passwordCtrl.text.isNotEmpty &&
+      (!_askCurrent || _passwordCtrl.text != _currentCtrl.text);
+
+  @override
+  void initState() {
+    super.initState();
+    _passwordCtrl.addListener(() => setState(() {}));
+    _currentCtrl.addListener(() => setState(() {}));
+  }
 
   @override
   void dispose() {
+    _currentCtrl.dispose();
     _passwordCtrl.dispose();
     _confirmCtrl.dispose();
     super.dispose();
@@ -222,26 +363,39 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    if (!_longEnough || !_hasNumber || !_isDifferent) return;
 
     setState(() {
       _isLoading = true;
       _dialogError = null;
     });
 
+    final supabase = widget.ref.read(supabaseClientProvider);
     try {
-      final supabase = widget.ref.read(supabaseClientProvider);
+      if (_askCurrent) {
+        try {
+          await supabase.auth.signInWithPassword(
+            email: widget.correo!,
+            password: _currentCtrl.text,
+          );
+        } on AuthException {
+          if (!mounted) return;
+          setState(() {
+            _isLoading = false;
+            _dialogError = 'La contraseña actual no es correcta.';
+          });
+          return;
+        }
+      }
       await supabase.auth.updateUser(
         UserAttributes(password: _passwordCtrl.text),
       );
 
       if (!mounted) return;
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Contraseña actualizada correctamente'),
-          backgroundColor: AppColors.textSuccess,
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Contraseña actualizada')));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -251,105 +405,215 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
     }
   }
 
+  Widget _field({
+    required Key key,
+    required String label,
+    required TextEditingController controller,
+    String? Function(String?)? validator,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: AppTypography.titleSmall.copyWith(
+            color: AppColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        _PasswordField(
+          key: key,
+          label: label,
+          controller: controller,
+          enabled: !_isLoading,
+          validator: validator,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Cambiar contraseña'),
-      content: SizedBox(
-        width: 400,
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Ingresa tu nueva contraseña. Debe tener al menos 6 caracteres.',
-                  style: TextStyle(color: AppColors.textSecondary),
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + bottom),
+      child: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Cambiar contraseña',
+                style: AppTypography.h2.copyWith(color: AppColors.textPrimary),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _askCurrent
+                    ? 'Por seguridad, confirma tu contraseña actual.'
+                    : 'Escribe tu nueva contraseña.',
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
                 ),
-                if (_dialogError != null) ...[
-                  const SizedBox(height: 16),
-                  DsBanner(
-                    title: 'No se pudo cambiar',
-                    message: _dialogError!,
-                    tone: DsTone.danger,
-                    icon: Icons.error_outline,
-                  ),
-                ],
-                const SizedBox(height: 20),
-                TextFormField(
-                  controller: _passwordCtrl,
-                  obscureText: _obscurePass,
-                  enabled: !_isLoading,
-                  decoration: InputDecoration(
-                    labelText: 'Nueva contraseña',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      tooltip: _obscurePass
-                          ? 'Mostrar contraseña'
-                          : 'Ocultar contraseña',
-                      icon: Icon(
-                        _obscurePass ? Icons.visibility : Icons.visibility_off,
-                      ),
-                      onPressed: () =>
-                          setState(() => _obscurePass = !_obscurePass),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.length < 6) {
-                      return 'La contraseña debe tener al menos 6 caracteres';
-                    }
-                    return null;
-                  },
-                ),
+              ),
+              if (_dialogError != null) ...[
                 const SizedBox(height: 16),
-                TextFormField(
-                  controller: _confirmCtrl,
-                  obscureText: _obscureConfirm,
-                  enabled: !_isLoading,
-                  decoration: InputDecoration(
-                    labelText: 'Confirmar contraseña',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscureConfirm
-                            ? Icons.visibility
-                            : Icons.visibility_off,
-                      ),
-                      onPressed: () =>
-                          setState(() => _obscureConfirm = !_obscureConfirm),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value != _passwordCtrl.text) {
-                      return 'Las contraseñas no coinciden';
-                    }
-                    return null;
-                  },
+                DsBanner(
+                  title: 'No se pudo cambiar',
+                  message: _dialogError!,
+                  tone: DsTone.danger,
+                  icon: Icons.error_outline,
                 ),
               ],
-            ),
+              const SizedBox(height: 16),
+              if (_askCurrent) ...[
+                _field(
+                  key: const ValueKey('up_pw_actual'),
+                  label: 'Contraseña actual',
+                  controller: _currentCtrl,
+                  validator: (v) => (v == null || v.isEmpty)
+                      ? 'Escribe tu contraseña actual'
+                      : null,
+                ),
+                const SizedBox(height: 16),
+              ],
+              _field(
+                key: const ValueKey('up_pw_nueva'),
+                label: 'Nueva contraseña',
+                controller: _passwordCtrl,
+              ),
+              const SizedBox(height: 8),
+              _Rule(ok: _longEnough, text: '8 caracteres o más'),
+              _Rule(ok: _hasNumber, text: 'Incluye al menos un número'),
+              if (_askCurrent)
+                _Rule(ok: _isDifferent, text: 'Distinta a la actual'),
+              const SizedBox(height: 16),
+              _field(
+                key: const ValueKey('up_pw_confirmar'),
+                label: 'Confirmar nueva contraseña',
+                controller: _confirmCtrl,
+                validator: (v) => v != _passwordCtrl.text
+                    ? 'Las contraseñas no coinciden'
+                    : null,
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      key: const ValueKey('up_pw_cancelar'),
+                      onPressed: _isLoading
+                          ? null
+                          : () => Navigator.pop(context),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                      child: const Text('Cancelar'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      key: const ValueKey('up_pw_guardar'),
+                      onPressed:
+                          _isLoading ||
+                              !_longEnough ||
+                              !_hasNumber ||
+                              !_isDifferent
+                          ? null
+                          : _submit,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Actualizar'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
-      actions: [
-        if (!_isLoading)
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
-          ),
-        FilledButton(
-          key: const ValueKey('up_pw_guardar'),
-          onPressed: _isLoading ? null : _submit,
-          child: _isLoading
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Actualizar'),
+    );
+  }
+}
+
+class _Rule extends StatelessWidget {
+  const _Rule({required this.ok, required this.text});
+
+  final bool ok;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = ok ? AppColors.textBrand : AppColors.textMuted;
+    return Semantics(
+      label: '$text: ${ok ? 'cumple' : 'pendiente'}',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          children: [
+            Icon(
+              ok ? Icons.check_circle_outline : Icons.radio_button_unchecked,
+              size: 16,
+              color: color,
+            ),
+            const SizedBox(width: 8),
+            Text(text, style: AppTypography.bodySmall.copyWith(color: color)),
+          ],
         ),
-      ],
+      ),
+    );
+  }
+}
+
+class _PasswordField extends StatefulWidget {
+  const _PasswordField({
+    super.key,
+    required this.label,
+    required this.controller,
+    required this.enabled,
+    this.validator,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final bool enabled;
+  final String? Function(String?)? validator;
+
+  @override
+  State<_PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<_PasswordField> {
+  bool _obscure = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: widget.controller,
+      obscureText: _obscure,
+      enabled: widget.enabled,
+      autocorrect: false,
+      enableSuggestions: false,
+      validator: widget.validator,
+      decoration: InputDecoration(
+        hintText: widget.label,
+        prefixIcon: const Icon(Icons.lock_outline),
+        suffixIcon: IconButton(
+          tooltip: _obscure ? 'Mostrar contraseña' : 'Ocultar contraseña',
+          icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+          onPressed: () => setState(() => _obscure = !_obscure),
+        ),
+      ),
     );
   }
 }

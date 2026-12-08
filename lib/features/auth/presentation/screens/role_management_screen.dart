@@ -12,6 +12,7 @@ import 'package:inventario_v2/features/auth/presentation/providers/authorization
 import 'package:inventario_v2/core/theme/app_colors.dart';
 import 'package:inventario_v2/core/theme/app_typography.dart';
 import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
+import 'package:inventario_v2/features/auth/presentation/screens/admin_hub_screen.dart';
 
 final roleManagementDataProvider =
     FutureProvider.autoDispose<RoleManagementDataDrift>((ref) async {
@@ -42,7 +43,7 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
         .read(appBarProvider.notifier)
         .setOptions(
           title: 'Roles y permisos',
-          subtitle: 'Controla el acceso por pantalla y acción',
+          subtitle: 'Qué puede hacer cada persona',
           showBackButton: true,
         );
   }
@@ -57,6 +58,11 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
   Widget build(BuildContext context) {
     final authorization = ref.watch(authorizationStateProvider).value;
     final dataAsync = ref.watch(roleManagementDataProvider);
+    final users = ref.watch(adminHubDataProvider).value?.users ?? const [];
+    final peopleByRole = <String, int>{};
+    for (final u in users.where((u) => u.estado)) {
+      peopleByRole[u.rolId] = (peopleByRole[u.rolId] ?? 0) + 1;
+    }
     final canCreate = authorization?.can(PermissionCode.roleCreate) ?? false;
 
     return Scaffold(
@@ -76,7 +82,7 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
                   key: const ValueKey('rm_nuevo'),
                   onPressed: () => _showRoleDialog(),
                   icon: const Icon(Icons.add),
-                  label: const Text('Nuevo rol'),
+                  label: const Text('Crear rol'),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
                   ),
@@ -116,19 +122,12 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
-              const DsBanner(
-                title: 'Permisos por rol',
-                message:
-                    'Cada rol define qué puede ver, crear, editar o borrar su personal.',
-                tone: DsTone.info,
-                icon: Icons.verified_user_outlined,
-              ),
-              const SizedBox(height: 16),
               ...data.roles.map(
                 (role) => _RoleCard(
                   key: ValueKey('rm_rol_${role.id}'),
                   role: role,
                   enabledCodes: accessByRole[role.id] ?? <String>{},
+                  people: peopleByRole[role.id] ?? 0,
                   canEdit:
                       authorization?.can(PermissionCode.roleUpdate) ?? false,
                   canDelete:
@@ -359,6 +358,7 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
 class _RoleCard extends StatelessWidget {
   final Role role;
   final Set<String> enabledCodes;
+  final int people;
   final bool canEdit;
   final bool canDelete;
   final VoidCallback onEdit;
@@ -368,102 +368,211 @@ class _RoleCard extends StatelessWidget {
     super.key,
     required this.role,
     required this.enabledCodes,
+    required this.people,
     required this.canEdit,
     required this.canDelete,
     required this.onEdit,
     required this.onDelete,
   });
 
+  static String _verbs(List<String> labels) {
+    final verbs = labels
+        .map((l) => l.split(' ').first.toLowerCase())
+        .toSet()
+        .toList();
+    if (verbs.isEmpty) return '';
+    verbs[0] = verbs[0][0].toUpperCase() + verbs[0].substring(1);
+    if (verbs.length == 1) return verbs.first;
+    return '${verbs.sublist(0, verbs.length - 1).join(', ')} y ${verbs.last}';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final peopleText = people == 1 ? '1 persona' : '$people personas';
+    final title = Text(
+      role.nombre,
+      style: AppTypography.titleMedium.copyWith(color: AppColors.textPrimary),
+    );
+    TextStyle sub() =>
+        AppTypography.bodySmall.copyWith(color: AppColors.textSecondary);
+
+    if (role.userAdmin) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: DsCard(
+          padding: const EdgeInsets.all(16),
+          semanticLabel:
+              '${role.nombre}. Acceso total, no editable. $peopleText',
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    title,
+                    const SizedBox(height: 2),
+                    Text('Acceso total · no editable', style: sub()),
+                  ],
+                ),
+              ),
+              DsBadge(peopleText, tone: DsTone.brand),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final total = permissionSections.fold<int>(
+      0,
+      (a, s) => a + s.permissions.length,
+    );
+    final on = permissionSections.fold<int>(
+      0,
+      (a, s) =>
+          a + s.permissions.where((p) => enabledCodes.contains(p.code)).length,
+    );
     final sections = permissionSections
-        .map((section) {
-          final total = section.permissions.length;
-          final on = section.permissions
-              .where((p) => enabledCodes.contains(p.code))
-              .length;
-          return (title: section.title, on: on, total: total);
-        })
-        .where((s) => s.on > 0)
+        .map(
+          (s) => (
+            section: s,
+            labels: s.permissions
+                .where((p) => enabledCodes.contains(p.code))
+                .map((p) => p.label)
+                .toList(),
+          ),
+        )
+        .where((e) => e.labels.isNotEmpty)
         .toList();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 12),
       child: DsCard(
-        padding: const EdgeInsets.fromLTRB(16, 12, 4, 16),
+        padding: EdgeInsets.zero,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                DsIconTile(
-                  role.userAdmin
-                      ? Icons.workspace_premium_outlined
-                      : Icons.badge_outlined,
-                  tone: role.userAdmin ? DsTone.brand : DsTone.info,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        role.nombre,
-                        style: AppTypography.titleMedium.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        role.userAdmin
-                            ? 'Acceso total al sistema'
-                            : '${enabledCodes.length} permisos activos',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (canEdit)
-                  IconButton(
-                    key: ValueKey('rm_editar_${role.id}'),
-                    onPressed: onEdit,
-                    icon: const Icon(Icons.edit_outlined),
-                    tooltip: 'Editar ${role.nombre}',
-                  ),
-                if (canDelete && onDelete != null)
-                  IconButton(
-                    key: ValueKey('rm_eliminar_${role.id}'),
-                    onPressed: onDelete,
-                    icon: Icon(
-                      Icons.delete_outline,
-                      color: AppColors.iconDanger,
-                    ),
-                    tooltip: 'Desactivar ${role.nombre}',
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: role.userAdmin
-                    ? const [DsBadge('Acceso total', tone: DsTone.brand)]
-                    : sections.isEmpty
-                    ? const [DsBadge('Sin permisos', tone: DsTone.warning)]
-                    : sections
-                          .map(
-                            (s) => DsBadge(
-                              '${s.title} ${s.on}/${s.total}',
-                              tone: s.on == s.total
-                                  ? DsTone.success
-                                  : DsTone.neutral,
-                            ),
-                          )
-                          .toList(),
+            InkWell(
+              key: ValueKey('rm_editar_${role.id}'),
+              onTap: canEdit ? onEdit : null,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(16),
               ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 4, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          title,
+                          const SizedBox(height: 2),
+                          Text(
+                            '$on de $total permisos · $peopleText',
+                            style: sub(),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (canDelete && onDelete != null)
+                      PopupMenuButton<String>(
+                        key: ValueKey('rm_menu_${role.id}'),
+                        tooltip: 'Acciones para ${role.nombre}',
+                        onSelected: (v) =>
+                            v == 'editar' ? onEdit() : onDelete!(),
+                        itemBuilder: (_) => [
+                          if (canEdit)
+                            const PopupMenuItem(
+                              value: 'editar',
+                              child: ListTile(
+                                leading: Icon(Icons.edit_outlined),
+                                title: Text('Editar'),
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                            ),
+                          PopupMenuItem(
+                            value: 'eliminar',
+                            child: ListTile(
+                              leading: Icon(
+                                Icons.delete_outline,
+                                color: AppColors.iconDanger,
+                              ),
+                              title: Text(
+                                'Desactivar',
+                                style: TextStyle(color: AppColors.textDanger),
+                              ),
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ),
+                        ],
+                      )
+                    else if (canEdit)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: Icon(
+                          Icons.chevron_right,
+                          color: AppColors.iconMuted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: sections.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Este rol todavía no tiene permisos.',
+                        style: sub(),
+                      ),
+                    )
+                  : Column(
+                      children: [
+                        for (var i = 0; i < sections.length; i++) ...[
+                          if (i > 0)
+                            Divider(
+                              height: 1,
+                              indent: 32,
+                              color: AppColors.borderDefault,
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  sections[i].section.icon,
+                                  size: 20,
+                                  color: AppColors.iconBrand,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        sections[i].section.title,
+                                        style: AppTypography.titleSmall
+                                            .copyWith(
+                                              color: AppColors.textPrimary,
+                                            ),
+                                      ),
+                                      Text(
+                                        _verbs(sections[i].labels),
+                                        style: sub(),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
             ),
           ],
         ),

@@ -28,15 +28,10 @@ class _SyncStatusScreenState extends ConsumerState<SyncStatusScreen>
           showBackButton: true,
           actions: [
             IconButton(
-              icon: const Icon(Icons.receipt_long_outlined),
+              key: const ValueKey('ss_historial'),
+              icon: const Icon(Icons.history),
               onPressed: () => context.push('/log-viewer'),
               tooltip: 'Registro del sistema',
-            ),
-            IconButton(
-              icon: const Icon(Icons.refresh),
-              onPressed: () =>
-                  ref.read(syncStatusReportProvider.notifier).refreshStats(),
-              tooltip: 'Recargar contadores',
             ),
           ],
         );
@@ -48,6 +43,11 @@ class _SyncStatusScreenState extends ConsumerState<SyncStatusScreen>
     Future.microtask(configureAppBar);
   }
 
+  Future<void> _syncNow() async {
+    await ref.read(autoSyncProvider.notifier).runFullSync();
+    await ref.read(syncStatusReportProvider.notifier).refreshStats();
+  }
+
   @override
   Widget build(BuildContext context) {
     final syncState = ref.watch(autoSyncProvider);
@@ -56,24 +56,30 @@ class _SyncStatusScreenState extends ConsumerState<SyncStatusScreen>
     final lastError = syncState.value?.lastError;
 
     final statsAsync = ref.watch(syncStatusReportProvider);
-    final stats = statsAsync.value ?? const [];
+    final stats = statsAsync.value ?? const <TableSyncStats>[];
     final pending = stats.fold<int>(0, (a, s) => a + s.pending);
     final errors = stats.fold<int>(0, (a, s) => a + s.errors);
 
     final (statusTitle, statusTone, statusIcon) = isSyncing
         ? ('Sincronizando…', DsTone.info, Icons.sync)
-        : lastError != null
-        ? ('Hubo un problema', DsTone.danger, Icons.cloud_off_outlined)
+        : lastError != null || errors > 0
+        ? ('Hubo un problema', DsTone.danger, Icons.error_outline)
         : pending > 0
         ? ('Hay cambios por subir', DsTone.warning, Icons.cloud_upload_outlined)
-        : ('Todo sincronizado', DsTone.success, Icons.cloud_done_outlined);
+        : ('Todo sincronizado', DsTone.success, Icons.check_circle_outline);
+
+    final when = lastSync != null
+        ? 'Última vez ${EsDate.diaHora(lastSync)}'
+        : 'Aún no se ha sincronizado';
+    final pendingText = pending == 1
+        ? '1 cambio pendiente'
+        : '$pending cambios pendientes';
 
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
       body: RefreshIndicator(
-        onRefresh: () async {
-          await ref.read(syncStatusReportProvider.notifier).refreshStats();
-        },
+        onRefresh: () =>
+            ref.read(syncStatusReportProvider.notifier).refreshStats(),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -98,10 +104,9 @@ class _SyncStatusScreenState extends ConsumerState<SyncStatusScreen>
                                 color: AppColors.textPrimary,
                               ),
                             ),
+                            const SizedBox(height: 2),
                             Text(
-                              lastSync != null
-                                  ? 'Última vez ${EsDate.hora(lastSync)}'
-                                  : 'Esperando el primer ciclo',
+                              '$when · $pendingText',
                               style: AppTypography.bodySmall.copyWith(
                                 color: AppColors.textSecondary,
                               ),
@@ -121,53 +126,43 @@ class _SyncStatusScreenState extends ConsumerState<SyncStatusScreen>
                     ),
                   ],
                   const SizedBox(height: 16),
-                  FilledButton.icon(
-                    key: const ValueKey('ss_sincronizar'),
-                    onPressed: isSyncing
-                        ? null
-                        : () async {
-                            await ref
-                                .read(autoSyncProvider.notifier)
-                                .runFullSync();
-                            await ref
-                                .read(syncStatusReportProvider.notifier)
-                                .refreshStats();
-                          },
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                    ),
-                    icon: const Icon(Icons.cloud_sync_outlined),
-                    label: const Text('Sincronizar ahora'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      OutlinedButton.icon(
+                        key: const ValueKey('ss_sincronizar'),
+                        onPressed: isSyncing ? null : _syncNow,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                        icon: isSyncing
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.sync),
+                        label: const Text('Sincronizar ahora'),
+                      ),
+                      TextButton.icon(
+                        key: const ValueKey('ss_ver_registro'),
+                        onPressed: () => context.push('/log-viewer'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                        icon: const Icon(Icons.receipt_long_outlined),
+                        label: const Text('Ver registro'),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: DsKpiCard(
-                    key: const ValueKey('ss_kpi_pendientes'),
-                    label: 'Por subir',
-                    value: '$pending',
-                    icon: Icons.cloud_upload_outlined,
-                    tone: pending > 0 ? DsTone.warning : DsTone.neutral,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: DsKpiCard(
-                    key: const ValueKey('ss_kpi_errores'),
-                    label: 'Con error',
-                    value: '$errors',
-                    icon: Icons.error_outline,
-                    tone: errors > 0 ? DsTone.danger : DsTone.neutral,
-                  ),
-                ),
-              ],
-            ),
             const SizedBox(height: 24),
-            const DsSectionHeader('Detalle por tabla'),
+            const DsSectionHeader('Datos en este dispositivo'),
             const SizedBox(height: 8),
             ...statsAsync.when(
               loading: () => const [
@@ -184,71 +179,80 @@ class _SyncStatusScreenState extends ConsumerState<SyncStatusScreen>
                   icon: Icons.error_outline,
                 ),
               ],
-              data: (stats) => stats
-                  .map(
-                    (s) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: DsCard(
-                        key: ValueKey('ss_tabla_${s.tableName}'),
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    s.displayName,
-                                    style: AppTypography.titleSmall.copyWith(
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  '${s.total}',
-                                  style: AppTypography.titleSmall.copyWith(
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Text(
-                              s.tableName,
-                              style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                if (s.synced > 0)
-                                  DsBadge(
-                                    '${s.synced} en la nube',
-                                    tone: DsTone.success,
-                                  ),
-                                if (s.pending > 0)
-                                  DsBadge(
-                                    '${s.pending} por subir',
-                                    tone: DsTone.warning,
-                                  ),
-                                if (s.errors > 0)
-                                  DsBadge(
-                                    '${s.errors} con error',
-                                    tone: DsTone.danger,
-                                  ),
-                                if (s.total == 0)
-                                  const DsBadge('Vacía', tone: DsTone.neutral),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  )
-                  .toList(),
+              data: (stats) => [
+                DsCard(
+                  key: const ValueKey('ss_tablas'),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < stats.length; i++) ...[
+                        if (i > 0)
+                          Divider(height: 1, color: AppColors.borderDefault),
+                        _TableRow(stats: stats[i]),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Si un número no coincide, la fila se marca en amarillo; '
+                  'toca «Sincronizar ahora» para subir los cambios.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TableRow extends StatelessWidget {
+  const _TableRow({required this.stats});
+
+  final TableSyncStats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = stats;
+    final (badge, tone) = s.errors > 0
+        ? ('${s.errors} con error', DsTone.danger)
+        : s.pending > 0
+        ? ('${s.pending} por subir', DsTone.warning)
+        : ('Al día', DsTone.success);
+
+    return Semantics(
+      container: true,
+      child: Padding(
+        key: ValueKey('ss_tabla_${s.tableName}'),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.displayName,
+                    style: AppTypography.titleSmall.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${s.total} en el teléfono · ${s.synced} en la nube',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            DsBadge(badge, tone: tone),
           ],
         ),
       ),

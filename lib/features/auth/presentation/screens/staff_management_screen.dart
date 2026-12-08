@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:inventario_v2/core/constants/permission_codes.dart';
 import 'package:inventario_v2/core/db/app_database.dart';
 import 'package:inventario_v2/core/db/models/auth_admin_models.dart';
@@ -46,13 +45,16 @@ class StaffManagementScreen extends ConsumerStatefulWidget {
 
 class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
     with AppBarConfigMixin {
+  String _query = '';
+  _StaffFilter _filter = _StaffFilter.activos;
+
   @override
   void configureAppBar() {
     ref
         .read(appBarProvider.notifier)
         .setOptions(
-          title: 'Personal y accesos',
-          subtitle: 'Usuarios, roles y bodegas asignadas',
+          title: 'Personal',
+          subtitle: 'Quién entra y en qué bodegas',
           showBackButton: true,
         );
   }
@@ -70,7 +72,6 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
 
     final canUpdate = authorization?.can(PermissionCode.staffUpdate) ?? false;
     final canDelete = authorization?.can(PermissionCode.staffDelete) ?? false;
-    final canReadRoles = authorization?.can(PermissionCode.roleRead) ?? false;
 
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
@@ -87,8 +88,8 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
             onPressed: dataAsync.hasValue
                 ? () => _showUserDialog(dataAsync.requireValue)
                 : null,
-            icon: const Icon(Icons.person_add_alt_1),
-            label: const Text('Nuevo personal'),
+            icon: const Icon(Icons.add),
+            label: const Text('Agregar persona'),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
             ),
@@ -117,62 +118,74 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
                 .putIfAbsent(assignment.usuarioId, () => [])
                 .add(assignment);
           }
-          final pending = data.users
-              .where((u) => u.passwordHash == null)
-              .length;
+          final counts = {
+            for (final f in _StaffFilter.values)
+              f: data.users.where(f.matches).length,
+          };
+          final q = _query.trim().toLowerCase();
+          final visible = data.users.where((u) {
+            if (!_filter.matches(u)) return false;
+            if (q.isEmpty) return true;
+            return u.nombreCompleto.toLowerCase().contains(q) ||
+                (u.correo?.toLowerCase().contains(q) ?? false);
+          }).toList();
 
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(staffAdminDataProvider),
             child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: DsKpiCard(
-                        key: const ValueKey('sm_kpi_personal'),
-                        label: 'Personal',
-                        value: '${data.users.length}',
-                        icon: Icons.groups_2_outlined,
-                        tone: DsTone.brand,
-                      ),
+                TextField(
+                  key: const ValueKey('sm_buscar'),
+                  decoration: InputDecoration(
+                    hintText: 'Buscar por nombre o correo',
+                    prefixIcon: const Icon(Icons.search),
+                    filled: true,
+                    fillColor: AppColors.bgSurfaceMuted,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DsKpiCard(
-                        key: const ValueKey('sm_kpi_pendientes'),
-                        label: 'Por activar',
-                        value: '$pending',
-                        icon: Icons.mark_email_unread_outlined,
-                        tone: pending > 0 ? DsTone.warning : DsTone.neutral,
-                      ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
                     ),
-                  ],
+                  ),
+                  onChanged: (v) => setState(() => _query = v),
                 ),
-                if (canReadRoles) ...[
-                  const SizedBox(height: 12),
-                  DsListRow(
-                    key: const ValueKey('sm_roles'),
-                    title: 'Roles y permisos',
-                    subtitle: '${data.roles.length} roles configurados',
-                    leading: const DsIconTile(
-                      Icons.admin_panel_settings_outlined,
-                      tone: DsTone.info,
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final f in _StaffFilter.values) ...[
+                        if (f.index > 0) const SizedBox(width: 8),
+                        _FilterPill(
+                          key: ValueKey('sm_filtro_${f.name}'),
+                          label: '${f.label} · ${counts[f]}',
+                          selected: _filter == f,
+                          onTap: () => setState(() => _filter = f),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (visible.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: DsEmptyState(
+                      title: q.isNotEmpty
+                          ? 'Sin coincidencias'
+                          : 'No hay personas en «${_filter.label.toLowerCase()}»',
+                      description: q.isNotEmpty
+                          ? 'Prueba con otro nombre o correo.'
+                          : 'Cambia de filtro o agrega a alguien de tu equipo.',
+                      icon: Icons.groups_2_outlined,
                     ),
-                    onTap: () => context.push('/role-management'),
                   ),
-                ],
-                const SizedBox(height: 24),
-                const DsSectionHeader('Equipo'),
-                const SizedBox(height: 8),
-                if (data.users.isEmpty)
-                  const DsEmptyState(
-                    title: 'Aún no hay personal',
-                    description:
-                        'Agrega a tu equipo para que pueda vender y registrar inventario.',
-                    icon: Icons.groups_2_outlined,
-                  ),
-                ...data.users.map((user) {
+                ...visible.map((user) {
                   final role = roleById[user.rolId];
                   final warehouseNames =
                       (assignmentsByUser[user.id] ?? const [])
@@ -206,6 +219,14 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
                         : null,
                   );
                 }),
+                const SizedBox(height: 4),
+                const DsBanner(
+                  title: 'Invita a tu equipo',
+                  message:
+                      'Cada persona entra con su correo y solo ve las bodegas que le asignes.',
+                  tone: DsTone.info,
+                  icon: Icons.info_outline,
+                ),
               ],
             ),
           );
@@ -759,6 +780,55 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
   }
 }
 
+enum _StaffFilter {
+  activos('Activos'),
+  invitados('Invitados'),
+  inactivos('Inactivos');
+
+  const _StaffFilter(this.label);
+  final String label;
+
+  bool matches(Usuario u) => switch (this) {
+    _StaffFilter.activos => u.estado && u.passwordHash != null,
+    _StaffFilter.invitados => u.estado && u.passwordHash == null,
+    _StaffFilter.inactivos => !u.estado,
+  };
+}
+
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilterChip(
+      label: Text(label),
+      selected: selected,
+      showCheckmark: true,
+      checkmarkColor: AppColors.textOnBrand,
+      selectedColor: AppColors.bgBrand,
+      backgroundColor: AppColors.bgSurface,
+      labelStyle: AppTypography.labelLarge.copyWith(
+        color: selected ? AppColors.textOnBrand : AppColors.textPrimary,
+      ),
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? AppColors.bgBrand : AppColors.borderDefault,
+        ),
+      ),
+      onSelected: (_) => onTap(),
+    );
+  }
+}
+
 enum _StaffAction { edit, resetPassword, resendInvitation, disable }
 
 class _StaffRow extends StatelessWidget {
@@ -801,17 +871,17 @@ class _StaffRow extends StatelessWidget {
         onDisable != null;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 12),
       child: DsCard(
-        padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+        padding: const EdgeInsets.fromLTRB(16, 16, 4, 16),
         onTap: onEdit,
         semanticLabel: user.nombreCompleto,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 48,
+              height: 48,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
                 color: AppColors.bgBrandSubtle,
@@ -819,7 +889,7 @@ class _StaffRow extends StatelessWidget {
               ),
               child: Text(
                 iniciales.isEmpty ? '?' : iniciales,
-                style: AppTypography.titleSmall.copyWith(
+                style: AppTypography.titleMedium.copyWith(
                   color: AppColors.textBrand,
                 ),
               ),
@@ -837,13 +907,14 @@ class _StaffRow extends StatelessWidget {
                       color: AppColors.textPrimary,
                     ),
                   ),
+                  const SizedBox(height: 2),
                   Text(
                     user.correo ?? 'Sin correo',
                     style: AppTypography.bodySmall.copyWith(
                       color: AppColors.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
@@ -854,8 +925,10 @@ class _StaffRow extends StatelessWidget {
                             ? DsTone.warning
                             : isAdmin
                             ? DsTone.brand
-                            : DsTone.info,
+                            : DsTone.neutral,
                       ),
+                      for (final w in warehouses)
+                        DsBadge(w, tone: DsTone.neutral),
                       if (user.passwordHash == null)
                         const DsBadge(
                           'Invitación pendiente',
@@ -863,27 +936,6 @@ class _StaffRow extends StatelessWidget {
                         ),
                       if (!user.estado)
                         const DsBadge('Inactivo', tone: DsTone.danger),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.warehouse_outlined,
-                        size: 14,
-                        color: AppColors.iconMuted,
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          warehouses.isEmpty
-                              ? 'Sin bodegas'
-                              : warehouses.join(', '),
-                          style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ],
