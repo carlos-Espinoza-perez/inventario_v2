@@ -11,19 +11,21 @@ import 'package:inventario_v2/core/services/app_logger.dart';
 import 'package:inventario_v2/features/inventory/data/providers/inventario_provider.dart';
 import 'package:inventario_v2/features/inventory/presentation/widgets/product_label_widget.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/utils/money.dart';
 
 class ProductEntryArgs {
   final String productId;
   final String categoriaId;
   final String? preferredBarcode;
-  
+
   ProductEntryArgs({
-    required this.productId, 
+    required this.productId,
     required this.categoriaId,
     this.preferredBarcode,
   });
-  
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -31,9 +33,10 @@ class ProductEntryArgs {
           productId == other.productId &&
           categoriaId == other.categoriaId &&
           preferredBarcode == other.preferredBarcode;
-          
+
   @override
-  int get hashCode => productId.hashCode ^ categoriaId.hashCode ^ preferredBarcode.hashCode;
+  int get hashCode =>
+      productId.hashCode ^ categoriaId.hashCode ^ preferredBarcode.hashCode;
 }
 
 class ProductEntryData {
@@ -44,7 +47,7 @@ class ProductEntryData {
   final double ultimoPrecioVenta;
   final int stockActual;
   final bool hasRealBarcode;
-  
+
   ProductEntryData({
     required this.producto,
     required this.tallasDisponibles,
@@ -56,11 +59,8 @@ class ProductEntryData {
   });
 }
 
-final productEntryDataProvider =
-    FutureProvider.autoDispose.family<ProductEntryData, ProductEntryArgs>((
-      ref,
-      args,
-    ) async {
+final productEntryDataProvider = FutureProvider.autoDispose
+    .family<ProductEntryData, ProductEntryArgs>((ref, args) async {
       final db = ref.read(driftDatabaseProvider);
       final repoInventario = ref.read(inventarioRepositoryProvider);
 
@@ -100,15 +100,23 @@ final productEntryDataProvider =
         }
       }
 
-      bool hasRealBarcode = args.preferredBarcode != null && args.preferredBarcode!.isNotEmpty;
+      bool hasRealBarcode =
+          args.preferredBarcode != null && args.preferredBarcode!.isNotEmpty;
 
-      final variantes = await db.inventoryDao.getVariantesByProductoId(args.productId);
+      final variantes = await db.inventoryDao.getVariantesByProductoId(
+        args.productId,
+      );
       if (variantes.isNotEmpty) {
         if (variantes.any((v) => !v.sku.toUpperCase().startsWith('GEN-'))) {
           hasRealBarcode = true;
         }
-        final dbTallas = variantes.map((v) => v.talla).whereType<String>().toSet().toList();
-        if (dbTallas.isNotEmpty && !(dbTallas.length == 1 && dbTallas.first == 'General')) {
+        final dbTallas = variantes
+            .map((v) => v.talla)
+            .whereType<String>()
+            .toSet()
+            .toList();
+        if (dbTallas.isNotEmpty &&
+            !(dbTallas.length == 1 && dbTallas.first == 'General')) {
           tallas = {...tallas, ...dbTallas}.toList();
         }
       }
@@ -202,7 +210,8 @@ class _ProductDetailEntryScreenState
     double startPrice = widget.initialPrice ?? 0.0;
 
     if (startCost == 0 && data.ultimoCosto > 0) startCost = data.ultimoCosto;
-    if (startPrice == 0 && data.ultimoPrecioVenta > 0) startPrice = data.ultimoPrecioVenta;
+    if (startPrice == 0 && data.ultimoPrecioVenta > 0)
+      startPrice = data.ultimoPrecioVenta;
 
     String startMarginStr = "";
 
@@ -291,34 +300,27 @@ class _ProductDetailEntryScreenState
       preferredBarcode: widget.preferredBarcode,
     );
     final asyncData = ref.watch(productEntryDataProvider(args));
-
     final groupedItems = _getGroupedItems();
 
     return Scaffold(
-      backgroundColor: AppColors.gray50,
+      backgroundColor: AppColors.bgCanvas,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: AppColors.bgBrand,
-        elevation: 0,
         title: asyncData.when(
-          loading: () =>
-              const Text("Cargando...", style: TextStyle(color: Colors.white)),
-          error: (_, _) =>
-              const Text("Error", style: TextStyle(color: Colors.white)),
+          loading: () => const Text('Cargando…'),
+          error: (_, _) => const Text('Agregar tallas'),
           data: (data) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "Generar Etiquetas",
-                style: TextStyle(fontSize: 12, color: Colors.white70),
+              Text(
+                'Agregar tallas',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
               Text(
                 data.producto.nombre,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: Colors.white,
-                ),
+                style: AppTypography.titleMedium,
                 overflow: TextOverflow.ellipsis,
               ),
             ],
@@ -326,32 +328,46 @@ class _ProductDetailEntryScreenState
         ),
         actions: [
           IconButton(
+            tooltip: 'Cerrar',
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.close, color: Colors.white),
+            icon: const Icon(Icons.close_rounded),
           ),
         ],
       ),
-
-      floatingActionButton: _generatedItems.isNotEmpty
-          ? FloatingActionButton.extended(
-              onPressed: () => asyncData.hasValue
-                  ? _finishProductEntry(asyncData.value!)
-                  : null,
-              backgroundColor: AppColors.teal900,
-              icon: const Icon(Icons.save, color: Colors.white),
-              label: Text(
-                "GUARDAR (${_generatedItems.length})",
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
+      bottomNavigationBar: _generatedItems.isEmpty
+          ? null
+          : SafeArea(
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                decoration: const BoxDecoration(
+                  color: AppColors.bgSurface,
+                  border: Border(
+                    top: BorderSide(color: AppColors.borderDefault),
+                  ),
+                ),
+                child: FilledButton.icon(
+                  key: const Key('pe_guardar'),
+                  onPressed: () => asyncData.hasValue
+                      ? _finishProductEntry(asyncData.value!)
+                      : null,
+                  icon: const Icon(Icons.check_rounded),
+                  label: Text(
+                    'Listo · ${_generatedItems.length} ${_generatedItems.length == 1 ? 'unidad' : 'unidades'}',
+                  ),
                 ),
               ),
-            )
-          : null,
-
+            ),
       body: asyncData.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text("Error: $err")),
+        error: (err, stack) => Padding(
+          padding: const EdgeInsets.all(16),
+          child: DsBanner(
+            title: 'No se pudo cargar el producto',
+            message: '$err',
+            tone: DsTone.danger,
+            icon: Icons.error_outline,
+          ),
+        ),
         data: (data) {
           if (!_isInitialized) {
             WidgetsBinding.instance.addPostFrameCallback(
@@ -359,134 +375,82 @@ class _ProductDetailEntryScreenState
             );
           }
 
-          return Column(
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             children: [
-              // HEADER INFO
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 16,
-                  horizontal: 20,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.bgBrand,
-                  borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(24),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    _buildHeaderInfoItem(
-                      icon: Icons.history,
-                      label: "Último Costo",
+              Row(
+                children: [
+                  Expanded(
+                    child: DsKpiCard(
+                      label: 'Último costo',
                       value: Money.format(data.ultimoCosto),
+                      icon: Icons.history_rounded,
+                      tone: DsTone.neutral,
                     ),
-                    const Spacer(),
-                    _buildHeaderInfoItem(
-                      icon: Icons.sell_outlined,
-                      label: "Última Venta",
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DsKpiCard(
+                      label: 'Última venta',
                       value: Money.format(data.ultimoPrecioVenta),
+                      icon: Icons.sell_outlined,
+                    ),
+                  ),
+                ],
+              ),
+              const DsSectionHeader('Costo y precio de este lote'),
+              DsCard(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: CustomTextField(
+                        label: 'Costo',
+                        controller: _costCtrl,
+                        hint: '0.00',
+                        keyboardType: TextInputType.number,
+                        onChanged: _onCostChanged,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: CustomTextField(
+                        label: 'Precio de venta',
+                        controller: _priceCtrl,
+                        hint: '0',
+                        keyboardType: TextInputType.number,
+                        isReadOnly: false,
+                        onChanged: _onPriceChanged,
+                      ),
                     ),
                   ],
                 ),
               ),
-
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 1. COSTOS
-                      _buildSectionTitle("1. Costo y Precio (para Etiquetas)"),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: const [
-                            BoxShadow(color: Colors.black12, blurRadius: 10),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: CustomTextField(
-                                label: "Costo",
-                                controller: _costCtrl,
-                                hint: "0.00",
-                                keyboardType: TextInputType.number,
-                                onChanged: _onCostChanged,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: CustomTextField(
-                                label: "Venta",
-                                controller: _priceCtrl,
-                                hint: "0",
-                                keyboardType: TextInputType.number,
-                                isReadOnly: false,
-                                onChanged: _onPriceChanged,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // 2. BOTÓN AGREGAR
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: () => _openAddSizesModal(data),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.textWarning,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            elevation: 4,
-                          ),
-                          icon: const Icon(Icons.add_circle_outline, size: 28),
-                          label: const Text(
-                            "AGREGAR TALLAS AL LOTE",
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // 3. LISTA GENERADA (AGRUPADA)
-                      if (groupedItems.isNotEmpty) ...[
-                        _buildSectionTitle(
-                          "2. Lotes Generados (${groupedItems.length})",
-                        ),
-                        const SizedBox(height: 10),
-                        ListView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: groupedItems.length,
-                          itemBuilder: (context, index) {
-                            final group = groupedItems[index];
-                            return _buildGroupedItemTile(
-                              group,
-                              data.producto.nombre,
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 80),
-                      ],
-                    ],
-                  ),
-                ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                key: const Key('pe_agregar_tallas'),
+                onPressed: () => _openAddSizesModal(data),
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Agregar talla al lote'),
               ),
+              if (groupedItems.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(top: 24),
+                  child: DsEmptyState(
+                    icon: Icons.straighten_rounded,
+                    title: 'Aún no agregas tallas',
+                    description:
+                        'Define costo y precio, luego agrega cada talla con su cantidad.',
+                  ),
+                )
+              else ...[
+                DsSectionHeader('En este lote (${groupedItems.length})'),
+                for (final group in groupedItems)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _buildGroupedItemTile(group, data.producto.nombre),
+                  ),
+              ],
             ],
           );
         },
@@ -498,7 +462,7 @@ class _ProductDetailEntryScreenState
 
   void _openAddSizesModal(ProductEntryData data) {
     if (_costCtrl.text.isEmpty || _priceCtrl.text.isEmpty) {
-      _showErrorSnack("⚠️ Define costos primero");
+      _showErrorSnack("Escribe el costo y el precio primero");
       return;
     }
 
@@ -512,10 +476,7 @@ class _ProductDetailEntryScreenState
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      showDragHandle: true,
       builder: (context) => _SizeSelectorModal(
         tallasDisponibles: data.tallasDisponibles,
         basePrice: basePrice,
@@ -654,109 +615,87 @@ class _ProductDetailEntryScreenState
     final String sku = group['qr'];
     final double itemPrice = group['price'] ?? 0.0;
     final double basePrice = double.tryParse(_priceCtrl.text) ?? 0.0;
-
     final bool hasCustomPrice = (itemPrice != basePrice);
+    final String size = group['size'];
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.gray200),
+    return DsCard(
+      padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+      onTap: () => _showLabelPreviewDialog(
+        prodName,
+        sku,
+        size,
+        itemPrice,
+        _defaultShowPrice,
       ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: CircleAvatar(
-          backgroundColor: AppColors.bgBrandSubtle,
-          child: Text(
-            group['size'],
-            style: TextStyle(
-              color: AppColors.teal900,
-              fontWeight: FontWeight.bold,
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.bgBrandSubtle,
+              borderRadius: BorderRadius.circular(12),
             ),
-          ),
-        ),
-        title: Row(
-          children: [
-            Expanded(
-              child: Text(
-                "SKU: $sku",
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                ),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: AppColors.bgSuccessSubtle,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.green100),
-              ),
-              child: Text(
-                "x$count",
-                style: TextStyle(
-                  color: AppColors.textSuccess,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-          ],
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                isPrinted ? "Etiquetas Generadas" : "No impreso",
-                style: TextStyle(
-                  fontSize: 11,
-                  color: isPrinted ? AppColors.iconSuccess : AppColors.iconWarning,
-                ),
-              ),
-            ),
-            if (hasCustomPrice)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
                 child: Text(
-                  "Precio talla: ${Money.format(itemPrice)}",
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.bgBrand,
-                    fontWeight: FontWeight.bold,
+                  size,
+                  style: AppTypography.titleSmall.copyWith(
+                    color: AppColors.textBrand,
                   ),
                 ),
               ),
-          ],
-        ),
-        trailing: IconButton(
-          icon: const Icon(Icons.delete_outline, color: AppColors.iconDanger),
-          onPressed: () {
-            setState(() {
-              _generatedItems.removeWhere((item) =>
-                  item['qr'] == sku && item['size'] == group['size']);
-            });
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text("🗑️ Se eliminaron $count items del lote"),
-              ),
-            );
-          },
-        ),
-        onTap: () {
-          _showLabelPreviewDialog(
-            prodName,
-            sku,
-            group['size'],
-            itemPrice,
-            _defaultShowPrice,
-          );
-        },
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$count ${count == 1 ? 'unidad' : 'unidades'}',
+                  style: AppTypography.titleSmall,
+                ),
+                Text(
+                  [
+                    if (hasCustomPrice) Money.format(itemPrice),
+                    isPrinted ? 'Etiquetas impresas' : 'Sin imprimir',
+                    sku,
+                  ].join(' · '),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Quitar del lote',
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              color: AppColors.iconDanger,
+            ),
+            onPressed: () {
+              setState(() {
+                _generatedItems.removeWhere(
+                  (item) => item['qr'] == sku && item['size'] == size,
+                );
+              });
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Quitaste $count ${count == 1 ? 'unidad' : 'unidades'} talla $size',
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }
@@ -768,7 +707,9 @@ class _ProductDetailEntryScreenState
     }
 
     if (_generatedItems.isEmpty) {
-      _showErrorSnack("Agrega al menos una talla con cantidad antes de confirmar");
+      _showErrorSnack(
+        "Agrega al menos una talla con cantidad antes de confirmar",
+      );
       return;
     }
 
@@ -798,45 +739,6 @@ class _ProductDetailEntryScreenState
   void _showErrorSnack(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(msg), backgroundColor: AppColors.textDanger),
-    );
-  }
-
-  Widget _buildSectionTitle(String title) => Text(
-    title,
-    style: TextStyle(
-      color: AppColors.gray800,
-      fontWeight: FontWeight.bold,
-      fontSize: 14,
-    ),
-  );
-
-  Widget _buildHeaderInfoItem({
-    required IconData icon,
-    required String label,
-    required String value,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(icon, color: Colors.white70, size: 14),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: const TextStyle(color: Colors.white70, fontSize: 10),
-            ),
-          ],
-        ),
-        Text(
-          value,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -941,23 +843,23 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
   @override
   Widget build(BuildContext context) {
     final int qty = int.tryParse(_qtyCtrl.text) ?? 0;
-    String confirmationText = "";
-    Color confirmationColor = AppColors.gray100;
-    IconData confirmationIcon = Icons.print_disabled;
-    Color confirmationTextColor = AppColors.gray500;
-
-    if (_shouldPrint && qty > 0) {
-      confirmationColor = AppColors.bgSuccessSubtle;
-      confirmationTextColor = AppColors.textSuccess;
-      confirmationIcon = Icons.print;
-      confirmationText = _onePerLot
-          ? "Se imprimirá 1 etiqueta para todo el lote."
-          : "Se imprimirán $qty etiquetas individuales.";
-      if (_showPrice) confirmationText += " (Con Precio)";
-    } else if (!_shouldPrint) {
-      confirmationText = "No se imprimirán etiquetas. Solo carga stock.";
+    final String confirmationText;
+    final DsTone confirmationTone;
+    final IconData confirmationIcon;
+    if (!_shouldPrint) {
+      confirmationText = 'Sin etiquetas: solo se suma al stock.';
+      confirmationTone = DsTone.neutral;
+      confirmationIcon = Icons.print_disabled_outlined;
+    } else if (qty > 0) {
+      confirmationText =
+          '${_onePerLot ? 'Se imprimirá 1 etiqueta para todo el lote' : 'Se imprimirán $qty etiquetas'}${_showPrice ? ', con precio' : ''}.';
+      confirmationTone = DsTone.success;
+      confirmationIcon = Icons.print_outlined;
     } else {
-      confirmationText = "Ingresa cantidad para ver detalles.";
+      confirmationText =
+          'Escribe la cantidad para ver cuántas etiquetas salen.';
+      confirmationTone = DsTone.neutral;
+      confirmationIcon = Icons.print_outlined;
     }
 
     return Padding(
@@ -965,396 +867,190 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
         bottom: MediaQuery.of(context).viewInsets.bottom,
         left: 20,
         right: 20,
-        top: 20,
+        top: 8,
       ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Center(
-              child: Text(
-                "Agregar al Lote",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // 1. Selector de Talla
-            const Text(
-              "1. Selecciona Talla",
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-            ),
+            Text('Agregar talla al lote', style: AppTypography.h3),
+            const SizedBox(height: 16),
+            Text('Talla', style: AppTypography.titleSmall),
             const SizedBox(height: 8),
-            SizedBox(
-              height: 50,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: widget.tallasDisponibles.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final talla = widget.tallasDisponibles[index];
-                  return ChoiceChip(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final talla in widget.tallasDisponibles)
+                  ChoiceChip(
+                    key: Key('pe_talla_$talla'),
                     label: Text(talla),
                     selected: _selectedSize == talla,
-                    selectedColor: AppColors.amber100,
                     onSelected: (_) => setState(() => _selectedSize = talla),
-                  );
-                },
-              ),
+                  ),
+              ],
             ),
-            const SizedBox(height: 20),
-
-            // 2. Fila: Cantidad y Precio
+            const SizedBox(height: 16),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "2. Cantidad",
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _qtyCtrl,
-                        keyboardType: TextInputType.number,
-                        autofocus: true,
-                        decoration: const InputDecoration(
-                          hintText: "Ej: 12",
-                          border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.numbers),
-                        ),
-                      ),
-                    ],
+                  child: TextField(
+                    key: const Key('pe_cantidad'),
+                    controller: _qtyCtrl,
+                    keyboardType: TextInputType.number,
+                    autofocus: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Cantidad',
+                      hintText: 'Ej: 12',
+                    ),
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Precio (Talla)",
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _priceCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          hintText: "0.00",
-                          border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.attach_money),
-                        ),
-                      ),
-                    ],
+                  child: TextField(
+                    key: const Key('pe_precio_talla'),
+                    controller: _priceCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Precio',
+                      prefixText: Money.symbol,
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 20),
-
-            // 3. MODO QR
-            const Text(
-              "3. Código de barras / QR",
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-            ),
+            const SizedBox(height: 16),
+            Text('Código de barras', style: AppTypography.titleSmall),
             const SizedBox(height: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.gray300),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _QrModeButton(
-                          label: "Generar nuevo",
-                          icon: Icons.auto_awesome,
-                          isSelected: _qrMode == QrMode.generate,
-                          color: AppColors.bgBrand,
-                          onTap: () => setState(() {
-                            _qrMode = QrMode.generate;
-                            _scannedCode = null;
-                          }),
-                        ),
+            SegmentedButton<QrMode>(
+              key: const Key('pe_qr_modo'),
+              segments: const [
+                ButtonSegment(
+                  value: QrMode.generate,
+                  icon: Icon(Icons.auto_awesome_outlined),
+                  label: Text('Generar'),
+                ),
+                ButtonSegment(
+                  value: QrMode.scan,
+                  icon: Icon(Icons.qr_code_scanner_rounded),
+                  label: Text('Escanear'),
+                ),
+              ],
+              selected: {_qrMode},
+              onSelectionChanged: (s) async {
+                final mode = s.first;
+                setState(() {
+                  _qrMode = mode;
+                  if (mode == QrMode.generate) _scannedCode = null;
+                });
+                if (mode == QrMode.scan) await _openScanner();
+              },
+            ),
+            if (_qrMode == QrMode.scan) ...[
+              const SizedBox(height: 8),
+              DsCard(
+                padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                onTap: _openScanner,
+                child: Row(
+                  children: [
+                    Icon(
+                      _scannedCode != null
+                          ? Icons.check_circle_rounded
+                          : Icons.photo_camera_outlined,
+                      color: _scannedCode != null
+                          ? AppColors.iconSuccess
+                          : AppColors.iconInfo,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _scannedCode ?? 'Toca para escanear el código',
+                        style: AppTypography.bodyMedium,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      Expanded(
-                        child: _QrModeButton(
-                          label: "Escanear producto",
-                          icon: Icons.qr_code_scanner,
-                          isSelected: _qrMode == QrMode.scan,
-                          color: AppColors.iconInfo,
-                          onTap: () async {
-                            setState(() => _qrMode = QrMode.scan);
-                            await _openScanner();
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (_qrMode == QrMode.scan) ...[
-                    const Divider(height: 1),
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: _scannedCode != null
-                          ? Row(
-                              children: [
-                                Icon(
-                                  Icons.check_circle,
-                                  color: AppColors.textSuccess,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _scannedCode!,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.qr_code_scanner,
-                                    color: AppColors.iconInfo,
-                                    size: 20,
-                                  ),
-                                  tooltip: "Volver a escanear",
-                                  onPressed: _openScanner,
-                                ),
-                              ],
-                            )
-                          : InkWell(
-                              onTap: _openScanner,
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.camera_alt_outlined,
-                                    color: AppColors.blue100,
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    "Toca para escanear el código",
-                                    style: TextStyle(
-                                      color: AppColors.iconInfo,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                    ),
+                    IconButton(
+                      tooltip: 'Escanear',
+                      icon: const Icon(Icons.qr_code_scanner_rounded),
+                      onPressed: _openScanner,
                     ),
                   ],
-                ],
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 16),
-
-            // 4. Opciones de etiqueta
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.gray300),
-              ),
+            DsCard(
+              padding: EdgeInsets.zero,
               child: Column(
                 children: [
                   SwitchListTile(
-                    title: const Text(
-                      "Imprimir Etiquetas",
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                    ),
+                    key: const Key('pe_imprimir'),
+                    title: const Text('Imprimir etiquetas'),
                     value: _shouldPrint,
-                    activeThumbColor: AppColors.textWarning,
                     onChanged: (val) => setState(() => _shouldPrint = val),
                   ),
                   if (_shouldPrint) ...[
                     const Divider(height: 1),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: CheckboxListTile(
-                            title: const Text(
-                              "Con Precio",
-                              style: TextStyle(fontSize: 13),
-                            ),
-                            value: _showPrice,
-                            activeColor: AppColors.bgBrand,
-                            controlAffinity: ListTileControlAffinity.leading,
-                            contentPadding: EdgeInsets.zero,
-                            onChanged: (val) =>
-                                setState(() => _showPrice = val ?? true),
-                          ),
-                        ),
-                        Expanded(
-                          child: CheckboxListTile(
-                            title: const Text(
-                              "1 x Lote",
-                              style: TextStyle(fontSize: 13),
-                            ),
-                            subtitle: const Text(
-                              "Solo una",
-                              style: TextStyle(fontSize: 10),
-                            ),
-                            value: _onePerLot,
-                            activeColor: AppColors.textInfo,
-                            controlAffinity: ListTileControlAffinity.leading,
-                            contentPadding: EdgeInsets.zero,
-                            onChanged: (val) =>
-                                setState(() => _onePerLot = val ?? false),
-                          ),
-                        ),
-                      ],
+                    CheckboxListTile(
+                      title: const Text('Mostrar precio en la etiqueta'),
+                      value: _showPrice,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      onChanged: (val) =>
+                          setState(() => _showPrice = val ?? true),
+                    ),
+                    CheckboxListTile(
+                      title: const Text('Una sola etiqueta por lote'),
+                      value: _onePerLot,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      onChanged: (val) =>
+                          setState(() => _onePerLot = val ?? false),
                     ),
                   ],
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-
-            // Banner confirmación
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: confirmationColor,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: confirmationColor == AppColors.gray100
-                      ? AppColors.gray300
-                      : AppColors.green100,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(confirmationIcon, color: confirmationTextColor),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      confirmationText,
-                      style: TextStyle(
-                        color: confirmationTextColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            const SizedBox(height: 12),
+            DsBanner(
+              title: confirmationText,
+              tone: confirmationTone,
+              icon: confirmationIcon,
             ),
             const SizedBox(height: 16),
-
-            // Botón Confirmar
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  if (_selectedSize == null) {
-                    _showError("Selecciona una talla");
-                    return;
-                  }
-                  // Si modo escanear pero sin código → abrir escáner primero
-                  if (_qrMode == QrMode.scan && _scannedCode == null) {
-                    _openScanner();
-                    return;
-                  }
-                  final int qtyLocal = int.tryParse(_qtyCtrl.text) ?? 0;
-                  if (qtyLocal <= 0) {
-                    _showError("Ingresa una cantidad válida");
-                    return;
-                  }
-                  final double priceLocal =
-                      double.tryParse(_priceCtrl.text) ?? 0.0;
-                  widget.onAdd(
-                    _selectedSize!,
-                    qtyLocal,
-                    priceLocal,
-                    _shouldPrint,
-                    _showPrice,
-                    _onePerLot,
-                    _qrMode == QrMode.scan ? _scannedCode : null,
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.textWarning,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: const Text(
-                  "CONFIRMAR Y AGREGAR",
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
+            FilledButton(
+              key: const Key('pe_confirmar'),
+              onPressed: () {
+                if (_selectedSize == null) {
+                  _showError('Elige una talla');
+                  return;
+                }
+                if (_qrMode == QrMode.scan && _scannedCode == null) {
+                  _openScanner();
+                  return;
+                }
+                final int qtyLocal = int.tryParse(_qtyCtrl.text) ?? 0;
+                if (qtyLocal <= 0) {
+                  _showError('Escribe una cantidad mayor a 0');
+                  return;
+                }
+                final double priceLocal =
+                    double.tryParse(_priceCtrl.text) ?? 0.0;
+                widget.onAdd(
+                  _selectedSize!,
+                  qtyLocal,
+                  priceLocal,
+                  _shouldPrint,
+                  _showPrice,
+                  _onePerLot,
+                  _qrMode == QrMode.scan ? _scannedCode : null,
+                );
+              },
+              child: const Text('Agregar al lote'),
             ),
             const SizedBox(height: 20),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════
-// WIDGET: Botón de selección de modo QR
-// ═══════════════════════════════════════════════════════════
-class _QrModeButton extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool isSelected;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _QrModeButton({
-    required this.label,
-    required this.icon,
-    required this.isSelected,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? color.withValues(alpha: 0.1) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          border: isSelected ? Border.all(color: color, width: 1.5) : null,
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: isSelected ? color : AppColors.gray500, size: 22),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected ? color : AppColors.gray500,
-              ),
-              textAlign: TextAlign.center,
-            ),
           ],
         ),
       ),

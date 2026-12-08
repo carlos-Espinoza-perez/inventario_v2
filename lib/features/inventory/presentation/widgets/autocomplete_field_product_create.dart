@@ -53,24 +53,14 @@ class _OpenAutocompleteFieldState extends State<OpenAutocompleteField> {
               onSubmitted: (_) => onFieldSubmitted(),
               decoration: InputDecoration(
                 labelText: widget.label,
-                filled: true,
-                fillColor: AppColors.gray50,
                 prefixIcon: Icon(
                   widget.icon,
                   size: 20,
-                  color: AppColors.gray500,
+                  color: AppColors.iconDefault,
                 ),
                 suffixIcon: const Icon(
                   Icons.arrow_drop_down,
-                  color: AppColors.gray500,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: AppColors.bgBrand, width: 2),
+                  color: AppColors.iconDefault,
                 ),
               ),
             );
@@ -80,7 +70,7 @@ class _OpenAutocompleteFieldState extends State<OpenAutocompleteField> {
               alignment: Alignment.topLeft,
               child: Material(
                 elevation: 4.0,
-                color: Colors.white,
+                color: AppColors.bgSurface,
                 shape: const RoundedRectangleBorder(
                   borderRadius: BorderRadius.vertical(
                     bottom: Radius.circular(12),

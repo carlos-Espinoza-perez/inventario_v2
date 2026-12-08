@@ -11,6 +11,9 @@ import 'package:inventario_v2/features/inventory/data/providers/producto_provide
 
 import 'product_create_screen.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
+import 'package:inventario_v2/core/utils/money.dart';
 
 class ProductListScreen extends ConsumerStatefulWidget {
   const ProductListScreen({super.key});
@@ -26,11 +29,9 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
 
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
-      title: 'Catalogo de Productos',
-      showBackButton: true,
-      actions: [],
-    );
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(title: 'Catálogo', showBackButton: true, actions: []);
   }
 
   @override
@@ -47,75 +48,58 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
     final categoriaMap = {for (final c in categorias) c.id: c.nombre};
 
     return Scaffold(
-      backgroundColor: AppColors.gray50,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _navigateToAddEditProduct(),
-        backgroundColor: AppColors.bgBrand,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text(
-          'Nuevo producto',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-      ),
+      backgroundColor: AppColors.bgCanvas,
       body: Column(
         children: [
           Container(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.textPrimary.withValues(alpha: 0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-              borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(20),
-              ),
-            ),
+            color: AppColors.bgSurface,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Column(
               children: [
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.gray100,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: TextField(
-                    onChanged: (val) => setState(() => _searchQuery = val),
-                    decoration: const InputDecoration(
-                      hintText: 'Buscar producto...',
-                      prefixIcon: Icon(Icons.search, color: AppColors.gray500),
-                      border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(vertical: 14),
-                    ),
+                TextField(
+                  key: const Key('pl_search'),
+                  onChanged: (val) => setState(() => _searchQuery = val),
+                  decoration: const InputDecoration(
+                    hintText: 'Buscar por nombre o SKU',
+                    prefixIcon: Icon(Icons.search_rounded),
                   ),
                 ),
                 const SizedBox(height: 12),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
+                SizedBox(
+                  height: 48,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
                     children: [
                       _buildCategoryChip('Todos', 'Todos'),
-                      ...categorias.map(
-                        (cat) => _buildCategoryChip(cat.nombre, cat.id),
-                      ),
+                      for (final cat in categorias)
+                        _buildCategoryChip(cat.nombre, cat.id),
                     ],
                   ),
                 ),
               ],
             ),
           ),
+          const Divider(height: 1),
           Expanded(
             child: productosAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(child: Text('Error: $err')),
+              error: (err, _) => Padding(
+                padding: const EdgeInsets.all(16),
+                child: DsBanner(
+                  title: 'No se pudo cargar el catálogo',
+                  message: '$err',
+                  tone: DsTone.danger,
+                  icon: Icons.error_outline,
+                  actionLabel: 'Reintentar',
+                  onAction: () => ref.invalidate(listaProductosProvider),
+                ),
+              ),
               data: (productos) {
+                final query = _searchQuery.trim().toLowerCase();
                 final filteredProducts = productos.where((p) {
                   final matchesCategory =
                       _selectedCategoryId == 'Todos' ||
                       p.categoriaId == _selectedCategoryId;
-                  final query = _searchQuery.toLowerCase();
                   final matchesSearch =
                       p.nombre.toLowerCase().contains(query) ||
                       p.sku.toLowerCase().contains(query);
@@ -123,23 +107,30 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
                 }).toList();
 
                 if (filteredProducts.isEmpty) {
-                  return _buildEmptyState();
+                  return _buildEmptyState(hasProducts: productos.isNotEmpty);
                 }
 
-                return GridView.builder(
-                  padding: const EdgeInsets.all(16),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: 0.82,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                  ),
-                  itemCount: filteredProducts.length,
-                  itemBuilder: (context, index) {
-                    final product = filteredProducts[index];
-                    final categoryName =
-                        categoriaMap[product.categoriaId] ?? 'Sin Categoria';
-                    return _buildProductGridCard(product, categoryName);
+                return LayoutBuilder(
+                  builder: (context, c) {
+                    final scale = MediaQuery.textScalerOf(context).scale(1);
+                    final columns = (c.maxWidth / 180).floor().clamp(1, 4);
+                    return GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        mainAxisExtent: 150 + 70 * scale,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                      ),
+                      itemCount: filteredProducts.length,
+                      itemBuilder: (context, index) {
+                        final product = filteredProducts[index];
+                        final categoryName =
+                            categoriaMap[product.categoriaId] ??
+                            'Sin categoría';
+                        return _buildProductGridCard(product, categoryName);
+                      },
+                    );
                   },
                 );
               },
@@ -147,31 +138,32 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
           ),
         ],
       ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: const BoxDecoration(
+            color: AppColors.bgSurface,
+            border: Border(top: BorderSide(color: AppColors.borderDefault)),
+          ),
+          child: FilledButton.icon(
+            key: const Key('pl_nuevo'),
+            onPressed: () => _navigateToAddEditProduct(),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Nuevo producto'),
+          ),
+        ),
+      ),
     );
   }
 
   Widget _buildCategoryChip(String label, String id) {
-    final isSelected = _selectedCategoryId == id;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: FilterChip(
+      child: ChoiceChip(
+        key: Key('pl_cat_$id'),
         label: Text(label),
-        selected: isSelected,
+        selected: _selectedCategoryId == id,
         onSelected: (_) => setState(() => _selectedCategoryId = id),
-        backgroundColor: Colors.white,
-        selectedColor: AppColors.teal100,
-        labelStyle: TextStyle(
-          color: isSelected ? AppColors.teal900 : AppColors.textPrimary,
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-          fontSize: 13,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(
-            color: isSelected ? AppColors.bgBrand : AppColors.gray300,
-          ),
-        ),
-        showCheckmark: false,
       ),
     );
   }
@@ -180,89 +172,86 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
     ProductCatalogItemDrift product,
     String categoryName,
   ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.textPrimary.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            flex: 3,
-            child: GestureDetector(
-              onTap: () => _openFullScreenImage(product),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: AppColors.gray50,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(20),
-                  ),
-                ),
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(20),
-                  ),
-                  child: _buildImageWidget(product),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _navigateToAddEditProduct(existingProduct: product),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return Semantics(
+      key: Key('pl_product_${product.id}'),
+      button: true,
+      label: '${product.nombre}, ${Money.format(product.precioVenta)}',
+      child: Material(
+        color: AppColors.bgSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: AppColors.borderDefault),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _navigateToAddEditProduct(existingProduct: product),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    Text(
-                      categoryName,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.gray600,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    ColoredBox(
+                      color: AppColors.bgSurfaceMuted,
+                      child: _buildImageWidget(product),
                     ),
-                    const SizedBox(height: 4),
-                    Expanded(
-                      child: Text(
-                        product.nombre,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          height: 1.2,
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: IconButton(
+                        tooltip: 'Ver foto',
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.bgSurface.withValues(
+                            alpha: 0.9,
+                          ),
                         ),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'C\$ ${product.precioVenta.toStringAsFixed(2)}',
-                      style: TextStyle(
-                        color: AppColors.gray700,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        icon: const Icon(
+                          Icons.zoom_out_map_rounded,
+                          size: 18,
+                          color: AppColors.iconDefault,
+                        ),
+                        onPressed: () => _openFullScreenImage(product),
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      categoryName.toUpperCase(),
+                      style: AppTypography.overline.copyWith(
+                        color: AppColors.textMuted,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      product.nombre,
+                      style: AppTypography.titleSmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      Money.format(product.precioVenta),
+                      style: AppTypography.labelLarge.copyWith(
+                        color: AppColors.textBrand,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -345,20 +334,20 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.search_off, size: 60, color: AppColors.gray300),
-          const SizedBox(height: 10),
-          Text(
-            'No se encontraron productos',
-            style: TextStyle(color: AppColors.gray500),
-          ),
-        ],
-      ),
-    );
+  Widget _buildEmptyState({required bool hasProducts}) {
+    return hasProducts
+        ? const DsEmptyState(
+            icon: Icons.search_off_rounded,
+            title: 'Sin resultados',
+            description: 'Prueba con otro nombre, SKU o categoría.',
+          )
+        : DsEmptyState(
+            icon: Icons.checkroom_outlined,
+            title: 'Aún no tienes productos',
+            description: 'Crea tu primer producto para empezar a vender.',
+            actionLabel: 'Nuevo producto',
+            onAction: () => _navigateToAddEditProduct(),
+          );
   }
 
   void _navigateToAddEditProduct({ProductCatalogItemDrift? existingProduct}) {

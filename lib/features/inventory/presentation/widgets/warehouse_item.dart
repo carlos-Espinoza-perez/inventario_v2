@@ -24,10 +24,13 @@ class WarehouseItem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(warehouseSummaryProvider(bodega.id)).valueOrNull;
     final money = Money.full;
-    String qty(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+    String qty(double v) =>
+        v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
     final subtitle = (bodega.descripcion?.trim().isNotEmpty ?? false)
         ? bodega.descripcion!.trim()
-        : (bodega.esPuntoVenta ? 'Bodega con punto de venta' : 'Solo almacenamiento');
+        : (bodega.esPuntoVenta
+              ? 'Bodega con punto de venta'
+              : 'Solo almacenamiento');
 
     return DsCard(
       onTap: onTap,
@@ -43,8 +46,18 @@ class WarehouseItem extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(bodega.nombre, style: AppTypography.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(subtitle, style: AppTypography.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                      bodega.nombre,
+                      style: AppTypography.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      subtitle,
+                      style: AppTypography.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ],
                 ),
               ),
@@ -56,7 +69,10 @@ class WarehouseItem extends ConsumerWidget {
               else
                 PopupMenuButton<String>(
                   tooltip: 'Opciones de ${bodega.nombre}',
-                  icon: const Icon(Icons.more_vert, color: AppColors.iconDefault),
+                  icon: const Icon(
+                    Icons.more_vert,
+                    color: AppColors.iconDefault,
+                  ),
                   onSelected: (value) {
                     if (value == 'inventory') {
                       onTap();
@@ -67,27 +83,47 @@ class WarehouseItem extends ConsumerWidget {
                   itemBuilder: (context) => const [
                     PopupMenuItem(
                       value: 'inventory',
-                      child: ListTile(leading: Icon(Icons.inventory_2_outlined), title: Text('Ver inventario')),
+                      child: ListTile(
+                        leading: Icon(Icons.inventory_2_outlined),
+                        title: Text('Ver inventario'),
+                      ),
                     ),
                     PopupMenuItem(
                       value: 'users',
-                      child: ListTile(leading: Icon(Icons.groups_2_outlined), title: Text('Gestionar usuarios')),
+                      child: ListTile(
+                        leading: Icon(Icons.groups_2_outlined),
+                        title: Text('Gestionar usuarios'),
+                      ),
                     ),
                   ],
                 ),
             ],
           ),
-          const Padding(padding: EdgeInsets.only(top: 12, bottom: 12, right: 8), child: Divider()),
+          const Padding(
+            padding: EdgeInsets.only(top: 12, bottom: 12, right: 8),
+            child: Divider(),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: Row(
               children: [
-                _Stat(label: 'Unidades', value: summary == null ? '—' : qty(summary.unidades)),
-                _Stat(label: 'Valor al costo', value: summary == null ? '—' : money.format(summary.valorCosto), flex: 3),
+                _Stat(
+                  label: 'Unidades',
+                  value: summary == null ? '—' : qty(summary.unidades),
+                ),
+                _Stat(
+                  label: 'Valor al costo',
+                  value: summary == null
+                      ? '—'
+                      : money.format(summary.valorCosto),
+                  flex: 3,
+                ),
                 _Stat(
                   label: 'Stock bajo',
                   value: summary == null ? '—' : '${summary.stockBajo}',
-                  color: (summary?.stockBajo ?? 0) > 0 ? AppColors.textDanger : null,
+                  color: (summary?.stockBajo ?? 0) > 0
+                      ? AppColors.textDanger
+                      : null,
                 ),
               ],
             ),
@@ -99,7 +135,12 @@ class WarehouseItem extends ConsumerWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value, this.color, this.flex = 2});
+  const _Stat({
+    required this.label,
+    required this.value,
+    this.color,
+    this.flex = 2,
+  });
   final String label;
   final String value;
   final Color? color;
@@ -112,12 +153,20 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: AppTypography.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(
+            label,
+            style: AppTypography.bodySmall,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(value, style: AppTypography.titleSmall.copyWith(color: color)),
+            child: Text(
+              value,
+              style: AppTypography.titleSmall.copyWith(color: color),
+            ),
           ),
         ],
       ),
