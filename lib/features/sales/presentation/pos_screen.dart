@@ -60,7 +60,6 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
 
   @override
   void dispose() {
-    _successOverlay?.remove();
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
@@ -379,7 +378,6 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
       if (success) {
         _searchController.clear();
         _searchFocusNode.requestFocus();
-        _showSuccessSnackbar(item.nombre);
       }
       return;
     }
@@ -424,7 +422,6 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
           if (success) {
             _searchController.clear();
             _searchFocusNode.requestFocus();
-            _showSuccessSnackbar(productName);
           }
         },
       ),
@@ -488,65 +485,6 @@ class _PosScreenState extends ConsumerState<PosScreen> with AppBarConfigMixin {
       });
     });
     return true;
-  }
-
-  OverlayEntry? _successOverlay;
-
-  void _showSuccessSnackbar(String productName) {
-    _successOverlay?.remove();
-    _successOverlay = null;
-
-    final overlay = Overlay.of(context);
-    final overlayEntry = OverlayEntry(
-      builder: (context) => Positioned(
-        top: MediaQuery.of(context).padding.top + kToolbarHeight + 10,
-        left: 20,
-        right: 20,
-        child: Material(
-          color: Colors.transparent,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: AppColors.bgInverse,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: const [
-                BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 8,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.check_circle, color: AppColors.green100),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    '$productName agregado al carrito',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-
-    _successOverlay = overlayEntry;
-    overlay.insert(overlayEntry);
-
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted && _successOverlay == overlayEntry) {
-        _successOverlay?.remove();
-        _successOverlay = null;
-      }
-    });
   }
 
   void _showCartDetails() async {
