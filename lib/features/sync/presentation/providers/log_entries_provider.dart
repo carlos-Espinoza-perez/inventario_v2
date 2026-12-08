@@ -48,6 +48,21 @@ class LogEntries {
       .fold(0, (a, e) => a + e.count);
 }
 
+final _tagRe = RegExp(r'^(\[[^\]]+\]\s*)+');
+final _decoRe = RegExp(r'^[=\-*\s]+|[=\-*\s]+$');
+
+/// Quita etiquetas técnicas ("[AutoSync]") y adornos ("=== … ===") y pasa a
+/// oración los mensajes escritos en mayúsculas.
+String cleanLogTitle(String raw) {
+  var t = raw.replaceFirst(_tagRe, '').replaceAll(_decoRe, '').trim();
+  if (t.isEmpty) return raw.trim();
+  final letters = t.replaceAll(RegExp(r'[^A-Za-zÁÉÍÓÚÑáéíóúñ]'), '');
+  if (letters.length > 3 && letters == letters.toUpperCase()) {
+    t = t[0] + t.substring(1).toLowerCase();
+  }
+  return t;
+}
+
 final _lineRe = RegExp(r'^\[([^\]]+)\]\s+\[(\w+)\s*\]\s?(.*)$');
 
 /// Convierte el texto del registro (`[fecha] [NIVEL] mensaje | ERROR: …`)
@@ -81,7 +96,7 @@ LogEntries parseLogText(String text) {
     };
     final body = m.group(3)!.trim();
     final sep = body.indexOf(' | ERROR: ');
-    final title = sep >= 0 ? body.substring(0, sep) : body;
+    final title = cleanLogTitle(sep >= 0 ? body.substring(0, sep) : body);
     final description = sep >= 0 ? body.substring(sep + 10) : null;
     parsed.add(
       LogEntry(

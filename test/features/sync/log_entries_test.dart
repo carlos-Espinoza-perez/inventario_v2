@@ -46,4 +46,19 @@ void main() {
     );
     expect(EsDate.diaLargo(DateTime(2026, 12, 9)), 'miércoles 9 dic');
   });
+
+  test('cleanLogTitle quita etiquetas y adornos', () {
+    expect(
+      cleanLogTitle('[AutoSync] === Push Inmediato Finalizado con Éxito ==='),
+      'Push Inmediato Finalizado con Éxito',
+    );
+    expect(
+      cleanLogTitle('[AutoSync] === SINCRONIZACIÓN COMPLETA FINALIZADA ==='),
+      'Sincronización completa finalizada',
+    );
+    expect(
+      cleanLogTitle('[Sync][Pull] 1 filas sincronizadas'),
+      '1 filas sincronizadas',
+    );
+  });
 }
