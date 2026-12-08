@@ -10,20 +10,14 @@ final listaProductosProvider = StreamProvider<List<ProductCatalogItemDrift>>((
   return db.inventoryDao.watchCatalogItems();
 });
 
-final productsWithStockProvider =
-    FutureProvider.autoDispose.family<List<ProductCatalogItemDrift>, String>((
-      ref,
-      bodegaId,
-    ) async {
+final productsWithStockProvider = FutureProvider.autoDispose
+    .family<List<ProductCatalogItemDrift>, String>((ref, bodegaId) async {
       final db = ref.watch(driftDatabaseProvider);
       return db.inventoryDao.getCatalogItems(bodegaId: bodegaId);
     });
 
-final stockDriftByBodegaProvider =
-    FutureProvider.autoDispose.family<List<ProductoStockDrift>, String>((
-      ref,
-      bodegaId,
-    ) {
+final stockDriftByBodegaProvider = FutureProvider.autoDispose
+    .family<List<ProductoStockDrift>, String>((ref, bodegaId) {
       final db = ref.watch(driftDatabaseProvider);
       return db.inventoryDao.getStockRealPorBodega(bodegaId);
     });

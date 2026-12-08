@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
+import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -14,7 +16,21 @@ class WarehouseCreateScreen extends ConsumerStatefulWidget {
       _WarehouseCreateScreenState();
 }
 
-class _WarehouseCreateScreenState extends ConsumerState<WarehouseCreateScreen> {
+class _WarehouseCreateScreenState extends ConsumerState<WarehouseCreateScreen>
+    with AppBarConfigMixin {
+  @override
+  void configureAppBar() {
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(title: 'Nueva bodega', showBackButton: true);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(configureAppBar);
+  }
+
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _locationController = TextEditingController();

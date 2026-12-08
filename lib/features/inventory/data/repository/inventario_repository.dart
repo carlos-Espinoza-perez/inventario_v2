@@ -10,7 +10,10 @@ class InventarioRepository {
 
   InventarioRepository(this._db);
 
-  Future<List<ProductCatalogItemDrift>> searchCatalogItems(String query, String bodegaId) async {
+  Future<List<ProductCatalogItemDrift>> searchCatalogItems(
+    String query,
+    String bodegaId,
+  ) async {
     final queryTrimmed = query.trim();
     if (queryTrimmed.isEmpty) {
       return _db.inventoryDao.getCatalogItems(bodegaId: bodegaId, limit: 15);
@@ -24,10 +27,16 @@ class InventarioRepository {
     );
     if (sqlCandidates.isEmpty) return [];
 
-    final queryWords = queryTrimmed.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final queryWords = queryTrimmed
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
     final filtered = sqlCandidates.where((item) {
-      final targetText = '${item.producto.nombre} ${item.producto.codigoPersonalizado ?? ''}';
-      return queryWords.every((qWord) => FuzzySearch.isMatch(qWord, targetText));
+      final targetText =
+          '${item.producto.nombre} ${item.producto.codigoPersonalizado ?? ''}';
+      return queryWords.every(
+        (qWord) => FuzzySearch.isMatch(qWord, targetText),
+      );
     }).toList();
 
     return filtered.take(15).toList();
@@ -145,10 +154,16 @@ class InventarioRepository {
     );
     if (sqlCandidates.isEmpty) return [];
 
-    final queryWords = queryTrimmed.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final queryWords = queryTrimmed
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
     final filtered = sqlCandidates.where((producto) {
-      final targetText = '${producto.nombre} ${producto.codigoPersonalizado ?? ''}';
-      return queryWords.every((qWord) => FuzzySearch.isMatch(qWord, targetText));
+      final targetText =
+          '${producto.nombre} ${producto.codigoPersonalizado ?? ''}';
+      return queryWords.every(
+        (qWord) => FuzzySearch.isMatch(qWord, targetText),
+      );
     }).toList();
 
     return filtered.take(15).toList();

@@ -4,10 +4,7 @@ class WarehouseEntryDraftState {
   final String description;
   final List<Map<String, dynamic>> orderLines;
 
-  WarehouseEntryDraftState({
-    this.description = '',
-    this.orderLines = const [],
-  });
+  WarehouseEntryDraftState({this.description = '', this.orderLines = const []});
 
   WarehouseEntryDraftState copyWith({
     String? description,
@@ -20,7 +17,8 @@ class WarehouseEntryDraftState {
   }
 }
 
-class WarehouseEntryDraftNotifier extends FamilyNotifier<WarehouseEntryDraftState, String> {
+class WarehouseEntryDraftNotifier
+    extends FamilyNotifier<WarehouseEntryDraftState, String> {
   @override
   WarehouseEntryDraftState build(String arg) {
     return WarehouseEntryDraftState();
@@ -51,6 +49,11 @@ class WarehouseEntryDraftNotifier extends FamilyNotifier<WarehouseEntryDraftStat
   }
 }
 
-final warehouseEntryDraftProvider = NotifierProvider.family<WarehouseEntryDraftNotifier, WarehouseEntryDraftState, String>(() {
-  return WarehouseEntryDraftNotifier();
-});
+final warehouseEntryDraftProvider =
+    NotifierProvider.family<
+      WarehouseEntryDraftNotifier,
+      WarehouseEntryDraftState,
+      String
+    >(() {
+      return WarehouseEntryDraftNotifier();
+    });

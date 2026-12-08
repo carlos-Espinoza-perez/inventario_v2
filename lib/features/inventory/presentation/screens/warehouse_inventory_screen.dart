@@ -64,7 +64,7 @@ class _WarehouseInventoryScreenState
               .read(appBarProvider.notifier)
               .setOptions(
                 title: bodega?.nombre ?? "Bodega",
-                subtitle: "Inventario Actual",
+                subtitle: "Inventario actual",
                 showBackButton: true,
                 actions: [
                   IconButton(
@@ -88,7 +88,7 @@ class _WarehouseInventoryScreenState
               .read(appBarProvider.notifier)
               .setOptions(
                 title: "Cargando...",
-                subtitle: "Inventario Actual",
+                subtitle: "Inventario actual",
                 showBackButton: true,
                 actions: [
                   IconButton(
@@ -112,7 +112,7 @@ class _WarehouseInventoryScreenState
               .read(appBarProvider.notifier)
               .setOptions(
                 title: "Bodega",
-                subtitle: "Inventario Actual",
+                subtitle: "Inventario actual",
                 showBackButton: true,
                 actions: [
                   IconButton(
@@ -374,7 +374,7 @@ class _GroupedInventoryProduct {
       nextPrecios.add(product.precio);
     }
 
-    final nextSku = sku == product.sku ? sku : 'Varios codigos';
+    final nextSku = sku == product.sku ? sku : 'Varios códigos';
     final sortedTallas = nextTallas.toList()..sort();
 
     return _GroupedInventoryProduct(

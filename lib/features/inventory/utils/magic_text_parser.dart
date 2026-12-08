@@ -36,11 +36,14 @@ class MagicTextParser {
       for (final cat in allCategories) {
         final normCatName = normalize(cat.nombre);
         // Si la palabra coincide con el nombre de la categoría, o parte principal de ella
-        if (normCatName == word || (normCatName.isNotEmpty && word.contains(normCatName))) {
+        if (normCatName == word ||
+            (normCatName.isNotEmpty && word.contains(normCatName))) {
           if (cat.categoriaPadreId != null) {
             // Es subcategoría
             bestChild = cat;
-            bestParent = allCategories.where((c) => c.id == cat.categoriaPadreId).firstOrNull;
+            bestParent = allCategories
+                .where((c) => c.id == cat.categoriaPadreId)
+                .firstOrNull;
           } else {
             // Es categoría padre
             bestParent = cat;
@@ -65,7 +68,7 @@ class MagicTextParser {
     for (final brand in knownBrands) {
       final normBrand = normalize(brand);
       if (normBrand.isEmpty) continue;
-      
+
       // Buscamos la marca completa como palabra exacta dentro del texto
       // \b indica límite de palabra
       final regex = RegExp(r'\b' + RegExp.escape(normBrand) + r'\b');
@@ -73,7 +76,7 @@ class MagicTextParser {
         return brand; // Devolvemos la original (con mayúsculas, etc.)
       }
     }
-    
+
     return null;
   }
 }

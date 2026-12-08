@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
+import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventario_v2/core/db/models/product_catalog_models.dart';
 import 'package:inventario_v2/core/db/exceptions/dao_exceptions.dart';
@@ -27,7 +29,19 @@ class WarehouseEntryScreen extends ConsumerStatefulWidget {
       _WarehouseEntryScreenState();
 }
 
-class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
+class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen>
+    with AppBarConfigMixin {
+  @override
+  void configureAppBar() {
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(
+          title: 'Nueva entrada',
+          subtitle: 'Ingreso de mercadería',
+          showBackButton: true,
+        );
+  }
+
   final TextEditingController _descriptionCtrl = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _focusDescripcion = FocusNode();
@@ -38,6 +52,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
   @override
   void initState() {
     super.initState();
+    Future.microtask(configureAppBar);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final draft = ref.read(warehouseEntryDraftProvider(widget.bodegaId));

@@ -24,7 +24,8 @@ class ProductCreationMemoryState {
   }
 }
 
-class ProductCreationMemoryNotifier extends Notifier<ProductCreationMemoryState> {
+class ProductCreationMemoryNotifier
+    extends Notifier<ProductCreationMemoryState> {
   @override
   ProductCreationMemoryState build() {
     return ProductCreationMemoryState();
@@ -49,5 +50,5 @@ class ProductCreationMemoryNotifier extends Notifier<ProductCreationMemoryState>
 
 final productCreationMemoryProvider =
     NotifierProvider<ProductCreationMemoryNotifier, ProductCreationMemoryState>(
-  () => ProductCreationMemoryNotifier(),
-);
+      () => ProductCreationMemoryNotifier(),
+    );

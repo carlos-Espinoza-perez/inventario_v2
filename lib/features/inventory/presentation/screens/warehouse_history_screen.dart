@@ -170,7 +170,10 @@ class _MovementRow extends StatelessWidget {
       leading: DsIconTile(icon, tone: tone),
       trailing: pendiente
           ? const DsBadge('Pendiente', tone: DsTone.warning)
-          : DsBadge('${movement['items']} uds', tone: tone),
+          : DsBadge(
+              '${movement['items']} ${movement['items'] == 1 ? 'ud' : 'uds'}',
+              tone: tone,
+            ),
       onTap: () => context.push('/movement-detail/${movement['id']}'),
     );
   }

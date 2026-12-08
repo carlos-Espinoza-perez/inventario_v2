@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
+import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
@@ -70,7 +72,18 @@ class ProductDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, AppBarConfigMixin {
+  @override
+  void configureAppBar() {
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(
+          title: 'Producto',
+          subtitle: 'Detalle e inventario',
+          showBackButton: true,
+        );
+  }
+
   late final TabController _tabController;
   final Map<String, double> _editedPrices = {};
   final Map<String, double> _editedCosts = {};
@@ -78,6 +91,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
   @override
   void initState() {
     super.initState();
+    Future.microtask(configureAppBar);
     _tabController = TabController(length: 3, vsync: this);
   }
 

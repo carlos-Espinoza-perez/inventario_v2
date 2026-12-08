@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventario_v2/core/db/app_database.dart';
@@ -260,7 +259,11 @@ class MovimientoRepository {
           .toList();
     } catch (e, st) {
       // JSON malformado en DB: el detalle de movimiento sigue renderizando sin variantes
-      AppLogger.error('_decodeVariantes: JSON inválido en variantesJson', e, st);
+      AppLogger.error(
+        '_decodeVariantes: JSON inválido en variantesJson',
+        e,
+        st,
+      );
       return const [];
     }
   }

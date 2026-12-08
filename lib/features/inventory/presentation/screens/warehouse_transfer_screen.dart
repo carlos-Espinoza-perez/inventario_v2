@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
+import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventario_v2/core/db/models/inventory_requests.dart';
 import 'package:inventario_v2/core/db/app_database.dart';
@@ -23,7 +25,19 @@ class WarehouseTransferScreen extends ConsumerStatefulWidget {
 }
 
 class _WarehouseTransferScreenState
-    extends ConsumerState<WarehouseTransferScreen> {
+    extends ConsumerState<WarehouseTransferScreen>
+    with AppBarConfigMixin {
+  @override
+  void configureAppBar() {
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(
+          title: 'Nuevo traslado',
+          subtitle: 'Entre bodegas',
+          showBackButton: true,
+        );
+  }
+
   String? _selectedOriginWarehouseId;
   String? _selectedDestinationWarehouseId;
   final List<Map<String, dynamic>> _transferItems = [];
@@ -32,6 +46,7 @@ class _WarehouseTransferScreenState
   @override
   void initState() {
     super.initState();
+    Future.microtask(configureAppBar);
     if (widget.bodegaOrigenId.isNotEmpty) {
       _selectedOriginWarehouseId = widget.bodegaOrigenId;
     }

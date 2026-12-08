@@ -33,7 +33,7 @@ class CategoriaFilterList extends ConsumerWidget {
 
           // --- CHIP: BAJO STOCK ---
           _FilterChip(
-            label: "Bajo Stock",
+            label: "Bajo stock",
             isSelected:
                 filtroSeleccionado ==
                 kFiltroBajoStock, // Asegúrate de importar esta constante

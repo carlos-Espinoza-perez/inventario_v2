@@ -33,7 +33,9 @@ final currentBodegaProvider = FutureProvider.autoDispose<Bodega?>((ref) async {
   final bodegaId =
       sesion?.cajaActiva?.bodegaId ?? sesion?.usuario.bodegaDefaultId;
 
-  if (bodegaId != null && bodegaId.isNotEmpty && validBodegas.contains(bodegaId)) {
+  if (bodegaId != null &&
+      bodegaId.isNotEmpty &&
+      validBodegas.contains(bodegaId)) {
     return db.authDao.getBodegaById(bodegaId);
   }
 
