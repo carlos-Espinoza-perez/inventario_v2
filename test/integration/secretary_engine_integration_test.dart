@@ -94,6 +94,25 @@ void main() {
       expect(result.isResolved, isTrue);
       expect(result.selected!.id, SecretaryTestEnv.clienteMariaId);
     });
+
+    test('cliente con error de ortografía resuelve (Lopes → Lopez)', () async {
+      final resolver = EntityResolver(env.db);
+      final result = await resolver.resolveClient(
+        'maría lopes',
+        empresaId: SecretaryTestEnv.empresaId,
+      );
+      expect(result.isResolved, isTrue);
+      expect(result.selected!.id, SecretaryTestEnv.clienteMariaId);
+    });
+
+    test('cliente inexistente sigue sin resolver', () async {
+      final resolver = EntityResolver(env.db);
+      final result = await resolver.resolveClient(
+        'Ramiro Gutierrez',
+        empresaId: SecretaryTestEnv.empresaId,
+      );
+      expect(result.isNotFound, isTrue);
+    });
   });
 
   group('B. Tools de consulta (mismas que usa el LLM)', () {

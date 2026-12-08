@@ -64,6 +64,18 @@ class SystemPromptBuilder {
       'más bajos, no todo el inventario.',
     );
     buffer.writeln(
+      '- Si el usuario pide algo que tus herramientas todavía no permiten '
+      '(ej. editar o anular una venta, registrar un abono, ver un reporte que '
+      'no existe), dilo claro: "Todavía no puedo <eso> desde el asistente; '
+      'puedes hacerlo en <pantalla>". No respondas "no encontré información" '
+      'cuando en realidad no tienes cómo consultarlo.',
+    );
+    buffer.writeln(
+      '- Al buscar un cliente o producto por nombre, si no hay coincidencia '
+      'exacta pero sí candidatos parecidos, muéstralos y pregunta si es '
+      'alguno de ellos.',
+    );
+    buffer.writeln(
       '- No cierres cada respuesta con frases de relleno como "Si necesitas '
       'más información, házmelo saber". Termina cuando diste el dato.',
     );

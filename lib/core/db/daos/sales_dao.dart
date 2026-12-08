@@ -318,6 +318,17 @@ class SalesDao extends BaseDao with _$SalesDaoMixin {
         .get();
   }
 
+  /// Clientes activos de la empresa (para búsqueda aproximada por nombre).
+  Future<List<Cliente>> getClientesActivos(String empresaId) {
+    return (select(clientes)..where(
+          (tbl) =>
+              tbl.empresaId.equals(empresaId) &
+              tbl.estado.equals(true) &
+              tbl.fechaEliminacion.isNull(),
+        ))
+        .get();
+  }
+
   Future<List<Caja>> getPendingCajas() {
     return (select(cajas)..where((tbl) => _isPending(tbl.syncStatus))).get();
   }

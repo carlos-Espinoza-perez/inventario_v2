@@ -160,7 +160,9 @@ const List<SecToolDef> secretaryReadOnlyTools = [
   SecToolDef(
     toolId: 'sales.getResumenDeudas',
     description:
-        'Resumen de fiados: monto total adeudado y cantidad de clientes con deuda.',
+        'Fiados: monto total adeudado y la lista de clientes que deben '
+        '(nombre, deuda, facturas pendientes, último abono), de mayor a menor. '
+        'Úsala para "¿quién me debe más?" o "detalles de las deudas".',
     parameters: {'type': 'object', 'properties': {}},
   ),
   SecToolDef(

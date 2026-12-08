@@ -59,7 +59,11 @@ class ToolRegistry {
       final result = await _resolver.resolveClient(query, empresaId: empresaId);
       if (result.isResolved) return ToolResult.success(result.selected);
       if (result.isAmbiguous) return ToolResult.ambiguous(result.candidates);
-      return ToolResult.notFound('No encontré un cliente con nombre "$query".');
+      return ToolResult.notFound(
+        'No hay ningún cliente registrado con un nombre parecido a "$query". '
+        'Si le vendió al fiado, revise con sales__getResumenDeudas la lista '
+        'de clientes con deuda.',
+      );
     },
 
     // ── Inventario ────────────────────────────────────────────────────────
@@ -229,9 +233,23 @@ class ToolRegistry {
       final total = await _db.salesDao.getMontoTotalFiados(
         bodegaIds: bodegaIds,
       );
+      final ordenados = [...reporte]
+        ..sort((a, b) => b.totalDebt.compareTo(a.totalDebt));
       return ToolResult.success({
         'totalFiados': total,
         'cantidadClientes': reporte.length,
+        'clientes': [
+          for (final c in ordenados.take(15))
+            {
+              'clienteId': c.clientId,
+              'nombre': c.name,
+              'deuda': c.totalDebt,
+              'facturasPendientes': c.ventasCount,
+              'ultimoAbono': c.lastPaymentDate == null
+                  ? null
+                  : _fecha(c.lastPaymentDate!),
+            },
+        ],
       });
     },
 

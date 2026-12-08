@@ -101,21 +101,59 @@ class EntityResolver {
     if (query.trim().isEmpty) return EntityResolverResult.notFound();
 
     final normalizedQuery = _normalize(query);
-    final todos = await _db.salesDao.searchClientes(normalizedQuery, empresaId);
+    final todos = await _db.salesDao.getClientesActivos(empresaId);
+    final digits = normalizedQuery.replaceAll(RegExp(r'\D'), '');
 
-    final matches = todos
+    var matches = todos
         .where(
           (c) =>
               _normalize(c.nombre).contains(normalizedQuery) ||
-              (c.celular?.contains(normalizedQuery) ?? false),
+              (digits.length >= 4 &&
+                  (c.celular?.replaceAll(RegExp(r'\D'), '').contains(digits) ??
+                      false)),
         )
         .toList();
+
+    // Sin coincidencia literal: búsqueda aproximada por palabras para
+    // tolerar errores de dictado u ortografía ("Espinosa" ↔ "Espinoza").
+    if (matches.isEmpty)
+      matches = _findFuzzyClientMatches(todos, normalizedQuery);
 
     if (matches.isEmpty) return EntityResolverResult.notFound();
     if (matches.length == 1) {
       return EntityResolverResult.resolved(matches.first);
     }
     return EntityResolverResult.ambiguous(matches.take(5).toList());
+  }
+
+  List<Cliente> _findFuzzyClientMatches(
+    List<Cliente> clientes,
+    String normalizedQuery,
+  ) {
+    final queryTokens = _importantTokens(normalizedQuery);
+    if (queryTokens.isEmpty) return const [];
+
+    final scored = <({Cliente cliente, double score})>[];
+    for (final cliente in clientes) {
+      final name = _normalize(cliente.nombre);
+      final nameTokens = _importantTokens(name);
+      if (nameTokens.isEmpty) continue;
+      final score = _similarityScore(
+        queryTokens,
+        nameTokens,
+        normalizedQuery,
+        name,
+      );
+      if (score >= 0.72) scored.add((cliente: cliente, score: score));
+    }
+    if (scored.isEmpty) return const [];
+    scored.sort((a, b) => b.score.compareTo(a.score));
+    final best = scored.first.score;
+    return scored
+        .where((e) => best - e.score <= 0.08)
+        .map((e) => e.cliente)
+        .take(5)
+        .toList();
   }
 
   List<ProductCatalogItemDrift> _findFuzzyProductMatches(
