@@ -92,7 +92,8 @@ class AutoSync extends _$AutoSync {
     final exp = _baseDelay * (1 << _syncRetryCount.clamp(0, 10));
     final capped = exp > _maxDelay ? _maxDelay : exp;
     final jitter = Duration(
-      milliseconds: (capped.inMilliseconds * 0.25 * (_syncRetryCount % 7 / 7.0)).toInt(),
+      milliseconds: (capped.inMilliseconds * 0.25 * (_syncRetryCount % 7 / 7.0))
+          .toInt(),
     );
     return capped + jitter;
   }
@@ -132,7 +133,9 @@ class AutoSync extends _$AutoSync {
     if (sesion != null) {
       Future.microtask(runFullSync);
     } else {
-      AppLogger.info('[AutoSync] Inicializado en espera (sin sesión activa local).');
+      AppLogger.info(
+        '[AutoSync] Inicializado en espera (sin sesión activa local).',
+      );
     }
     return const SyncState();
   }
@@ -184,14 +187,15 @@ class AutoSync extends _$AutoSync {
       AppLogger.info('[AutoSync] 1. Subiendo cambios locales...');
       await repo.pushCambiosLocales();
       AppLogger.info('[AutoSync] 2. Descargando cambios remotos...');
-      final isFirstSync =
-          await SyncCursorStore.getLastPullAt('ventas') == null;
+      final isFirstSync = await SyncCursorStore.getLastPullAt('ventas') == null;
       await repo.pullRemoteChanges(forceFull: isFirstSync);
 
       _syncRetryCount = 0;
       final pendingCount = await repo.countTotalPending();
 
-      AppLogger.info('[AutoSync] === SINCRONIZACIÓN COMPLETA FINALIZADA CON ÉXITO ===');
+      AppLogger.info(
+        '[AutoSync] === SINCRONIZACIÓN COMPLETA FINALIZADA CON ÉXITO ===',
+      );
       RemoteLogger.info(
         'Sincronización completa finalizada con éxito',
         module: 'sync',
@@ -210,7 +214,11 @@ class AutoSync extends _$AutoSync {
         ),
       );
     } catch (e, st) {
-      AppLogger.error('[AutoSync] Fallo en Full Sync (intento $_syncRetryCount)', e, st);
+      AppLogger.error(
+        '[AutoSync] Fallo en Full Sync (intento $_syncRetryCount)',
+        e,
+        st,
+      );
       RemoteLogger.error(
         'Fallo en sincronización completa',
         module: 'sync',
@@ -266,7 +274,9 @@ class AutoSync extends _$AutoSync {
       _syncRetryCount = 0;
       _noProgressStreak = 0;
       // Jitter para desincronizar múltiples dispositivos que reconectan a la vez
-      final jitter = Duration(milliseconds: DateTime.now().millisecondsSinceEpoch % 3000);
+      final jitter = Duration(
+        milliseconds: DateTime.now().millisecondsSinceEpoch % 3000,
+      );
       _retryTimer?.cancel();
       _retryTimer = Timer(jitter, () {
         runFullSync();
@@ -276,7 +286,13 @@ class AutoSync extends _$AutoSync {
   }
 
   void _initDriftWatchers(AppDatabase db) {
-    final stream = db.customSelect('SELECT 1', readsFrom: db.allTables.cast<ResultSetImplementation>().toSet()).watch().skip(1);
+    final stream = db
+        .customSelect(
+          'SELECT 1',
+          readsFrom: db.allTables.cast<ResultSetImplementation>().toSet(),
+        )
+        .watch()
+        .skip(1);
     _tableSubscriptions.add(stream.listen((_) => _onLocalChange()));
   }
 
@@ -319,7 +335,9 @@ class AutoSync extends _$AutoSync {
       return;
     }
 
-    AppLogger.info('[AutoSync] === Disparando Push de Cambios Locales Inmediato ===');
+    AppLogger.info(
+      '[AutoSync] === Disparando Push de Cambios Locales Inmediato ===',
+    );
     try {
       state = AsyncData(
         currentState.copyWith(isSyncing: true, lastError: null),

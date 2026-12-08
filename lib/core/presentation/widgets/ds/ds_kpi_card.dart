@@ -60,7 +60,7 @@ class DsKpiCard extends StatelessWidget {
                   child: Text(
                     label,
                     style: AppTypography.labelMedium.copyWith(color: fg),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

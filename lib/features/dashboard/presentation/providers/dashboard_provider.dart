@@ -9,15 +9,32 @@ final syncErrorCountProvider = FutureProvider.autoDispose<int>((ref) async {
   ref.watch(autoSyncProvider.select((s) => s.value?.lastSync));
   final db = ref.watch(driftDatabaseProvider);
   const tables = [
-    'empresas', 'roles', 'accesos_rol', 'usuarios', 'bodegas', 'bodegas_usuarios',
-    'cajas', 'caja_sesiones', 'caja_movimientos_extras', 'categorias', 'productos',
-    'producto_variantes', 'inventarios', 'clientes', 'movimientos',
-    'detalle_movimientos', 'ventas', 'detalle_ventas', 'pagos_ventas',
+    'empresas',
+    'roles',
+    'accesos_rol',
+    'usuarios',
+    'bodegas',
+    'bodegas_usuarios',
+    'cajas',
+    'caja_sesiones',
+    'caja_movimientos_extras',
+    'categorias',
+    'productos',
+    'producto_variantes',
+    'inventarios',
+    'clientes',
+    'movimientos',
+    'detalle_movimientos',
+    'ventas',
+    'detalle_ventas',
+    'pagos_ventas',
   ];
   var total = 0;
   for (final table in tables) {
     final row = await db
-        .customSelect("SELECT COUNT(*) AS cnt FROM $table WHERE sync_status = 'sync_error'")
+        .customSelect(
+          "SELECT COUNT(*) AS cnt FROM $table WHERE sync_status = 'sync_error'",
+        )
         .getSingleOrNull();
     total += row?.read<int>('cnt') ?? 0;
   }
@@ -68,7 +85,9 @@ class DashboardState {
   });
 }
 
-final dashboardProvider = FutureProvider.autoDispose<DashboardState>((ref) async {
+final dashboardProvider = FutureProvider.autoDispose<DashboardState>((
+  ref,
+) async {
   // Se re-ejecuta cuando termina una sincronización exitosa con el servidor
   ref.watch(autoSyncProvider.select((s) => s.value?.lastSync));
 
@@ -128,4 +147,3 @@ final dashboardProvider = FutureProvider.autoDispose<DashboardState>((ref) async
         .toList(),
   );
 });
-

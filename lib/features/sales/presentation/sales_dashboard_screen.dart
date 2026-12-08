@@ -120,7 +120,7 @@ class _SalesDashboardScreenState extends ConsumerState<SalesDashboardScreen>
 
   @override
   Widget build(BuildContext context) {
-    _syncBodega(ref.watch(currentBodegaProvider).value?.nombre);
+    _syncBodega(ref.watch(currentBodegaProvider).valueOrNull?.nombre);
     final dashboardState = ref.watch(dashboardProvider).value;
     final isCajaAbierta = dashboardState?.cajaAbierta != null;
     final salesAsync = ref.watch(salesListProvider);

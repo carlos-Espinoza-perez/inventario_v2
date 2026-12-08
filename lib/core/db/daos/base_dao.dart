@@ -12,7 +12,8 @@ class DaoContext {
   String get usuarioId => sesion.usuario.id;
   String? get cajaSesionId => sesion.cajaSesionActiva?.id;
   String? get cajaId => sesion.cajaActiva?.id;
-  String? get bodegaId => sesion.cajaActiva?.bodegaId ?? sesion.usuario.bodegaDefaultId;
+  String? get bodegaId =>
+      sesion.cajaActiva?.bodegaId ?? sesion.usuario.bodegaDefaultId;
 }
 
 abstract class BaseDao extends DatabaseAccessor<AppDatabase> {
@@ -26,7 +27,9 @@ abstract class BaseDao extends DatabaseAccessor<AppDatabase> {
     return DaoContext(sesion);
   }
 
-  Future<String> getRequiredEmpresaId() async => (await getRequiredContext()).empresaId;
+  Future<String> getRequiredEmpresaId() async =>
+      (await getRequiredContext()).empresaId;
 
-  Future<String> getRequiredUsuarioId() async => (await getRequiredContext()).usuarioId;
+  Future<String> getRequiredUsuarioId() async =>
+      (await getRequiredContext()).usuarioId;
 }

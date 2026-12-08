@@ -122,19 +122,21 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
     final normalizedTalla = _cleanText(talla) ?? 'General';
     final normalizedColor = _cleanText(color);
 
-    ProductoVariante? existing = await (select(productoVariantes)
-          ..where((tbl) => tbl.productoId.equals(productoId))
-          ..where((tbl) => tbl.talla.equals(normalizedTalla))
-          ..where((tbl) => tbl.estado.equals(true))
-          ..limit(1))
-        .getSingleOrNull();
+    ProductoVariante? existing =
+        await (select(productoVariantes)
+              ..where((tbl) => tbl.productoId.equals(productoId))
+              ..where((tbl) => tbl.talla.equals(normalizedTalla))
+              ..where((tbl) => tbl.estado.equals(true))
+              ..limit(1))
+            .getSingleOrNull();
 
     if (normalizedSku != null) {
-      final existingBySku = await (select(productoVariantes)
-            ..where((tbl) => tbl.sku.equals(normalizedSku))
-            ..where((tbl) => tbl.estado.equals(true))
-            ..limit(1))
-          .getSingleOrNull();
+      final existingBySku =
+          await (select(productoVariantes)
+                ..where((tbl) => tbl.sku.equals(normalizedSku))
+                ..where((tbl) => tbl.estado.equals(true))
+                ..limit(1))
+              .getSingleOrNull();
       if (existingBySku != null && existingBySku.productoId != productoId) {
         throw ContextoInvalidoException(
           'El codigo $normalizedSku ya esta asignado a otro producto.',
@@ -345,9 +347,7 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
       ),
     );
 
-    await (update(
-      productos,
-    )..where((tbl) => tbl.id.equals(productoId))).write(
+    await (update(productos)..where((tbl) => tbl.id.equals(productoId))).write(
       ProductosCompanion(
         ultimoCosto: Value(costo),
         updatedAt: Value(now),
@@ -366,39 +366,44 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
     final resolvedEmpresaId = empresaId ?? await getRequiredEmpresaId();
     final resolvedBodegaId = bodegaId ?? (await getRequiredContext()).bodegaId;
 
-    final q = select(productos).join([
-      leftOuterJoin(
-        productoVariantes,
-        productoVariantes.productoId.equalsExp(productos.id) &
-            productoVariantes.estado.equals(true),
-      ),
-      if (resolvedBodegaId != null && resolvedBodegaId.isNotEmpty)
-        leftOuterJoin(
-          inventarios,
-          inventarios.productoVarianteId.equalsExp(
-                productoVariantes.id,
-              ) &
-              inventarios.bodegaId.equals(resolvedBodegaId) &
-              inventarios.estado.equals(true),
-        ),
-    ])
-    ..where(
-      productos.empresaId.equals(resolvedEmpresaId) &
-          productos.estado.equals(true),
-    );
+    final q =
+        select(productos).join([
+          leftOuterJoin(
+            productoVariantes,
+            productoVariantes.productoId.equalsExp(productos.id) &
+                productoVariantes.estado.equals(true),
+          ),
+          if (resolvedBodegaId != null && resolvedBodegaId.isNotEmpty)
+            leftOuterJoin(
+              inventarios,
+              inventarios.productoVarianteId.equalsExp(productoVariantes.id) &
+                  inventarios.bodegaId.equals(resolvedBodegaId) &
+                  inventarios.estado.equals(true),
+            ),
+        ])..where(
+          productos.empresaId.equals(resolvedEmpresaId) &
+              productos.estado.equals(true),
+        );
 
     if (query != null && query.trim().isNotEmpty) {
       final cleanQuery = query.trim().replaceAll('%', '').replaceAll('_', '');
-      final words = cleanQuery.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+      final words = cleanQuery
+          .split(RegExp(r'\s+'))
+          .where((w) => w.isNotEmpty)
+          .toList();
       for (final word in words) {
-        q.where(productos.nombre.like('%$word%') | productos.codigoPersonalizado.like('%$word%'));
+        q.where(
+          productos.nombre.like('%$word%') |
+              productos.codigoPersonalizado.like('%$word%'),
+        );
       }
     }
 
-    final rows = await (q
-      ..orderBy([OrderingTerm.asc(productos.nombre)])
-      ..limit(limit ?? 1000, offset: offset))
-    .get();
+    final rows =
+        await (q
+              ..orderBy([OrderingTerm.asc(productos.nombre)])
+              ..limit(limit ?? 1000, offset: offset))
+            .get();
 
     final grouped = <String, ProductCatalogItemDrift>{};
     for (final row in rows) {
@@ -555,19 +560,24 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
         ),
       );
 
-      final existingVariants = await (select(productoVariantes)
-            ..where((tbl) => tbl.productoId.equals(resolvedProductId))
-          ).get();
+      final existingVariants = await (select(
+        productoVariantes,
+      )..where((tbl) => tbl.productoId.equals(resolvedProductId))).get();
 
-      final List<String> tallas = (tallasSeleccionadas != null && tallasSeleccionadas.isNotEmpty)
+      final List<String> tallas =
+          (tallasSeleccionadas != null && tallasSeleccionadas.isNotEmpty)
           ? tallasSeleccionadas
           : ['General'];
 
       for (final talla in tallas) {
-        final variant = existingVariants.where((v) => v.talla == talla).firstOrNull;
+        final variant = existingVariants
+            .where((v) => v.talla == talla)
+            .firstOrNull;
         final variantId = variant?.id ?? const Uuid().v4();
-        
-        final String vSku = tallas.length == 1 ? resolvedSku : '$resolvedSku-$talla';
+
+        final String vSku = tallas.length == 1
+            ? resolvedSku
+            : '$resolvedSku-$talla';
 
         await into(productoVariantes).insertOnConflictUpdate(
           ProductoVariantesCompanion.insert(
@@ -640,7 +650,11 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
     )..where((tbl) => tbl.id.equals(productoId))).getSingleOrNull();
   }
 
-  Future<void> updateProductImage(String productoId, String? localPath, String? url) async {
+  Future<void> updateProductImage(
+    String productoId,
+    String? localPath,
+    String? url,
+  ) async {
     await (update(productos)..where((tbl) => tbl.id.equals(productoId))).write(
       ProductosCompanion(
         imagenLocal: Value(localPath),
@@ -976,12 +990,19 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
     }
 
     final cleanQuery = normalized.replaceAll('%', '').replaceAll('_', '');
-    final words = cleanQuery.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final words = cleanQuery
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
 
     final q = select(productos)..where((tbl) => tbl.estado.equals(true));
 
     for (final word in words) {
-      q.where((tbl) => tbl.nombre.like('%$word%') | tbl.codigoPersonalizado.like('%$word%'));
+      q.where(
+        (tbl) =>
+            tbl.nombre.like('%$word%') |
+            tbl.codigoPersonalizado.like('%$word%'),
+      );
     }
 
     return (q..limit(15)).get();
@@ -1003,11 +1024,18 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
     }
 
     final cleanQuery = normalized.replaceAll('%', '').replaceAll('_', '');
-    final words = cleanQuery.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final words = cleanQuery
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
 
     final q = select(productos)..where((tbl) => tbl.estado.equals(true));
     for (final word in words) {
-      q.where((tbl) => tbl.nombre.like('%$word%') | tbl.codigoPersonalizado.like('%$word%'));
+      q.where(
+        (tbl) =>
+            tbl.nombre.like('%$word%') |
+            tbl.codigoPersonalizado.like('%$word%'),
+      );
     }
     return (q..limit(limit)).get();
   }
@@ -1471,10 +1499,11 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
         ),
       );
 
-      if (costoPromedio > 0 || (effectivePrecio != null && effectivePrecio > 0)) {
-        await (update(productoVariantes)
-              ..where((tbl) => tbl.id.equals(resolvedVarianteId)))
-            .write(
+      if (costoPromedio > 0 ||
+          (effectivePrecio != null && effectivePrecio > 0)) {
+        await (update(
+          productoVariantes,
+        )..where((tbl) => tbl.id.equals(resolvedVarianteId))).write(
           ProductoVariantesCompanion(
             costoEspecifico: costoPromedio > 0
                 ? Value(costoPromedio)
@@ -1510,7 +1539,8 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
         ),
       );
 
-      if ((effectivePrecio != null && effectivePrecio > 0) || costoPromedio > 0) {
+      if ((effectivePrecio != null && effectivePrecio > 0) ||
+          costoPromedio > 0) {
         await (update(
           productoVariantes,
         )..where((tbl) => tbl.id.equals(current.productoVarianteId))).write(
@@ -1626,9 +1656,7 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
     final query = select(inventarios).join([
       innerJoin(
         productoVariantes,
-        productoVariantes.id.equalsExp(
-          inventarios.productoVarianteId,
-        ),
+        productoVariantes.id.equalsExp(inventarios.productoVarianteId),
       ),
       innerJoin(
         productos,
@@ -1669,56 +1697,51 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
     final totalStockExp = inventarios.cantidadActual.sum();
     final avgCostExp = inventarios.costoPromedio.avg();
 
-    final query = select(inventarios).join([
-      innerJoin(
-        productoVariantes,
-        productoVariantes.id.equalsExp(
-          inventarios.productoVarianteId,
-        ),
-      ),
-      innerJoin(
-        productos,
-        productos.id.equalsExp(productoVariantes.productoId),
-      ),
-    ])
-      ..addColumns([totalStockExp, avgCostExp])
-      ..where(inventarios.estado.equals(true))
-      ..where(productos.estado.equals(true))
-      ..where(productoVariantes.estado.equals(true))
-      ..where(productos.empresaId.equals(resolvedEmpresaId));
+    final query =
+        select(inventarios).join([
+            innerJoin(
+              productoVariantes,
+              productoVariantes.id.equalsExp(inventarios.productoVarianteId),
+            ),
+            innerJoin(
+              productos,
+              productos.id.equalsExp(productoVariantes.productoId),
+            ),
+          ])
+          ..addColumns([totalStockExp, avgCostExp])
+          ..where(inventarios.estado.equals(true))
+          ..where(productos.estado.equals(true))
+          ..where(productoVariantes.estado.equals(true))
+          ..where(productos.empresaId.equals(resolvedEmpresaId));
 
     if (bodegaIds != null) {
       query.where(inventarios.bodegaId.isIn(bodegaIds.toList()));
     }
 
     query.groupBy([
-      productos.id
-    ],
-        having: totalStockExp.isSmallerOrEqualValue(threshold.toDouble()));
+      productos.id,
+    ], having: totalStockExp.isSmallerOrEqualValue(threshold.toDouble()));
 
     query.orderBy([OrderingTerm.asc(totalStockExp)]);
 
     final rows = await query.get();
 
-    return rows
-        .take(limit)
-        .map((row) {
-          final prod = row.readTable(productos);
-          final inv = row.readTable(inventarios);
-          final variant = row.readTable(productoVariantes);
-          final totalStock = row.read(totalStockExp) ?? 0.0;
-          final avgCost = row.read(avgCostExp) ?? inv.costoPromedio;
+    return rows.take(limit).map((row) {
+      final prod = row.readTable(productos);
+      final inv = row.readTable(inventarios);
+      final variant = row.readTable(productoVariantes);
+      final totalStock = row.read(totalStockExp) ?? 0.0;
+      final avgCost = row.read(avgCostExp) ?? inv.costoPromedio;
 
-          return DashboardLowStockItem(
-            inventarioId: inv.id,
-            productoId: prod.id,
-            nombre: prod.nombre,
-            sku: prod.codigoPersonalizado ?? variant.sku,
-            cantidadActual: totalStock,
-            costoPromedio: avgCost,
-          );
-        })
-        .toList();
+      return DashboardLowStockItem(
+        inventarioId: inv.id,
+        productoId: prod.id,
+        nombre: prod.nombre,
+        sku: prod.codigoPersonalizado ?? variant.sku,
+        cantidadActual: totalStock,
+        costoPromedio: avgCost,
+      );
+    }).toList();
   }
 
   Future<InventoryReportData> getInventoryReport({
@@ -1738,9 +1761,7 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
     final query = select(inventarios).join([
       innerJoin(
         productoVariantes,
-        productoVariantes.id.equalsExp(
-          inventarios.productoVarianteId,
-        ),
+        productoVariantes.id.equalsExp(inventarios.productoVarianteId),
       ),
       innerJoin(
         productos,
@@ -1771,15 +1792,22 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
       );
 
       final pId = producto.id;
-      groupedByProduct.putIfAbsent(pId, () => {
-        'producto': producto,
-        'sku': producto.codigoPersonalizado ?? variante.sku,
-        'cantidad': 0,
-        'valor': 0.0,
-      });
+      groupedByProduct.putIfAbsent(
+        pId,
+        () => {
+          'producto': producto,
+          'sku': producto.codigoPersonalizado ?? variante.sku,
+          'cantidad': 0,
+          'valor': 0.0,
+        },
+      );
 
-      groupedByProduct[pId]!['cantidad'] = (groupedByProduct[pId]!['cantidad'] as int) + inventario.cantidadActual.toInt();
-      groupedByProduct[pId]!['valor'] = (groupedByProduct[pId]!['valor'] as double) + (inventario.cantidadActual * costo);
+      groupedByProduct[pId]!['cantidad'] =
+          (groupedByProduct[pId]!['cantidad'] as int) +
+          inventario.cantidadActual.toInt();
+      groupedByProduct[pId]!['valor'] =
+          (groupedByProduct[pId]!['valor'] as double) +
+          (inventario.cantidadActual * costo);
     }
 
     for (final agg in groupedByProduct.values) {

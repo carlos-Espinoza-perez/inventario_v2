@@ -198,7 +198,9 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen>
 
   @override
   Widget build(BuildContext context) {
-    _syncBodega(ref.watch(bodegaByIdProvider(widget.bodegaId)).value?.nombre);
+    _syncBodega(
+      ref.watch(bodegaByIdProvider(widget.bodegaId)).valueOrNull?.nombre,
+    );
     final draftState = ref.watch(warehouseEntryDraftProvider(widget.bodegaId));
     final orderLines = draftState.orderLines;
     final units = _totalItemsCount(orderLines);

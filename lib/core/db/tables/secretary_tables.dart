@@ -71,8 +71,8 @@ class AiPreferences extends Table with SyncTable {
 
   @override
   List<Set<Column>> get uniqueKeys => [
-        {empresaId, usuarioId},
-      ];
+    {empresaId, usuarioId},
+  ];
 }
 
 /// Traza técnica de un turno (tool calls, tokens, latencia). Solo local,
@@ -130,10 +130,10 @@ class SecretaryDraftItems extends Table {
   TextColumn get draftId =>
       text().references(SecretaryDrafts, #id, onDelete: KeyAction.cascade)();
   TextColumn get productId => text().nullable().references(
-        Productos,
-        #id,
-        onDelete: KeyAction.setNull,
-      )();
+    Productos,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   TextColumn get productoVarianteId => text().nullable()();
   TextColumn get proposedName => text()();
   TextColumn get resolvedName => text().nullable()();

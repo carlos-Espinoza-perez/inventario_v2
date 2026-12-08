@@ -85,7 +85,8 @@ class SyncRepository {
     if (pendingProductos.isNotEmpty) {
       await ImageSyncService().preCacheImages(pendingProductos);
     }
-    final pendingVariantes = await _db.inventoryDao.getPendingProductoVariantes();
+    final pendingVariantes = await _db.inventoryDao
+        .getPendingProductoVariantes();
     await _reconcileProductoVarianteUUIDs(pendingVariantes);
     await _push(
       'codigo_producto',
@@ -119,9 +120,14 @@ class SyncRepository {
     final pagosValidos = idsVentasError.isEmpty
         ? pagosPendientes
         : pagosPendientes
-            .where((p) => !idsVentasError.contains(p.ventaId))
-            .toList();
-    await _push('historial_pago', 'pagos_ventas', pagosValidos, _pagoVentaToJson);
+              .where((p) => !idsVentasError.contains(p.ventaId))
+              .toList();
+    await _push(
+      'historial_pago',
+      'pagos_ventas',
+      pagosValidos,
+      _pagoVentaToJson,
+    );
 
     // Secretario IA: sesiones antes que mensajes (FK session_id).
     await _push(
@@ -177,9 +183,13 @@ class SyncRepository {
         final serverTs = <String, String>{
           for (final r in response)
             if (r['id'] != null && r['ultima_actualizacion'] != null)
-              r['id'].toString(): r['ultima_actualizacion'].toString()
+              r['id'].toString(): r['ultima_actualizacion'].toString(),
         };
-        await _markSyncedWithTimestamps('detalle_ventas', detalles.map((d) => d.id).toList(), serverTs);
+        await _markSyncedWithTimestamps(
+          'detalle_ventas',
+          detalles.map((d) => d.id).toList(),
+          serverTs,
+        );
       } catch (e) {
         AppLogger.warn(
           '[Sync] Detalles de venta $ventaId fallaron. Revirtiendo padre a pending_update.',
@@ -210,8 +220,8 @@ class SyncRepository {
       );
     }
 
-    final pendingDetalles =
-        await _db.inventoryDao.getPendingDetalleMovimientos();
+    final pendingDetalles = await _db.inventoryDao
+        .getPendingDetalleMovimientos();
     if (pendingDetalles.isEmpty) return;
 
     final detallesPorMovimiento = <String, List<DetalleMovimiento>>{};
@@ -231,7 +241,7 @@ class SyncRepository {
         final serverTs = <String, String>{
           for (final r in response)
             if (r['id'] != null && r['ultima_actualizacion'] != null)
-              r['id'].toString(): r['ultima_actualizacion'].toString()
+              r['id'].toString(): r['ultima_actualizacion'].toString(),
         };
         await _markSyncedWithTimestamps(
           'detalle_movimientos',
@@ -387,63 +397,141 @@ class SyncRepository {
   }
 
   Future<void> pullRemoteChanges({bool forceFull = false}) async {
-    await _pull('empresas', 'empresa',
-        (j) => _db.into(_db.empresas).insertOnConflictUpdate(_empresaFromJson(j)),
-        forceFull: forceFull);
-    await _pull('roles', 'rol',
-        (j) => _db.into(_db.roles).insertOnConflictUpdate(_rolFromJson(j)),
-        forceFull: forceFull);
-    await _pull('accesos_rol', 'acceso_rol',
-        (j) => _db.into(_db.accesosRol).insertOnConflictUpdate(_accesoRolFromJson(j)),
-        forceFull: forceFull);
-    await _pull('usuarios', 'usuario',
-        (j) => _db.into(_db.usuarios).insertOnConflictUpdate(_usuarioFromJson(j)),
-        forceFull: forceFull);
-    await _pull('bodegas', 'bodega',
-        (j) => _db.into(_db.bodegas).insertOnConflictUpdate(_bodegaFromJson(j)),
-        forceFull: forceFull);
-    await _pull('bodegas_usuarios', 'bodega_usuario',
-        (j) => _db.into(_db.bodegasUsuarios).insertOnConflictUpdate(_bodegaUsuarioFromJson(j)),
-        forceFull: forceFull);
-    await _pull('cajas', 'caja',
-        (j) => _db.into(_db.cajas).insertOnConflictUpdate(_cajaFromJson(j)),
-        forceFull: forceFull);
-    await _pull('caja_sesiones', 'caja_sesion',
-        (j) => _db.into(_db.cajaSesiones).insertOnConflictUpdate(_cajaSesionFromJson(j)),
-        forceFull: forceFull);
-    await _pull('caja_movimientos_extras', 'caja_movimiento_extra',
-        (j) => _db.into(_db.cajaMovimientosExtras).insertOnConflictUpdate(_cajaMovimientoExtraFromJson(j)),
-        forceFull: forceFull);
-    await _pull('categorias', 'categoria',
-        (j) => _db.into(_db.categorias).insertOnConflictUpdate(_categoriaFromJson(j)),
-        forceFull: forceFull);
-    await _pull('productos', 'producto',
-        (j) => _db.into(_db.productos).insertOnConflictUpdate(_productoFromJson(j)),
-        forceFull: forceFull);
-    await _pull('producto_variantes', 'codigo_producto',
-        (j) => _db.into(_db.productoVariantes).insertOnConflictUpdate(_productoVarianteFromJson(j)),
-        forceFull: forceFull);
-    await _pull('inventarios', 'inventario_producto',
-        _upsertInventarioFromJson,
-        forceFull: forceFull);
-    await _pull('clientes', 'cliente',
-        (j) => _db.into(_db.clientes).insertOnConflictUpdate(_clienteFromJson(j)),
-        forceFull: forceFull);
-    await _pull('movimientos', 'movimiento_producto',
-        (j) => _db.into(_db.movimientos).insertOnConflictUpdate(_movimientoFromJson(j)),
-        forceFull: forceFull);
-    await _pull('detalle_movimientos', 'detalle_movimiento_producto',
-        (j) => _db.into(_db.detalleMovimientos).insertOnConflictUpdate(_detalleMovimientoFromJson(j)),
-        forceFull: forceFull);
-    await _pull('ventas', 'venta_producto',
-        (j) => _db.into(_db.ventas).insertOnConflictUpdate(_ventaFromJson(j)),
-        forceFull: forceFull);
-    await _pull('detalle_ventas', 'detalle_venta',
-        (j) => _db.into(_db.detalleVentas).insertOnConflictUpdate(_detalleVentaFromJson(j)),
-        forceFull: forceFull);
-    await _pull('pagos_ventas', 'historial_pago',
-        (j) => _db.into(_db.pagosVentas).insertOnConflictUpdate(_pagoVentaFromJson(j)),
-        forceFull: forceFull);
+    await _pull(
+      'empresas',
+      'empresa',
+      (j) => _db.into(_db.empresas).insertOnConflictUpdate(_empresaFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'roles',
+      'rol',
+      (j) => _db.into(_db.roles).insertOnConflictUpdate(_rolFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'accesos_rol',
+      'acceso_rol',
+      (j) => _db
+          .into(_db.accesosRol)
+          .insertOnConflictUpdate(_accesoRolFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'usuarios',
+      'usuario',
+      (j) => _db.into(_db.usuarios).insertOnConflictUpdate(_usuarioFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'bodegas',
+      'bodega',
+      (j) => _db.into(_db.bodegas).insertOnConflictUpdate(_bodegaFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'bodegas_usuarios',
+      'bodega_usuario',
+      (j) => _db
+          .into(_db.bodegasUsuarios)
+          .insertOnConflictUpdate(_bodegaUsuarioFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'cajas',
+      'caja',
+      (j) => _db.into(_db.cajas).insertOnConflictUpdate(_cajaFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'caja_sesiones',
+      'caja_sesion',
+      (j) => _db
+          .into(_db.cajaSesiones)
+          .insertOnConflictUpdate(_cajaSesionFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'caja_movimientos_extras',
+      'caja_movimiento_extra',
+      (j) => _db
+          .into(_db.cajaMovimientosExtras)
+          .insertOnConflictUpdate(_cajaMovimientoExtraFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'categorias',
+      'categoria',
+      (j) => _db
+          .into(_db.categorias)
+          .insertOnConflictUpdate(_categoriaFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'productos',
+      'producto',
+      (j) =>
+          _db.into(_db.productos).insertOnConflictUpdate(_productoFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'producto_variantes',
+      'codigo_producto',
+      (j) => _db
+          .into(_db.productoVariantes)
+          .insertOnConflictUpdate(_productoVarianteFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'inventarios',
+      'inventario_producto',
+      _upsertInventarioFromJson,
+      forceFull: forceFull,
+    );
+    await _pull(
+      'clientes',
+      'cliente',
+      (j) => _db.into(_db.clientes).insertOnConflictUpdate(_clienteFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'movimientos',
+      'movimiento_producto',
+      (j) => _db
+          .into(_db.movimientos)
+          .insertOnConflictUpdate(_movimientoFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'detalle_movimientos',
+      'detalle_movimiento_producto',
+      (j) => _db
+          .into(_db.detalleMovimientos)
+          .insertOnConflictUpdate(_detalleMovimientoFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'ventas',
+      'venta_producto',
+      (j) => _db.into(_db.ventas).insertOnConflictUpdate(_ventaFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'detalle_ventas',
+      'detalle_venta',
+      (j) => _db
+          .into(_db.detalleVentas)
+          .insertOnConflictUpdate(_detalleVentaFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'pagos_ventas',
+      'historial_pago',
+      (j) => _db
+          .into(_db.pagosVentas)
+          .insertOnConflictUpdate(_pagoVentaFromJson(j)),
+      forceFull: forceFull,
+    );
     await _pullSecretary(forceFull: forceFull);
   }
 
@@ -458,18 +546,37 @@ class SyncRepository {
     if (chatCursor == null) {
       await _pullChatInicial();
     } else {
-      await _pull('chat_sessions', 'chat_sessions',
-          (j) => _db.into(_db.chatSessions).insertOnConflictUpdate(_chatSessionFromJson(j)));
-      await _pull('chat_messages', 'chat_messages',
-          (j) => _db.into(_db.chatMessages).insertOnConflictUpdate(_chatMessageFromJson(j)));
+      await _pull(
+        'chat_sessions',
+        'chat_sessions',
+        (j) => _db
+            .into(_db.chatSessions)
+            .insertOnConflictUpdate(_chatSessionFromJson(j)),
+      );
+      await _pull(
+        'chat_messages',
+        'chat_messages',
+        (j) => _db
+            .into(_db.chatMessages)
+            .insertOnConflictUpdate(_chatMessageFromJson(j)),
+      );
     }
 
-    await _pull('ai_memories', 'ai_memories',
-        (j) => _db.into(_db.aiMemories).insertOnConflictUpdate(_aiMemoryFromJson(j)),
-        forceFull: forceFull);
-    await _pull('ai_preferences', 'ai_preferences',
-        (j) => _db.into(_db.aiPreferences).insertOnConflictUpdate(_aiPreferenceFromJson(j)),
-        forceFull: forceFull);
+    await _pull(
+      'ai_memories',
+      'ai_memories',
+      (j) =>
+          _db.into(_db.aiMemories).insertOnConflictUpdate(_aiMemoryFromJson(j)),
+      forceFull: forceFull,
+    );
+    await _pull(
+      'ai_preferences',
+      'ai_preferences',
+      (j) => _db
+          .into(_db.aiPreferences)
+          .insertOnConflictUpdate(_aiPreferenceFromJson(j)),
+      forceFull: forceFull,
+    );
   }
 
   /// Primer pull de chat en un dispositivo: solo las últimas 20 sesiones del
@@ -488,7 +595,9 @@ class SyncRepository {
       DateTime? maxSesionTs;
       for (final row in sesiones) {
         final map = Map<String, dynamic>.from(row);
-        final ts = DateTime.tryParse(map['server_updated_at']?.toString() ?? '');
+        final ts = DateTime.tryParse(
+          map['server_updated_at']?.toString() ?? '',
+        );
         if (ts != null && (maxSesionTs == null || ts.isAfter(maxSesionTs))) {
           maxSesionTs = ts;
         }
@@ -500,8 +609,10 @@ class SyncRepository {
       }
 
       DateTime? maxMensajeTs;
-      final sessionIds =
-          sesiones.map((r) => r['id']?.toString() ?? '').where((s) => s.isNotEmpty).toList();
+      final sessionIds = sesiones
+          .map((r) => r['id']?.toString() ?? '')
+          .where((s) => s.isNotEmpty)
+          .toList();
       if (sessionIds.isNotEmpty) {
         final mensajes = await _supabase
             .from('chat_messages')
@@ -509,8 +620,11 @@ class SyncRepository {
             .inFilter('session_id', sessionIds);
         for (final row in mensajes) {
           final map = Map<String, dynamic>.from(row);
-          final ts = DateTime.tryParse(map['server_updated_at']?.toString() ?? '');
-          if (ts != null && (maxMensajeTs == null || ts.isAfter(maxMensajeTs))) {
+          final ts = DateTime.tryParse(
+            map['server_updated_at']?.toString() ?? '',
+          );
+          if (ts != null &&
+              (maxMensajeTs == null || ts.isAfter(maxMensajeTs))) {
             maxMensajeTs = ts;
           }
           if (await _shouldUpdateLocal('chat_messages', map)) {
@@ -617,7 +731,10 @@ class SyncRepository {
   ) async {
     if (pendingVariantes.isEmpty) return;
 
-    final skus = pendingVariantes.map((v) => v.sku).where((s) => s.isNotEmpty).toList();
+    final skus = pendingVariantes
+        .map((v) => v.sku)
+        .where((s) => s.isNotEmpty)
+        .toList();
     if (skus.isEmpty) return;
 
     List<dynamic> remoteRows;
@@ -627,7 +744,9 @@ class SyncRepository {
           .select('id, codigo_sku')
           .inFilter('codigo_sku', skus);
     } catch (e) {
-      AppLogger.warn('[Sync][Reconcile] No se pudo consultar codigo_producto remoto: $e');
+      AppLogger.warn(
+        '[Sync][Reconcile] No se pudo consultar codigo_producto remoto: $e',
+      );
       return;
     }
 
@@ -660,7 +779,9 @@ class SyncRepository {
             .eq('id', remoteId)
             .single();
       } catch (e) {
-        AppLogger.warn('[Sync][Reconcile] No se pudo bajar variante $remoteId, saltando: $e');
+        AppLogger.warn(
+          '[Sync][Reconcile] No se pudo bajar variante $remoteId, saltando: $e',
+        );
         continue;
       }
 
@@ -680,7 +801,11 @@ class SyncRepository {
         );
         await _db
             .into(_db.productoVariantes)
-            .insertOnConflictUpdate(_productoVarianteFromJson(Map<String, dynamic>.from(remoteVarianteData)));
+            .insertOnConflictUpdate(
+              _productoVarianteFromJson(
+                Map<String, dynamic>.from(remoteVarianteData),
+              ),
+            );
         await _db.customStatement(
           "UPDATE producto_variantes SET sync_status = 'synced' WHERE id = ?",
           [localId],
@@ -693,7 +818,9 @@ class SyncRepository {
   /// Supabase con la misma combinación (producto_variante_id, bodega_id) pero
   /// con distinto UUID. En ese caso redirige el UUID local al remoto y marca
   /// el duplicado como 'synced' para evitar el error 23505 "unique_inventario".
-  Future<void> _reconcileInventarioUUIDs(List<Inventario> pendingInventarios) async {
+  Future<void> _reconcileInventarioUUIDs(
+    List<Inventario> pendingInventarios,
+  ) async {
     if (pendingInventarios.isEmpty) return;
 
     for (final inv in pendingInventarios) {
@@ -706,7 +833,9 @@ class SyncRepository {
             .eq('bodega_id', inv.bodegaId)
             .neq('id', inv.id);
       } catch (e) {
-        AppLogger.warn('[Sync][Reconcile] No se pudo consultar inventario_producto remoto: $e');
+        AppLogger.warn(
+          '[Sync][Reconcile] No se pudo consultar inventario_producto remoto: $e',
+        );
         continue;
       }
 
@@ -818,7 +947,11 @@ class SyncRepository {
           final ts = itemResponse.isNotEmpty
               ? itemResponse.first['ultima_actualizacion']?.toString() ?? ''
               : '';
-          await _markSyncedWithTimestamps(localTable, [id], {if (ts.isNotEmpty) id: ts});
+          await _markSyncedWithTimestamps(
+            localTable,
+            [id],
+            {if (ts.isNotEmpty) id: ts},
+          );
         } catch (itemError) {
           final errorStr = itemError.toString();
           // Si intentamos actualizar un usuario que ya fue borrado de auth.users (falla FK 23503)
@@ -1106,9 +1239,7 @@ class SyncRepository {
             [userId, empresaId, 'eliminado_$userId@sistema.local'],
           );
         } catch (e) {
-          AppLogger.warn(
-            '[Sync] Error al crear usuario fantasma $userId: $e',
-          );
+          AppLogger.warn('[Sync] Error al crear usuario fantasma $userId: $e');
         }
       }
     }
@@ -1136,7 +1267,9 @@ class SyncRepository {
             )
             .getSingleOrNull();
         if (exists == null) {
-          AppLogger.info('[Sync] Creando venta fantasma para resolver FK: $ventaId');
+          AppLogger.info(
+            '[Sync] Creando venta fantasma para resolver FK: $ventaId',
+          );
           const dummyId = '00000000-0000-0000-0000-000000000000';
           try {
             await _db.customStatement(
@@ -1184,7 +1317,9 @@ class SyncRepository {
     final categoriaId = map['categoria_id']?.toString();
     if (categoriaId != null && categoriaId.isNotEmpty) {
       if (!UuidValidator.isValidUUID(categoriaId)) {
-        AppLogger.warn('[Sync] Ghost: UUID inválido en categoria_id: $categoriaId');
+        AppLogger.warn(
+          '[Sync] Ghost: UUID inválido en categoria_id: $categoriaId',
+        );
       } else {
         final exists = await _db
             .customSelect(
@@ -1193,7 +1328,9 @@ class SyncRepository {
             )
             .getSingleOrNull();
         if (exists == null) {
-          AppLogger.info('[Sync] Creando categoria fantasma para resolver FK: $categoriaId');
+          AppLogger.info(
+            '[Sync] Creando categoria fantasma para resolver FK: $categoriaId',
+          );
           try {
             await _db.customStatement(
               "INSERT INTO categorias (id, created_at, updated_at, sync_status, empresa_id, nombre, categoria_padre_id, especificacion_json, usuario_registro_id, estado, fecha_eliminacion) "
@@ -1201,7 +1338,9 @@ class SyncRepository {
               [categoriaId, empresaId],
             );
           } catch (e) {
-            AppLogger.warn('[Sync] Error al crear categoria fantasma $categoriaId: $e');
+            AppLogger.warn(
+              '[Sync] Error al crear categoria fantasma $categoriaId: $e',
+            );
           }
         }
       }
@@ -1219,7 +1358,9 @@ class SyncRepository {
             )
             .getSingleOrNull();
         if (exists == null) {
-          AppLogger.info('[Sync] Creando bodega fantasma para resolver FK: $bodegaId');
+          AppLogger.info(
+            '[Sync] Creando bodega fantasma para resolver FK: $bodegaId',
+          );
           try {
             await _db.customStatement(
               "INSERT INTO bodegas (id, created_at, updated_at, sync_status, empresa_id, nombre, direccion, es_punto_venta, usuario_registro_id, estado, fecha_eliminacion) "
@@ -1227,7 +1368,9 @@ class SyncRepository {
               [bodegaId, empresaId],
             );
           } catch (e) {
-            AppLogger.warn('[Sync] Error al crear bodega fantasma $bodegaId: $e');
+            AppLogger.warn(
+              '[Sync] Error al crear bodega fantasma $bodegaId: $e',
+            );
           }
         }
       }
@@ -1236,7 +1379,9 @@ class SyncRepository {
     final productoId = map['producto_id']?.toString();
     if (productoId != null && productoId.isNotEmpty) {
       if (!UuidValidator.isValidUUID(productoId)) {
-        AppLogger.warn('[Sync] Ghost: UUID inválido en producto_id: $productoId');
+        AppLogger.warn(
+          '[Sync] Ghost: UUID inválido en producto_id: $productoId',
+        );
       } else {
         final exists = await _db
             .customSelect(
@@ -1245,7 +1390,9 @@ class SyncRepository {
             )
             .getSingleOrNull();
         if (exists == null) {
-          AppLogger.info('[Sync] Creando producto fantasma para resolver FK: $productoId');
+          AppLogger.info(
+            '[Sync] Creando producto fantasma para resolver FK: $productoId',
+          );
           try {
             await _db.customStatement(
               "INSERT INTO productos (id, created_at, updated_at, sync_status, empresa_id, categoria_id, nombre, precio_base, ultimo_costo, ultimo_precio_venta, usuario_registro_id, estado, fecha_eliminacion) "
@@ -1253,7 +1400,9 @@ class SyncRepository {
               [productoId, empresaId],
             );
           } catch (e) {
-            AppLogger.warn('[Sync] Error al crear producto fantasma $productoId: $e');
+            AppLogger.warn(
+              '[Sync] Error al crear producto fantasma $productoId: $e',
+            );
           }
         }
       }
@@ -1262,7 +1411,9 @@ class SyncRepository {
     final varianteId = map['producto_variante_id']?.toString();
     if (varianteId != null && varianteId.isNotEmpty) {
       if (!UuidValidator.isValidUUID(varianteId)) {
-        AppLogger.warn('[Sync] Ghost: UUID inválido en producto_variante_id: $varianteId');
+        AppLogger.warn(
+          '[Sync] Ghost: UUID inválido en producto_variante_id: $varianteId',
+        );
       } else {
         final exists = await _db
             .customSelect(
@@ -1271,10 +1422,13 @@ class SyncRepository {
             )
             .getSingleOrNull();
         if (exists == null) {
-          AppLogger.info('[Sync] Creando variante fantasma para resolver FK: $varianteId');
+          AppLogger.info(
+            '[Sync] Creando variante fantasma para resolver FK: $varianteId',
+          );
           try {
             const dummyId = '00000000-0000-0000-0000-000000000000';
-            final pIdForVar = (productoId != null && UuidValidator.isValidUUID(productoId))
+            final pIdForVar =
+                (productoId != null && UuidValidator.isValidUUID(productoId))
                 ? productoId
                 : dummyId;
             if (pIdForVar == dummyId) {
@@ -1290,7 +1444,9 @@ class SyncRepository {
               [varianteId, pIdForVar],
             );
           } catch (e) {
-            AppLogger.warn('[Sync] Error al crear variante fantasma $varianteId: $e');
+            AppLogger.warn(
+              '[Sync] Error al crear variante fantasma $varianteId: $e',
+            );
           }
         }
       }
@@ -1453,6 +1609,7 @@ class SyncRepository {
     map.remove('fecha_registro');
     return map;
   }
+
   Map<String, dynamic> _categoriaToJson(Categoria r) => {
     ..._syncMap(r.id, r.createdAt, r.updatedAt, r.syncStatus),
     'empresa_id': r.empresaId,
@@ -1554,10 +1711,10 @@ class SyncRepository {
     final normalized = value.trim().toLowerCase();
     return switch (normalized) {
       'entrada' => 'compra',
-      'salida'  => 'ajuste',
+      'salida' => 'ajuste',
       'traslado' => 'traslado',
-      'ajuste'  => 'ajuste',
-      'compra'  => 'compra',
+      'ajuste' => 'ajuste',
+      'compra' => 'compra',
       _ => () {
         // Valor no mapeado — puede fallar en Supabase si tiene CHECK constraint
         AppLogger.warn(
@@ -1934,7 +2091,9 @@ class SyncRepository {
     productoVarianteId: Value(_text(j['producto_variante_id'])),
     cantidad: _double(j['cantidad']),
     costoProveedor: Value(_double(j['costo_proveedor'])),
-    cargosAdicionalesJson: Value(_json(j['cargos_adicionales'] ?? j['cargos_adicionales_json'])),
+    cargosAdicionalesJson: Value(
+      _json(j['cargos_adicionales'] ?? j['cargos_adicionales_json']),
+    ),
     costoUnitarioFinal: Value(_double(j['costo_unitario_final'])),
     variantesJson: Value(_json(j['variantes_json'])),
     createdAt: Value(_date(j['fecha_registro'])),
@@ -2129,19 +2288,38 @@ class SyncRepository {
   /// Cuenta el total de registros pendientes o con error de sync en todas las tablas.
   Future<int> countTotalPending() async {
     const tables = [
-      'empresas', 'roles', 'accesos_rol', 'usuarios', 'bodegas',
-      'bodegas_usuarios', 'cajas', 'caja_sesiones', 'caja_movimientos_extras',
-      'categorias', 'productos', 'producto_variantes', 'inventarios',
-      'clientes', 'movimientos', 'detalle_movimientos',
-      'ventas', 'detalle_ventas', 'pagos_ventas',
-      'chat_sessions', 'chat_messages', 'ai_memories', 'ai_preferences',
+      'empresas',
+      'roles',
+      'accesos_rol',
+      'usuarios',
+      'bodegas',
+      'bodegas_usuarios',
+      'cajas',
+      'caja_sesiones',
+      'caja_movimientos_extras',
+      'categorias',
+      'productos',
+      'producto_variantes',
+      'inventarios',
+      'clientes',
+      'movimientos',
+      'detalle_movimientos',
+      'ventas',
+      'detalle_ventas',
+      'pagos_ventas',
+      'chat_sessions',
+      'chat_messages',
+      'ai_memories',
+      'ai_preferences',
     ];
     int total = 0;
     for (final table in tables) {
-      final res = await _db.customSelect(
-        "SELECT COUNT(*) as cnt FROM $table "
-        "WHERE sync_status IN ('pending_insert','pending_update','sync_error')",
-      ).getSingleOrNull();
+      final res = await _db
+          .customSelect(
+            "SELECT COUNT(*) as cnt FROM $table "
+            "WHERE sync_status IN ('pending_insert','pending_update','sync_error')",
+          )
+          .getSingleOrNull();
       total += res?.read<int>('cnt') ?? 0;
     }
     return total;

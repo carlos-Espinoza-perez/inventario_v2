@@ -221,3 +221,94 @@ class ReportValueRow extends StatelessWidget {
     );
   }
 }
+
+enum ReportPeriod { hoy, semana, mes }
+
+/// Inicio del periodo (inclusive) y fin (exclusivo) a partir de [now].
+(DateTime, DateTime) reportPeriodRange(ReportPeriod p, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  return switch (p) {
+    ReportPeriod.hoy => (today, today.add(const Duration(days: 1))),
+    ReportPeriod.semana => (
+      today.subtract(Duration(days: today.weekday - 1)),
+      today.add(const Duration(days: 1)),
+    ),
+    ReportPeriod.mes => (
+      DateTime(now.year, now.month),
+      today.add(const Duration(days: 1)),
+    ),
+  };
+}
+
+String reportPeriodLabel(ReportPeriod p) => switch (p) {
+  ReportPeriod.hoy => 'hoy',
+  ReportPeriod.semana => 'esta semana',
+  ReportPeriod.mes => 'este mes',
+};
+
+/// Selector Hoy / Semana / Mes (Figma: "Segmented / Periodo").
+class ReportPeriodSelector extends StatelessWidget {
+  const ReportPeriodSelector({
+    required this.value,
+    required this.onChanged,
+    this.keyPrefix = 'reports',
+  });
+
+  final String keyPrefix;
+
+  final ReportPeriod value;
+  final ValueChanged<ReportPeriod> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.bgSurfaceMuted,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          for (final p in ReportPeriod.values)
+            Expanded(
+              child: Semantics(
+                selected: p == value,
+                button: true,
+                child: Material(
+                  color: p == value ? AppColors.bgSurface : Colors.transparent,
+                  elevation: p == value ? 1 : 0,
+                  shadowColor: const Color(0x14000000),
+                  borderRadius: BorderRadius.circular(8),
+                  child: InkWell(
+                    key: Key('${keyPrefix}_periodo_${p.name}'),
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => onChanged(p),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            switch (p) {
+                              ReportPeriod.hoy => 'Hoy',
+                              ReportPeriod.semana => 'Semana',
+                              ReportPeriod.mes => 'Mes',
+                            },
+                            style: AppTypography.labelLarge.copyWith(
+                              color: p == value
+                                  ? AppColors.textBrand
+                                  : AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

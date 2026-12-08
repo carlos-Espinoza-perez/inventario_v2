@@ -64,7 +64,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
   Widget build(BuildContext context) {
     final usuario = ref.watch(authControllerProvider.notifier).usuarioActual;
     final authState = ref.watch(authorizationStateProvider).value;
-    final bodega = ref.watch(currentBodegaProvider).value;
+    final bodega = ref.watch(currentBodegaProvider).valueOrNull;
     final sync = ref.watch(autoSyncProvider).value;
     final version = ref.watch(_appVersionProvider).value;
     final canSeeAdmin =

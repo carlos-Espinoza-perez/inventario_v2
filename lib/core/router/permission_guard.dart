@@ -24,12 +24,10 @@ class PermissionGuard extends ConsumerWidget {
     final authStateAsync = ref.watch(authorizationStateProvider);
 
     return authStateAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
-      error: (error, _) => AccessDeniedScreen(
-        message: 'Error al verificar permisos: $error',
-      ),
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (error, _) =>
+          AccessDeniedScreen(message: 'Error al verificar permisos: $error'),
       data: (authState) {
         if (authState.can(requiredPermission)) {
           return child;

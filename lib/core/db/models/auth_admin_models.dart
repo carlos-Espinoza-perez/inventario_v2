@@ -18,8 +18,5 @@ class RoleManagementDataDrift {
   final List<Role> roles;
   final List<AccesosRolData> accesses;
 
-  const RoleManagementDataDrift({
-    required this.roles,
-    required this.accesses,
-  });
+  const RoleManagementDataDrift({required this.roles, required this.accesses});
 }

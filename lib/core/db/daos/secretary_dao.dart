@@ -117,8 +117,9 @@ class SecretaryDao extends BaseDao with _$SecretaryDaoMixin {
         messageCount: messageCount != null
             ? Value(messageCount)
             : const Value.absent(),
-        metadataJson:
-            metadataJson != null ? Value(metadataJson) : const Value.absent(),
+        metadataJson: metadataJson != null
+            ? Value(metadataJson)
+            : const Value.absent(),
         updatedAt: Value(DateTime.now()),
         syncStatus: const Value('pending_update'),
       ),
@@ -173,9 +174,7 @@ class SecretaryDao extends BaseDao with _$SecretaryDaoMixin {
         ),
       );
 
-      return (select(
-        chatMessages,
-      )..where((t) => t.id.equals(id))).getSingle();
+      return (select(chatMessages)..where((t) => t.id.equals(id))).getSingle();
     });
   }
 
@@ -329,9 +328,7 @@ class SecretaryDao extends BaseDao with _$SecretaryDaoMixin {
         metaJson: Value(metaJson),
       ),
     );
-    return (select(
-      secretaryDrafts,
-    )..where((t) => t.id.equals(id))).getSingle();
+    return (select(secretaryDrafts)..where((t) => t.id.equals(id))).getSingle();
   }
 
   Future<SecretaryDraft?> getDraftById(String id) {
@@ -397,9 +394,7 @@ class SecretaryDao extends BaseDao with _$SecretaryDaoMixin {
     final item = await (select(
       secretaryDraftItems,
     )..where((t) => t.id.equals(itemId))).getSingleOrNull();
-    await (delete(
-      secretaryDraftItems,
-    )..where((t) => t.id.equals(itemId))).go();
+    await (delete(secretaryDraftItems)..where((t) => t.id.equals(itemId))).go();
     if (item != null) await _touchDraft(item.draftId);
   }
 
@@ -407,8 +402,9 @@ class SecretaryDao extends BaseDao with _$SecretaryDaoMixin {
     String draftId,
     SecretaryDraftsCompanion changes,
   ) async {
-    await (update(secretaryDrafts)..where((t) => t.id.equals(draftId)))
-        .write(changes.copyWith(updatedAt: Value(DateTime.now())));
+    await (update(secretaryDrafts)..where((t) => t.id.equals(draftId))).write(
+      changes.copyWith(updatedAt: Value(DateTime.now())),
+    );
   }
 
   Future<void> _touchDraft(String draftId) async {
@@ -446,18 +442,17 @@ class SecretaryDao extends BaseDao with _$SecretaryDaoMixin {
     )..where((t) => t.createdAt.isSmallerThanValue(traceCutoff))).go();
 
     final sessionCutoff = now.subtract(const Duration(days: 90));
-    await (update(chatSessions)
-          ..where(
-            (t) =>
-                t.status.equals('active') &
-                t.lastMessageAt.isSmallerThanValue(sessionCutoff),
-          ))
+    await (update(chatSessions)..where(
+          (t) =>
+              t.status.equals('active') &
+              t.lastMessageAt.isSmallerThanValue(sessionCutoff),
+        ))
         .write(
-      ChatSessionsCompanion(
-        status: const Value('archived'),
-        updatedAt: Value(now),
-        syncStatus: const Value('pending_update'),
-      ),
-    );
+          ChatSessionsCompanion(
+            status: const Value('archived'),
+            updatedAt: Value(now),
+            syncStatus: const Value('pending_update'),
+          ),
+        );
   }
 }

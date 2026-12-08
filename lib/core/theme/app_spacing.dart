@@ -60,7 +60,16 @@ class AppSpacing {
   static const EdgeInsets paddingV24 = EdgeInsets.symmetric(vertical: s24);
 
   // Combinados comunes
-  static const EdgeInsets paddingH16V8 = EdgeInsets.symmetric(horizontal: s16, vertical: s8);
-  static const EdgeInsets paddingH16V12 = EdgeInsets.symmetric(horizontal: s16, vertical: s12);
-  static const EdgeInsets paddingH20V12 = EdgeInsets.symmetric(horizontal: s20, vertical: s12);
+  static const EdgeInsets paddingH16V8 = EdgeInsets.symmetric(
+    horizontal: s16,
+    vertical: s8,
+  );
+  static const EdgeInsets paddingH16V12 = EdgeInsets.symmetric(
+    horizontal: s16,
+    vertical: s12,
+  );
+  static const EdgeInsets paddingH20V12 = EdgeInsets.symmetric(
+    horizontal: s20,
+    vertical: s12,
+  );
 }

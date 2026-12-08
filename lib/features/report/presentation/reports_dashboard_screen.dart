@@ -7,9 +7,9 @@ import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
-import 'package:inventario_v2/core/theme/app_typography.dart';
 import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:inventario_v2/core/utils/money.dart';
+import 'package:inventario_v2/features/report/presentation/widgets/report_widgets.dart';
 
 final todayStatsProvider =
     FutureProvider.autoDispose<ReportDashboardStatsDrift>((ref) async {
@@ -17,24 +17,6 @@ final todayStatsProvider =
       final validBodegaIds = await ref.watch(validBodegasIdsProvider.future);
       return db.salesDao.getTodayStats(bodegaIds: validBodegaIds);
     });
-
-enum ReportPeriod { hoy, semana, mes }
-
-/// Inicio del periodo (inclusive) y fin (exclusivo) a partir de [now].
-(DateTime, DateTime) reportPeriodRange(ReportPeriod p, DateTime now) {
-  final today = DateTime(now.year, now.month, now.day);
-  return switch (p) {
-    ReportPeriod.hoy => (today, today.add(const Duration(days: 1))),
-    ReportPeriod.semana => (
-      today.subtract(Duration(days: today.weekday - 1)),
-      today.add(const Duration(days: 1)),
-    ),
-    ReportPeriod.mes => (
-      DateTime(now.year, now.month),
-      today.add(const Duration(days: 1)),
-    ),
-  };
-}
 
 final periodStatsProvider = FutureProvider.autoDispose
     .family<ReportDashboardStatsDrift, ReportPeriod>((ref, period) async {
@@ -178,7 +160,7 @@ class _ReportsDashboardScreenState extends ConsumerState<ReportsDashboardScreen>
 
   @override
   Widget build(BuildContext context) {
-    _syncBodega(ref.watch(currentBodegaProvider).value?.nombre);
+    _syncBodega(ref.watch(currentBodegaProvider).valueOrNull?.nombre);
     final statsAsync = ref.watch(periodStatsProvider(_period));
     final money = Money.full;
     final periodo = switch (_period) {
@@ -194,7 +176,7 @@ class _ReportsDashboardScreenState extends ConsumerState<ReportsDashboardScreen>
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
           children: [
-            _PeriodSelector(
+            ReportPeriodSelector(
               value: _period,
               onChanged: (p) => setState(() => _period = p),
             ),
@@ -247,63 +229,6 @@ class _ReportsDashboardScreenState extends ConsumerState<ReportsDashboardScreen>
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _PeriodSelector extends StatelessWidget {
-  const _PeriodSelector({required this.value, required this.onChanged});
-
-  final ReportPeriod value;
-  final ValueChanged<ReportPeriod> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.bgSurfaceMuted,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          for (final p in ReportPeriod.values)
-            Expanded(
-              child: Semantics(
-                selected: p == value,
-                button: true,
-                child: Material(
-                  color: p == value ? AppColors.bgSurface : Colors.transparent,
-                  elevation: p == value ? 1 : 0,
-                  shadowColor: const Color(0x14000000),
-                  borderRadius: BorderRadius.circular(8),
-                  child: InkWell(
-                    key: Key('reports_periodo_${p.name}'),
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () => onChanged(p),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: Center(
-                        child: Text(
-                          switch (p) {
-                            ReportPeriod.hoy => 'Hoy',
-                            ReportPeriod.semana => 'Semana',
-                            ReportPeriod.mes => 'Mes',
-                          },
-                          style: AppTypography.labelLarge.copyWith(
-                            color: p == value
-                                ? AppColors.textBrand
-                                : AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }

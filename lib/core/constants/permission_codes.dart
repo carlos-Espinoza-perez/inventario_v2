@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 class PermissionCode {
   static const dashboardRead = 'dashboard.read';
 

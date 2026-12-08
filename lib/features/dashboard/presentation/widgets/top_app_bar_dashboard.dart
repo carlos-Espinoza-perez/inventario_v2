@@ -28,7 +28,13 @@ class TopAppBarDashboard extends ConsumerWidget implements PreferredSizeWidget {
     final appBarState = ref.watch(appBarProvider);
     final bool isDashboardRoot = location == '/dashboard';
     // Las raíces de las pestañas no llevan flecha atrás (Figma: App Bar raíz).
-    const tabRoots = {'/dashboard', '/warehouse', '/sales', '/reports', '/secretary'};
+    const tabRoots = {
+      '/dashboard',
+      '/warehouse',
+      '/sales',
+      '/reports',
+      '/secretary',
+    };
     final bool isTabRoot = tabRoots.contains(location);
     final bool showBackButton = !isTabRoot;
 
@@ -38,7 +44,9 @@ class TopAppBarDashboard extends ConsumerWidget implements PreferredSizeWidget {
       ref.watch(authControllerProvider);
       final user = ref.read(authControllerProvider.notifier).usuarioActual;
       final firstName = user?.nombreCompleto.trim().split(RegExp(r'\s+')).first;
-      title = (firstName == null || firstName.isEmpty) ? 'Hola' : 'Hola, $firstName';
+      title = (firstName == null || firstName.isEmpty)
+          ? 'Hola'
+          : 'Hola, $firstName';
       final bodega = ref.watch(currentBodegaProvider).valueOrNull?.nombre;
       final fecha = EsDate.diaLargo(DateTime.now());
       subtitle = bodega == null ? fecha : '$bodega · $fecha';
@@ -65,26 +73,40 @@ class TopAppBarDashboard extends ConsumerWidget implements PreferredSizeWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style: isDashboardRoot ? AppTypography.h3 : AppTypography.titleLarge,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis),
+          Text(
+            title,
+            style: isDashboardRoot
+                ? AppTypography.h3
+                : AppTypography.titleLarge,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           if (subtitle != null)
-            Text(subtitle,
-                style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
+            Text(
+              subtitle,
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColors.textSecondary,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
         ],
       ),
       actions: [
-        if (!isDashboardRoot && appBarState.actions != null) ...appBarState.actions!,
+        if (!isDashboardRoot && appBarState.actions != null)
+          ...appBarState.actions!,
         if (isDashboardRoot) const _SyncAction(),
         Padding(
           padding: const EdgeInsets.only(right: 12, left: 4),
           child: IconButton.outlined(
             tooltip: 'Mi perfil',
-            style: IconButton.styleFrom(side: const BorderSide(color: AppColors.borderStrong)),
-            icon: const Icon(Icons.person_outline, color: AppColors.iconDefault),
+            style: IconButton.styleFrom(
+              side: const BorderSide(color: AppColors.borderStrong),
+            ),
+            icon: const Icon(
+              Icons.person_outline,
+              color: AppColors.iconDefault,
+            ),
             onPressed: () => context.push('/profile'),
           ),
         ),
@@ -98,12 +120,18 @@ class _SyncAction extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final syncing = ref.watch(autoSyncProvider.select((s) => s.value?.isSyncing ?? false));
+    final syncing = ref.watch(
+      autoSyncProvider.select((s) => s.value?.isSyncing ?? false),
+    );
     return IconButton(
       tooltip: syncing ? 'Sincronizando…' : 'Estado de sincronización',
       onPressed: () => context.push('/sync-status'),
       icon: syncing
-          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
           : const Icon(Icons.sync, color: AppColors.iconDefault),
     );
   }

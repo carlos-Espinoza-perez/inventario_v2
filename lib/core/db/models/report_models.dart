@@ -83,6 +83,26 @@ class SalesListItemDrift {
   });
 }
 
+/// Una venta a crédito con saldo pendiente.
+class ReceivableSaleDrift {
+  final String ventaId;
+  final DateTime fecha;
+  final double total;
+  final double pagado;
+
+  const ReceivableSaleDrift({
+    required this.ventaId,
+    required this.fecha,
+    required this.total,
+    required this.pagado,
+  });
+
+  double get saldo => total - pagado;
+  String get shortId => ventaId.length >= 8
+      ? ventaId.substring(0, 8).toUpperCase()
+      : ventaId.toUpperCase();
+}
+
 class ReceivableClientDrift {
   final String clientId;
   final String name;
@@ -90,12 +110,16 @@ class ReceivableClientDrift {
   final DateTime? lastPaymentDate;
   final int ventasCount;
 
+  /// Ventas pendientes del cliente, la más antigua primero.
+  final List<ReceivableSaleDrift> ventas;
+
   const ReceivableClientDrift({
     required this.clientId,
     required this.name,
     required this.totalDebt,
     required this.lastPaymentDate,
     required this.ventasCount,
+    this.ventas = const [],
   });
 }
 
@@ -104,10 +128,14 @@ class FinancialReportDrift {
   final double costoVenta;
   final double gastosOperativos;
 
+  /// Gastos del periodo agrupados por motivo ("Sin categoría" si no tiene).
+  final Map<String, double> gastosPorCategoria;
+
   const FinancialReportDrift({
     required this.ingresos,
     required this.costoVenta,
     required this.gastosOperativos,
+    this.gastosPorCategoria = const {},
   });
 
   double get utilidadBruta => ingresos - costoVenta;
@@ -124,6 +152,9 @@ class CashAuditDrift {
   final double diferencia;
   final String estado;
 
+  /// Quién abrió el turno (nombre), si se conoce.
+  final String? responsable;
+
   const CashAuditDrift({
     required this.sessionId,
     required this.openedAt,
@@ -132,6 +163,7 @@ class CashAuditDrift {
     required this.totalEfectivo,
     required this.diferencia,
     required this.estado,
+    this.responsable,
   });
 }
 

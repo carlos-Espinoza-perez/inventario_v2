@@ -7,12 +7,18 @@ class Categorias extends Table with SyncTable {
   TextColumn get empresaId =>
       text().references(Empresas, #id, onDelete: KeyAction.cascade)();
   TextColumn get nombre => text()();
-  TextColumn get categoriaPadreId =>
-      text().nullable().references(Categorias, #id, onDelete: KeyAction.cascade)();
+  TextColumn get categoriaPadreId => text().nullable().references(
+    Categorias,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   TextColumn get especificacionJson => text().nullable()();
   @ReferenceName('categoriasRegistradas')
-  TextColumn get usuarioRegistroId =>
-      text().nullable().references(Usuarios, #id, onDelete: KeyAction.cascade)();
+  TextColumn get usuarioRegistroId => text().nullable().references(
+    Usuarios,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   BoolColumn get estado => boolean().withDefault(const Constant(true))();
   DateTimeColumn get fechaEliminacion => dateTime().nullable()();
 }
@@ -20,8 +26,11 @@ class Categorias extends Table with SyncTable {
 class Productos extends Table with SyncTable {
   TextColumn get empresaId =>
       text().references(Empresas, #id, onDelete: KeyAction.cascade)();
-  TextColumn get categoriaId =>
-      text().nullable().references(Categorias, #id, onDelete: KeyAction.cascade)();
+  TextColumn get categoriaId => text().nullable().references(
+    Categorias,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   TextColumn get nombre => text()();
   TextColumn get codigoPersonalizado => text().nullable()();
   TextColumn get descripcion => text().nullable()();
@@ -33,8 +42,11 @@ class Productos extends Table with SyncTable {
   TextColumn get imagenLocal => text().nullable()();
   TextColumn get embedding => text().nullable()();
   @ReferenceName('productosRegistrados')
-  TextColumn get usuarioRegistroId =>
-      text().nullable().references(Usuarios, #id, onDelete: KeyAction.cascade)();
+  TextColumn get usuarioRegistroId => text().nullable().references(
+    Usuarios,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   BoolColumn get estado => boolean().withDefault(const Constant(true))();
   DateTimeColumn get fechaEliminacion => dateTime().nullable()();
 }
@@ -48,8 +60,11 @@ class ProductoVariantes extends Table with SyncTable {
   RealColumn get precioEspecifico => real().nullable()();
   RealColumn get costoEspecifico => real().nullable()();
   @ReferenceName('variantesRegistradas')
-  TextColumn get usuarioRegistroId =>
-      text().nullable().references(Usuarios, #id, onDelete: KeyAction.cascade)();
+  TextColumn get usuarioRegistroId => text().nullable().references(
+    Usuarios,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   BoolColumn get estado => boolean().withDefault(const Constant(true))();
   DateTimeColumn get fechaEliminacion => dateTime().nullable()();
 }
@@ -65,8 +80,11 @@ class Inventarios extends Table with SyncTable {
   RealColumn get precioVenta => real().withDefault(const Constant(0.0))();
   RealColumn get costoPromedio => real().withDefault(const Constant(0.0))();
   @ReferenceName('inventariosActualizadosPor')
-  TextColumn get actualizadoPor =>
-      text().nullable().references(Usuarios, #id, onDelete: KeyAction.cascade)();
+  TextColumn get actualizadoPor => text().nullable().references(
+    Usuarios,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   BoolColumn get estado => boolean().withDefault(const Constant(true))();
   DateTimeColumn get fechaEliminacion => dateTime().nullable()();
 }

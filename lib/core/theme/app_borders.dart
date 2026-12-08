@@ -26,15 +26,33 @@ class AppBorders {
   static const BorderRadius pill = BorderRadius.all(Radius.circular(full));
 
   // --- BorderRadius Parciales ---
-  static const BorderRadius top20 = BorderRadius.vertical(top: Radius.circular(s20));
-  static const BorderRadius top28 = BorderRadius.vertical(top: Radius.circular(s28));
-  static const BorderRadius bottom20 = BorderRadius.vertical(bottom: Radius.circular(s20));
+  static const BorderRadius top20 = BorderRadius.vertical(
+    top: Radius.circular(s20),
+  );
+  static const BorderRadius top28 = BorderRadius.vertical(
+    top: Radius.circular(s28),
+  );
+  static const BorderRadius bottom20 = BorderRadius.vertical(
+    bottom: Radius.circular(s20),
+  );
 
   // --- BorderSide (Líneas) ---
-  static const BorderSide defaultSide = BorderSide(color: AppColors.borderDefault, width: 1.0);
-  static const BorderSide strongSide = BorderSide(color: AppColors.borderStrong, width: 1.0);
-  static const BorderSide focusSide = BorderSide(color: AppColors.borderFocus, width: 2.0);
-  static const BorderSide lightSide = BorderSide(color: AppColors.borderLight, width: 1.0);
+  static const BorderSide defaultSide = BorderSide(
+    color: AppColors.borderDefault,
+    width: 1.0,
+  );
+  static const BorderSide strongSide = BorderSide(
+    color: AppColors.borderStrong,
+    width: 1.0,
+  );
+  static const BorderSide focusSide = BorderSide(
+    color: AppColors.borderFocus,
+    width: 2.0,
+  );
+  static const BorderSide lightSide = BorderSide(
+    color: AppColors.borderLight,
+    width: 1.0,
+  );
   static const BorderSide none = BorderSide.none;
 
   // --- Shapes ---
@@ -45,11 +63,17 @@ class AppBorders {
   );
 
   /// Hojas inferiores: radio 28 arriba (Figma: Sheet).
-  static const RoundedRectangleBorder modalShape = RoundedRectangleBorder(borderRadius: top28);
+  static const RoundedRectangleBorder modalShape = RoundedRectangleBorder(
+    borderRadius: top28,
+  );
 
   /// Diálogos: radio 28 (Figma: Dialog).
-  static const RoundedRectangleBorder dialogShape = RoundedRectangleBorder(borderRadius: r28);
+  static const RoundedRectangleBorder dialogShape = RoundedRectangleBorder(
+    borderRadius: r28,
+  );
 
   /// Botones: radio 12 (Figma: Button).
-  static const RoundedRectangleBorder buttonShape = RoundedRectangleBorder(borderRadius: r12);
+  static const RoundedRectangleBorder buttonShape = RoundedRectangleBorder(
+    borderRadius: r12,
+  );
 }

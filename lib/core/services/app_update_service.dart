@@ -86,11 +86,17 @@ class AppUpdateService {
           info.forceUpdate || localVersionCode < info.minRequiredVersionCode;
 
       return UpdateCheckResult(
-        type: isRequired ? UpdateType.requiredUpdate : UpdateType.optionalUpdate,
+        type: isRequired
+            ? UpdateType.requiredUpdate
+            : UpdateType.optionalUpdate,
         info: info,
       );
     } catch (e, st) {
-      AppLogger.warn('[AppUpdateService] checkForUpdate falló silenciosamente', e, st);
+      AppLogger.warn(
+        '[AppUpdateService] checkForUpdate falló silenciosamente',
+        e,
+        st,
+      );
       return UpdateCheckResult.noUpdate;
     }
   }
@@ -106,10 +112,14 @@ class AppUpdateService {
       tempFile = File('${dir.path}/update_pending.apk');
 
       final request = http.Request('GET', Uri.parse(apkUrl));
-      final response = await request.send().timeout(const Duration(minutes: 10));
+      final response = await request.send().timeout(
+        const Duration(minutes: 10),
+      );
 
       if (response.statusCode != 200) {
-        onError('No se pudo descargar el archivo (código ${response.statusCode}).');
+        onError(
+          'No se pudo descargar el archivo (código ${response.statusCode}).',
+        );
         return;
       }
 

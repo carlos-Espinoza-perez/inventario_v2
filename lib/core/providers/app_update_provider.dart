@@ -97,9 +97,7 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
         );
         final error = await _service.openInstaller(file);
         if (error == 'NEEDS_PERMISSION') {
-          state = state.copyWith(
-            status: UpdateStatus.needsPermission,
-          );
+          state = state.copyWith(status: UpdateStatus.needsPermission);
         } else if (error != null) {
           state = state.copyWith(
             status: UpdateStatus.error,
@@ -108,10 +106,7 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
         }
       },
       onError: (error) {
-        state = state.copyWith(
-          status: UpdateStatus.error,
-          errorMessage: error,
-        );
+        state = state.copyWith(status: UpdateStatus.error, errorMessage: error);
       },
     )) {
       state = state.copyWith(downloadProgress: progress);
@@ -124,7 +119,10 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
       await downloadAndInstall();
       return;
     }
-    state = state.copyWith(status: UpdateStatus.readyToInstall, errorMessage: null);
+    state = state.copyWith(
+      status: UpdateStatus.readyToInstall,
+      errorMessage: null,
+    );
     final error = await _service.openInstaller(file);
     if (error == 'NEEDS_PERMISSION') {
       state = state.copyWith(status: UpdateStatus.needsPermission);
@@ -150,5 +148,5 @@ final appUpdateServiceProvider = Provider<AppUpdateService>(
 
 final appUpdateProvider =
     StateNotifierProvider<AppUpdateNotifier, AppUpdateState>(
-  (ref) => AppUpdateNotifier(ref.watch(appUpdateServiceProvider)),
-);
+      (ref) => AppUpdateNotifier(ref.watch(appUpdateServiceProvider)),
+    );

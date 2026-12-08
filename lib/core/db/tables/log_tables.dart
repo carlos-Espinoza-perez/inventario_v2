@@ -19,8 +19,7 @@ class AppLogs extends Table {
   TextColumn get androidVersion => text().nullable()();
   BoolColumn get isOnline => boolean().nullable()();
   TextColumn get metadataJson => text().nullable()();
-  BoolColumn get sentToRemote =>
-      boolean().withDefault(const Constant(false))();
+  BoolColumn get sentToRemote => boolean().withDefault(const Constant(false))();
   DateTimeColumn get remoteSentAt => dateTime().nullable()();
 
   @override

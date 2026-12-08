@@ -27,7 +27,7 @@ class FuzzySearch {
         v1[j + 1] = [
           v1[j] + 1,
           v0[j + 1] + 1,
-          v0[j] + cost
+          v0[j] + cost,
         ].reduce((min, e) => e < min ? e : min);
       }
       for (int j = 0; j < v0.length; j++) {
@@ -47,7 +47,7 @@ class FuzzySearch {
     final targetWords = normTarget.split(RegExp(r'\s+'));
     for (final tWord in targetWords) {
       if (tWord.isEmpty) continue;
-      
+
       // If the query word is very short, exact match or 1 typo is better
       if (normQuery.length <= 3) {
         if (tWord.startsWith(normQuery)) return true;
@@ -58,11 +58,14 @@ class FuzzySearch {
         // Allow 1 typo for words length 4-5, 2 typos for 6+
         int allowedTypos = normQuery.length >= 6 ? 2 : 1;
         if (distance <= allowedTypos) return true;
-        
+
         // Also check if the query is a prefix with typo (e.g. "levi" matching "levis")
         if (tWord.length > normQuery.length) {
-           int prefixDistance = levenshteinDistance(normQuery, tWord.substring(0, normQuery.length));
-           if (prefixDistance <= allowedTypos) return true;
+          int prefixDistance = levenshteinDistance(
+            normQuery,
+            tWord.substring(0, normQuery.length),
+          );
+          if (prefixDistance <= allowedTypos) return true;
         }
       }
     }

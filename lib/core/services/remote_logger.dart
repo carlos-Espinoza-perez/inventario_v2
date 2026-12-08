@@ -66,7 +66,9 @@ class RemoteLogger {
         androidVersion: androidVersion,
       );
     } catch (e) {
-      debugPrint('[RemoteLogger] No se pudo cargar info del app/dispositivo: $e');
+      debugPrint(
+        '[RemoteLogger] No se pudo cargar info del app/dispositivo: $e',
+      );
     }
   }
 
@@ -287,9 +289,9 @@ class RemoteLogger {
     if (supabase == null) return;
 
     try {
-      final row = await (db.select(db.appLogs)
-            ..where((t) => t.id.equals(logId)))
-          .getSingleOrNull();
+      final row = await (db.select(
+        db.appLogs,
+      )..where((t) => t.id.equals(logId))).getSingleOrNull();
       if (row == null) return;
 
       await supabase.from('debug_logs').insert({
@@ -338,11 +340,12 @@ class RemoteLogger {
     final connectivity = await Connectivity().checkConnectivity();
     if (connectivity.contains(ConnectivityResult.none)) return;
 
-    final pending = await (db.select(db.appLogs)
-          ..where((t) => t.sentToRemote.equals(false))
-          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)])
-          ..limit(100))
-        .get();
+    final pending =
+        await (db.select(db.appLogs)
+              ..where((t) => t.sentToRemote.equals(false))
+              ..orderBy([(t) => OrderingTerm.asc(t.createdAt)])
+              ..limit(100))
+            .get();
 
     if (pending.isEmpty) return;
 
@@ -358,12 +361,11 @@ class RemoteLogger {
   /// Elimina logs enviados con más de 30 días de antigüedad.
   Future<void> _cleanOldLogs(AppDatabase db) async {
     final cutoff = DateTime.now().toUtc().subtract(const Duration(days: 30));
-    await (db.delete(db.appLogs)
-          ..where(
-            (t) =>
-                t.sentToRemote.equals(true) &
-                t.createdAt.isSmallerThanValue(cutoff),
-          ))
+    await (db.delete(db.appLogs)..where(
+          (t) =>
+              t.sentToRemote.equals(true) &
+              t.createdAt.isSmallerThanValue(cutoff),
+        ))
         .go();
   }
 }

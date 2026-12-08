@@ -46,8 +46,12 @@ class ContentViewDashboard extends ConsumerWidget {
                 icon: Icons.point_of_sale_outlined,
                 label: 'Ventas de hoy',
                 value: money.format(state.ventasDelDia),
-                caption: state.ventasDelDia == 0 ? 'Sin ventas aún' : 'Total del día',
-                onTap: can(PermissionCode.saleRead) ? () => context.go('/sales') : null,
+                caption: state.ventasDelDia == 0
+                    ? 'Sin ventas aún'
+                    : 'Total del día',
+                onTap: can(PermissionCode.saleRead)
+                    ? () => context.go('/sales')
+                    : null,
               ),
               DsKpiCard(
                 key: const Key('kpi_por_cobrar'),
@@ -56,7 +60,9 @@ class ContentViewDashboard extends ConsumerWidget {
                 label: 'Por cobrar',
                 value: money.format(state.montoTotalFiados),
                 caption: 'Ver fiados',
-                onTap: can(PermissionCode.saleRead) ? () => context.go('/sales') : null,
+                onTap: can(PermissionCode.saleRead)
+                    ? () => context.go('/sales')
+                    : null,
               ),
               DsKpiCard(
                 key: const Key('kpi_inventario'),
@@ -64,30 +70,43 @@ class ContentViewDashboard extends ConsumerWidget {
                 label: 'Inventario',
                 value: money.format(state.montoTotalInventario),
                 caption: 'Valor al costo',
-                onTap: can(PermissionCode.warehouseRead) ? () => context.go('/warehouse') : null,
+                onTap: can(PermissionCode.warehouseRead)
+                    ? () => context.go('/warehouse')
+                    : null,
               ),
               DsKpiCard(
                 key: const Key('kpi_stock_bajo'),
                 icon: Icons.warning_amber_rounded,
                 tone: state.stockBajo > 0 ? DsTone.danger : DsTone.success,
                 label: 'Stock bajo',
-                value: state.stockBajo == 1 ? '1 producto' : '${state.stockBajo} productos',
+                value: state.stockBajo == 1
+                    ? '1 producto'
+                    : '${state.stockBajo} productos',
                 caption: state.stockBajo > 0 ? 'Revisar' : 'Todo en orden',
-                onTap: can(PermissionCode.reportRead) ? () => context.push('/reports/inventory') : null,
+                onTap: can(PermissionCode.reportRead)
+                    ? () => context.push('/reports/inventory')
+                    : null,
               ),
             ],
           ),
           if (state.productosMasVendidos.isNotEmpty) ...[
             DsSectionHeader(
               'Más vendidos',
-              actionLabel: can(PermissionCode.reportRead) ? 'Ver reporte' : null,
+              actionLabel: can(PermissionCode.reportRead)
+                  ? 'Ver reporte'
+                  : null,
               onAction: () => context.push('/reports/sales'),
             ),
             for (final p in state.productosMasVendidos) ...[
               DsListRow(
-                leading: const DsIconTile(Icons.checkroom_outlined, tone: DsTone.neutral, size: 44),
+                leading: const DsIconTile(
+                  Icons.checkroom_outlined,
+                  tone: DsTone.neutral,
+                  size: 44,
+                ),
                 title: p.nombre,
-                subtitle: '${_qty(p.cantidadVendida)} ${p.cantidadVendida == 1 ? 'unidad' : 'unidades'}',
+                subtitle:
+                    '${_qty(p.cantidadVendida)} ${p.cantidadVendida == 1 ? 'unidad' : 'unidades'}',
                 trailing: DsAmount(money.format(p.totalVendido)),
               ),
               const SizedBox(height: 8),
@@ -109,24 +128,29 @@ class ContentViewDashboard extends ConsumerWidget {
                 subtitle: '${tx.subtitle} · ${EsDate.cortaHora(tx.date)}',
                 trailing: DsAmount(
                   '${tx.isIncome ? '+' : '−'}${money.format(tx.amount)}',
-                  color: tx.isIncome ? AppColors.textSuccess : AppColors.textDanger,
+                  color: tx.isIncome
+                      ? AppColors.textSuccess
+                      : AppColors.textDanger,
                 ),
               ),
               const SizedBox(height: 8),
             ],
           ],
-          if (state.productosMasVendidos.isEmpty && state.ultimasTransacciones.isEmpty)
+          if (state.productosMasVendidos.isEmpty &&
+              state.ultimasTransacciones.isEmpty)
             const DsEmptyState(
               icon: Icons.storefront_outlined,
               title: 'Aún no hay movimientos',
-              description: 'Cuando registres ventas o entradas, aparecerán aquí.',
+              description:
+                  'Cuando registres ventas o entradas, aparecerán aquí.',
             ),
         ],
       ),
     );
   }
 
-  static String _qty(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+  static String _qty(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 }
 
 /// Cuadrícula 2×N que se vuelve una columna si el texto está muy grande.
@@ -139,21 +163,30 @@ class _KpiGrid extends StatelessWidget {
     final big = MediaQuery.textScalerOf(context).scale(10) > 14;
     if (big) {
       return Column(
-        children: [for (final c in children) Padding(padding: const EdgeInsets.only(bottom: 12), child: c)],
+        children: [
+          for (final c in children)
+            Padding(padding: const EdgeInsets.only(bottom: 12), child: c),
+        ],
       );
     }
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i += 2) {
-      rows.add(IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: children[i]),
-            const SizedBox(width: 12),
-            Expanded(child: i + 1 < children.length ? children[i + 1] : const SizedBox()),
-          ],
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: children[i]),
+              const SizedBox(width: 12),
+              Expanded(
+                child: i + 1 < children.length
+                    ? children[i + 1]
+                    : const SizedBox(),
+              ),
+            ],
+          ),
         ),
-      ));
+      );
       if (i + 2 < children.length) rows.add(const SizedBox(height: 12));
     }
     return Column(children: rows);
@@ -161,7 +194,11 @@ class _KpiGrid extends StatelessWidget {
 }
 
 class _QuickActions extends ConsumerWidget {
-  const _QuickActions({required this.canSell, required this.canScan, required this.canMove});
+  const _QuickActions({
+    required this.canSell,
+    required this.canScan,
+    required this.canMove,
+  });
   final bool canSell;
   final bool canScan;
   final bool canMove;
@@ -191,7 +228,11 @@ class _QuickActions extends ConsumerWidget {
           key: const Key('qa_escanear'),
           icon: Icons.qr_code_scanner,
           label: 'Escanear',
-          onTap: () => context.push(bodegaId == null ? '/barcode-scanner' : '/barcode-scanner?bodegaId=$bodegaId'),
+          onTap: () => context.push(
+            bodegaId == null
+                ? '/barcode-scanner'
+                : '/barcode-scanner?bodegaId=$bodegaId',
+          ),
         ),
       if (canMove)
         _QuickAction(
@@ -221,7 +262,13 @@ class _QuickActions extends ConsumerWidget {
 }
 
 class _QuickAction extends StatelessWidget {
-  const _QuickAction({super.key, required this.icon, required this.label, required this.onTap, this.primary = false});
+  const _QuickAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.primary = false,
+  });
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -237,7 +284,9 @@ class _QuickAction extends StatelessWidget {
         color: primary ? AppColors.bgBrand : AppColors.bgSurface,
         shape: RoundedRectangleBorder(
           borderRadius: AppBorders.r16,
-          side: primary ? BorderSide.none : const BorderSide(color: AppColors.borderDefault),
+          side: primary
+              ? BorderSide.none
+              : const BorderSide(color: AppColors.borderDefault),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -250,12 +299,23 @@ class _QuickAction extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, color: primary ? AppColors.iconOnBrand : AppColors.iconBrand, size: 24),
+                    Icon(
+                      icon,
+                      color: primary
+                          ? AppColors.iconOnBrand
+                          : AppColors.iconBrand,
+                      size: 24,
+                    ),
                     const SizedBox(height: 6),
-                    Text(label,
-                        style: AppTypography.labelSmall.copyWith(color: fg, fontWeight: FontWeight.w600),
-                        textAlign: TextAlign.center,
-                        maxLines: 2),
+                    Text(
+                      label,
+                      style: AppTypography.labelSmall.copyWith(
+                        color: fg,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                    ),
                   ],
                 ),
               ),
@@ -284,13 +344,19 @@ class _CashCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              DsIconTile(Icons.point_of_sale_outlined, tone: open ? DsTone.brand : DsTone.neutral),
+              DsIconTile(
+                Icons.point_of_sale_outlined,
+                tone: open ? DsTone.brand : DsTone.neutral,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(open ? 'Caja abierta' : 'Caja cerrada', style: AppTypography.titleMedium),
+                    Text(
+                      open ? 'Caja abierta' : 'Caja cerrada',
+                      style: AppTypography.titleMedium,
+                    ),
                     Text(
                       open
                           ? 'Desde ${EsDate.cortaHora(caja.fechaApertura)}'
@@ -307,8 +373,18 @@ class _CashCard extends StatelessWidget {
             const SizedBox(height: 16),
             Row(
               children: [
-                Expanded(child: _Metric(label: 'Ventas del turno', value: money.format(state.ventasEnCurso))),
-                Expanded(child: _Metric(label: 'Ganancia estimada', value: money.format(state.gananciasEsperadas))),
+                Expanded(
+                  child: _Metric(
+                    label: 'Ventas del turno',
+                    value: money.format(state.ventasEnCurso),
+                  ),
+                ),
+                Expanded(
+                  child: _Metric(
+                    label: 'Ganancia estimada',
+                    value: money.format(state.gananciasEsperadas),
+                  ),
+                ),
               ],
             ),
           ],

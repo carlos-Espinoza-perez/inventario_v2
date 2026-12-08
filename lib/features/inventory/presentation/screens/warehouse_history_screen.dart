@@ -127,7 +127,7 @@ class _WarehouseHistoryScreenState extends ConsumerState<WarehouseHistoryScreen>
   @override
   Widget build(BuildContext context) {
     _syncBodega(
-      ref.watch(bodegaByIdProvider(widget.warehouseId)).value?.nombre,
+      ref.watch(bodegaByIdProvider(widget.warehouseId)).valueOrNull?.nombre,
     );
     final historyAsync = ref.watch(
       warehouseHistoryProvider(widget.warehouseId),

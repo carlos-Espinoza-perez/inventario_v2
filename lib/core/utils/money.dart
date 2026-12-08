@@ -8,12 +8,17 @@ abstract final class Money {
   static const symbol = 'C\$ ';
 
   /// Formateador completo con 2 decimales.
-  static final NumberFormat full =
-      NumberFormat.currency(locale: 'en_US', symbol: symbol, decimalDigits: 2);
+  static final NumberFormat full = NumberFormat.currency(
+    locale: 'en_US',
+    symbol: symbol,
+    decimalDigits: 2,
+  );
 
   /// Formateador compacto para cifras grandes en espacios chicos (`C$ 14.2K`).
-  static final NumberFormat compactFormat =
-      NumberFormat.compactCurrency(locale: 'en_US', symbol: symbol);
+  static final NumberFormat compactFormat = NumberFormat.compactCurrency(
+    locale: 'en_US',
+    symbol: symbol,
+  );
 
   static String format(num value) => full.format(value);
 

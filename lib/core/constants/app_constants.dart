@@ -5,19 +5,19 @@ class AppConstants {
   AppConstants._();
 
   // Credenciales de Supabase desde variables de entorno
-  static String get supabaseUrl => 
+  static String get supabaseUrl =>
       dotenv.env['SUPABASE_URL'] ?? _throwMissingEnvVar('SUPABASE_URL');
-  
-  static String get supabaseAnonKey => 
-      dotenv.env['SUPABASE_ANON_KEY'] ?? _throwMissingEnvVar('SUPABASE_ANON_KEY');
+
+  static String get supabaseAnonKey =>
+      dotenv.env['SUPABASE_ANON_KEY'] ??
+      _throwMissingEnvVar('SUPABASE_ANON_KEY');
 
   // OpenAI — Secretario IA
   // La API key ya no viaja en la app: las llamadas pasan por la Edge Function
   // openai-proxy, que guarda la key como secreto del servidor.
   static String get openAiProxyUrl => '$supabaseUrl/functions/v1/openai-proxy';
 
-  static String get openAiModel =>
-      dotenv.env['OPENAI_MODEL'] ?? 'gpt-5.5';
+  static String get openAiModel => dotenv.env['OPENAI_MODEL'] ?? 'gpt-5.5';
 
   static double get openAiTemperature =>
       double.tryParse(dotenv.env['OPENAI_TEMPERATURE'] ?? '') ?? 0.2;

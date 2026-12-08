@@ -33,7 +33,9 @@ class SalesDao extends BaseDao with _$SalesDaoMixin {
   SalesDao(super.db);
 
   Expression<bool> _isPending(GeneratedColumn<String> column) {
-    return column.equals('pending_insert') | column.equals('pending_update') | column.equals('sync_error');
+    return column.equals('pending_insert') |
+        column.equals('pending_update') |
+        column.equals('sync_error');
   }
 
   Future<void> upsertCliente(ClientesCompanion cliente) {
@@ -305,11 +307,13 @@ class SalesDao extends BaseDao with _$SalesDaoMixin {
   Future<List<Cliente>> searchClientes(String query, String empresaId) async {
     final pattern = '%$query%';
     return (select(clientes)
-          ..where((tbl) =>
-              tbl.nombre.like(pattern) &
-              tbl.empresaId.equals(empresaId) &
-              tbl.estado.equals(true) &
-              tbl.fechaEliminacion.isNull())
+          ..where(
+            (tbl) =>
+                tbl.nombre.like(pattern) &
+                tbl.empresaId.equals(empresaId) &
+                tbl.estado.equals(true) &
+                tbl.fechaEliminacion.isNull(),
+          )
           ..limit(10))
         .get();
   }
@@ -329,9 +333,9 @@ class SalesDao extends BaseDao with _$SalesDaoMixin {
   }
 
   Future<List<Venta>> getVentasSyncError() {
-    return (select(ventas)
-          ..where((tbl) => tbl.syncStatus.equals('sync_error')))
-        .get();
+    return (select(
+      ventas,
+    )..where((tbl) => tbl.syncStatus.equals('sync_error'))).get();
   }
 
   Future<List<DetalleVenta>> getPendingDetalleVentas() {
@@ -352,12 +356,14 @@ class SalesDao extends BaseDao with _$SalesDaoMixin {
     )..where((tbl) => _isPending(tbl.syncStatus))).get();
   }
 
-  Future<CajaSesione?> getCajaSesionActivaActual({Set<String>? bodegaIds}) async {
+  Future<CajaSesione?> getCajaSesionActivaActual({
+    Set<String>? bodegaIds,
+  }) async {
     if (bodegaIds != null && bodegaIds.isEmpty) return null;
 
     final context = await getRequiredContext();
     if (context.cajaSesionId == null) return null;
-    
+
     final query = select(cajaSesiones).join([
       innerJoin(cajas, cajas.id.equalsExp(cajaSesiones.cajaId)),
     ])..where(cajaSesiones.id.equals(context.cajaSesionId!));
@@ -517,14 +523,15 @@ class SalesDao extends BaseDao with _$SalesDaoMixin {
 
   Future<double> getVentasEfectivoSesion(String cajaSesionId) async {
     final sumExp = pagosVentas.montoPagado.sum();
-    final query = selectOnly(pagosVentas).join([
-      innerJoin(ventas, ventas.id.equalsExp(pagosVentas.ventaId)),
-    ])
-      ..addColumns([sumExp])
-      ..where(pagosVentas.cajaSesionId.equals(cajaSesionId))
-      ..where(pagosVentas.estado.equals(true))
-      ..where(ventas.estado.equals(true));
-      
+    final query =
+        selectOnly(
+            pagosVentas,
+          ).join([innerJoin(ventas, ventas.id.equalsExp(pagosVentas.ventaId))])
+          ..addColumns([sumExp])
+          ..where(pagosVentas.cajaSesionId.equals(cajaSesionId))
+          ..where(pagosVentas.estado.equals(true))
+          ..where(ventas.estado.equals(true));
+
     final row = await query.getSingle();
     return row.read(sumExp) ?? 0;
   }
@@ -693,7 +700,7 @@ class SalesDao extends BaseDao with _$SalesDaoMixin {
 
   Future<double> getVentasDelDia({Set<String>? bodegaIds}) async {
     if (bodegaIds != null && bodegaIds.isEmpty) return 0.0;
-    
+
     final today = DateTime.now();
     final start = DateTime(today.year, today.month, today.day);
     final end = start.add(const Duration(days: 1));
@@ -786,17 +793,16 @@ WHERE v.estado = 1
       leftOuterJoin(clientes, clientes.id.equalsExp(ventas.clienteId)),
       innerJoin(cajaSesiones, cajaSesiones.id.equalsExp(ventas.cajaSesionId)),
       innerJoin(cajas, cajas.id.equalsExp(cajaSesiones.cajaId)),
-    ])
-      ..where(ventas.estado.equals(true));
-      
+    ])..where(ventas.estado.equals(true));
+
     if (bodegaIds != null) {
       query.where(cajas.bodegaId.isIn(bodegaIds));
     }
-    
+
     query
       ..orderBy([OrderingTerm.desc(ventas.fechaVenta)])
       ..limit(limit);
-      
+
     final ventasJoin = await query.get();
 
     // Pagos con venta y cliente en un solo JOIN
@@ -805,8 +811,7 @@ WHERE v.estado = 1
       leftOuterJoin(clientes, clientes.id.equalsExp(ventas.clienteId)),
       innerJoin(cajaSesiones, cajaSesiones.id.equalsExp(ventas.cajaSesionId)),
       innerJoin(cajas, cajas.id.equalsExp(cajaSesiones.cajaId)),
-    ])
-      ..where(pagosVentas.estado.equals(true));
+    ])..where(pagosVentas.estado.equals(true));
 
     if (bodegaIds != null) {
       queryPagos.where(cajas.bodegaId.isIn(bodegaIds));
@@ -861,7 +866,10 @@ WHERE v.estado = 1
         await (selectOnly(ventas)
               ..addColumns([ventas.saldoPendiente.sum()])
               ..join([
-                innerJoin(cajaSesiones, cajaSesiones.id.equalsExp(ventas.cajaSesionId)),
+                innerJoin(
+                  cajaSesiones,
+                  cajaSesiones.id.equalsExp(ventas.cajaSesionId),
+                ),
                 innerJoin(cajas, cajas.id.equalsExp(cajaSesiones.cajaId)),
               ])
               ..where(ventas.tipoVenta.equals('credito'))
@@ -872,23 +880,33 @@ WHERE v.estado = 1
     return row.read(ventas.saldoPendiente.sum()) ?? 0;
   }
 
+  /// Ventas por día entre [start] y [start] + [days] (por defecto, la semana
+  /// actual de lunes a domingo).
   Future<SalesWeeklyReportData> getWeeklySalesReport({
     Set<String>? bodegaIds,
+    DateTime? start,
+    int days = 7,
   }) async {
     if (bodegaIds != null && bodegaIds.isEmpty) {
       return SalesWeeklyReportData(
-        ventasPorDia: List<double>.filled(7, 0),
+        ventasPorDia: List<double>.filled(days, 0),
         totalSemana: 0,
         ventasPorCategoria: {},
         gananciaPorProducto: [],
       );
     }
 
-    final now = DateTime.now();
-    final monday = now.subtract(Duration(days: now.weekday - 1));
-    final start = DateTime(monday.year, monday.month, monday.day);
+    if (start == null) {
+      final now = DateTime.now();
+      final monday = now.subtract(Duration(days: now.weekday - 1));
+      start = DateTime(monday.year, monday.month, monday.day);
+    }
+    final end = DateTime(start.year, start.month, start.day + days);
 
-    final variables = <Variable<Object>>[Variable<DateTime>(start)];
+    final variables = <Variable<Object>>[
+      Variable<DateTime>(start),
+      Variable<DateTime>(end),
+    ];
     final bodegaFilter = StringBuffer();
     if (bodegaIds != null && bodegaIds.isNotEmpty) {
       bodegaFilter.write(
@@ -920,13 +938,16 @@ INNER JOIN productos p ON p.id = dv.producto_id
 LEFT  JOIN categorias cat ON cat.id = p.categoria_id
 WHERE v.estado = 1
   AND v.fecha_venta >= ?
+  AND v.fecha_venta < ?
 $bodegaFilter
 ''',
       variables: variables,
       readsFrom: {ventas, detalleVentas, productos, cajaSesiones, cajas},
     ).get();
 
-    final ventasDia = List<double>.filled(7, 0);
+    final ventasDia = List<double>.filled(days, 0);
+    final unidadesPorProducto = <String, double>{};
+    final totalPorProducto = <String, double>{};
     var totalSemana = 0.0;
     final ventasPorCategoria = <String, double>{};
     final gananciasPorProducto = <String, double>{};
@@ -949,8 +970,12 @@ $bodegaFilter
       final ventaKey = '${fechaVenta.millisecondsSinceEpoch}_$totalVenta';
       if (!ventasContadas.containsKey(ventaKey)) {
         ventasContadas[ventaKey] = true;
-        final idx = fechaVenta.weekday - 1;
-        if (idx >= 0 && idx < 7) {
+        final idx = DateTime(
+          fechaVenta.year,
+          fechaVenta.month,
+          fechaVenta.day,
+        ).difference(start).inDays;
+        if (idx >= 0 && idx < days) {
           ventasDia[idx] += totalVenta;
           totalSemana += totalVenta;
         }
@@ -960,11 +985,14 @@ $bodegaFilter
           (ventasPorCategoria[categoriaNombre] ?? 0) + subTotal;
 
       final ingreso = subTotal - descuento;
+      unidadesPorProducto[productoNombre] =
+          (unidadesPorProducto[productoNombre] ?? 0) + cantidad;
+      totalPorProducto[productoNombre] =
+          (totalPorProducto[productoNombre] ?? 0) + ingreso;
       final costoParcial = cantidad * costo;
-      final pctPagado =
-          tipoVenta == 'credito' && totalVenta > 0
-              ? totalPagado / totalVenta
-              : 1.0;
+      final pctPagado = tipoVenta == 'credito' && totalVenta > 0
+          ? totalPagado / totalVenta
+          : 1.0;
       gananciasPorProducto[productoNombre] =
           (gananciasPorProducto[productoNombre] ?? 0) +
           ((ingreso - costoParcial) * pctPagado);
@@ -979,15 +1007,32 @@ $bodegaFilter
                 (b['ganancia'] as double).compareTo(a['ganancia'] as double),
           );
 
+    final masVendidos =
+        totalPorProducto.entries
+            .map(
+              (e) => {
+                'nombre': e.key,
+                'cantidad': unidadesPorProducto[e.key] ?? 0.0,
+                'total': e.value,
+              },
+            )
+            .toList()
+          ..sort(
+            (a, b) => (b['total'] as double).compareTo(a['total'] as double),
+          );
+
     return SalesWeeklyReportData(
       ventasPorDia: ventasDia,
       totalSemana: totalSemana,
       ventasPorCategoria: ventasPorCategoria,
       gananciaPorProducto: gananciasList,
+      masVendidos: masVendidos,
     );
   }
 
-  Future<List<SalesListItemDrift>> getSalesList({Set<String>? bodegaIds}) async {
+  Future<List<SalesListItemDrift>> getSalesList({
+    Set<String>? bodegaIds,
+  }) async {
     return _getSalesListInternal(bodegaIds: bodegaIds);
   }
 
@@ -1006,12 +1051,12 @@ $bodegaFilter
     // Trae ventas + cliente + conteo de detalles en una sola query SQL
     final whereClause = StringBuffer();
     final variables = <Variable<Object>>[];
-    
+
     if (sessionId != null) {
       whereClause.write(' AND v.caja_sesion_id = ?');
       variables.add(Variable<String>(sessionId));
     }
-    
+
     if (bodegaIds != null && bodegaIds.isNotEmpty) {
       whereClause.write(
         ' AND ca.bodega_id IN (${List.filled(bodegaIds.length, '?').join(', ')})',
@@ -1067,23 +1112,29 @@ ORDER BY v.fecha_venta DESC
   }
 
   Future<SaleDetailDrift> getSaleDetail(String saleId) async {
-    final venta =
-        await (select(ventas)..where((tbl) => tbl.id.equals(saleId))).getSingleOrNull();
+    final venta = await (select(
+      ventas,
+    )..where((tbl) => tbl.id.equals(saleId))).getSingleOrNull();
     if (venta == null) {
       throw Exception('Venta no encontrada');
     }
 
-    final cliente =
-        await (select(clientes)..where((tbl) => tbl.id.equals(venta.clienteId)))
-            .getSingleOrNull();
+    final cliente = await (select(
+      clientes,
+    )..where((tbl) => tbl.id.equals(venta.clienteId))).getSingleOrNull();
 
     final detailRows =
         await (select(detalleVentas).join([
                 leftOuterJoin(
                   productoVariantes,
-                  productoVariantes.id.equalsExp(detalleVentas.productoVarianteId),
+                  productoVariantes.id.equalsExp(
+                    detalleVentas.productoVarianteId,
+                  ),
                 ),
-                innerJoin(productos, productos.id.equalsExp(detalleVentas.productoId)),
+                innerJoin(
+                  productos,
+                  productos.id.equalsExp(detalleVentas.productoId),
+                ),
               ])
               ..where(detalleVentas.ventaId.equals(saleId))
               ..orderBy([OrderingTerm.asc(detalleVentas.createdAt)]))
@@ -1157,8 +1208,9 @@ ORDER BY v.fecha_venta DESC
     final now = DateTime.now();
 
     await transaction(() async {
-      final venta =
-          await (select(ventas)..where((tbl) => tbl.id.equals(ventaId))).getSingleOrNull();
+      final venta = await (select(
+        ventas,
+      )..where((tbl) => tbl.id.equals(ventaId))).getSingleOrNull();
       if (venta == null) {
         throw Exception('Venta no encontrada');
       }
@@ -1199,10 +1251,9 @@ ORDER BY v.fecha_venta DESC
       );
 
       final nuevoTotalPagado = venta.totalPagado + monto;
-      final nuevoSaldo = (venta.totalVenta - nuevoTotalPagado).clamp(
-        0,
-        double.infinity,
-      ).toDouble();
+      final nuevoSaldo = (venta.totalVenta - nuevoTotalPagado)
+          .clamp(0, double.infinity)
+          .toDouble();
       await (update(ventas)..where((tbl) => tbl.id.equals(ventaId))).write(
         VentasCompanion(
           totalPagado: Value(nuevoTotalPagado),
@@ -1219,7 +1270,9 @@ ORDER BY v.fecha_venta DESC
                 ..limit(1))
               .getSingleOrNull();
       if (cliente != null) {
-        await (update(clientes)..where((tbl) => tbl.id.equals(cliente.id))).write(
+        await (update(
+          clientes,
+        )..where((tbl) => tbl.id.equals(cliente.id))).write(
           ClientesCompanion(
             saldoDeudorActual: Value(
               (cliente.saldoDeudorActual - monto).clamp(0, double.infinity),
@@ -1232,15 +1285,19 @@ ORDER BY v.fecha_venta DESC
     });
   }
 
+  /// Cuentas por cobrar agrupadas por cliente. Clientes distintos con el
+  /// mismo nombre (sin distinguir mayúsculas) se muestran como uno solo.
   Future<List<ReceivableClientDrift>> getReceivablesReport({
     Set<String>? bodegaIds,
   }) async {
     final sql = StringBuffer('''
-SELECT v.cliente_id AS client_id,
+SELECT v.id AS venta_id,
+       v.cliente_id AS client_id,
        COALESCE(c.nombre, 'Cliente Desconocido') AS client_name,
-       SUM(v.total_venta - COALESCE(p.total_pagado, 0)) AS total_debt,
-       MAX(p.last_payment_date) AS last_payment_date,
-       COUNT(v.id) AS ventas_count
+       v.fecha_venta AS fecha,
+       v.total_venta AS total,
+       COALESCE(p.total_pagado, 0) AS pagado,
+       p.last_payment_date AS last_payment_date
 FROM ventas v
 LEFT JOIN clientes c ON c.id = v.cliente_id
 LEFT JOIN (
@@ -1267,9 +1324,7 @@ WHERE v.estado = 1
         variables.add(Variable<String>(id));
       }
     }
-    sql.write(
-      ' GROUP BY v.cliente_id, c.nombre ORDER BY total_debt DESC',
-    );
+    sql.write(' ORDER BY v.fecha_venta ASC');
 
     final rows = await customSelect(
       sql.toString(),
@@ -1277,17 +1332,75 @@ WHERE v.estado = 1
       readsFrom: {ventas, clientes, pagosVentas, cajaSesiones, cajas},
     ).get();
 
-    return rows
-        .map(
-          (row) => ReceivableClientDrift(
-            clientId: row.read<String>('client_id'),
-            name: row.read<String>('client_name'),
-            totalDebt: row.read<double>('total_debt'),
-            lastPaymentDate: row.readNullable<DateTime>('last_payment_date'),
-            ventasCount: row.read<int>('ventas_count'),
+    final groups = <String, List<QueryRow>>{};
+    for (final row in rows) {
+      final key = row.read<String>('client_name').trim().toLowerCase();
+      groups.putIfAbsent(key, () => []).add(row);
+    }
+
+    final result = groups.values.map((g) {
+      final sales = [
+        for (final r in g)
+          ReceivableSaleDrift(
+            ventaId: r.read<String>('venta_id'),
+            fecha: r.read<DateTime>('fecha'),
+            total: r.read<double>('total'),
+            pagado: r.read<double>('pagado'),
           ),
-        )
-        .toList();
+      ];
+      DateTime? last;
+      for (final r in g) {
+        final d = r.readNullable<DateTime>('last_payment_date');
+        if (d != null && (last == null || d.isAfter(last))) last = d;
+      }
+      return ReceivableClientDrift(
+        clientId: g.first.read<String>('client_id'),
+        name: g.first.read<String>('client_name').trim(),
+        totalDebt: sales.fold(0.0, (s, v) => s + v.saldo),
+        lastPaymentDate: last,
+        ventasCount: sales.length,
+        ventas: sales,
+      );
+    }).toList()..sort((a, b) => b.totalDebt.compareTo(a.totalDebt));
+    return result;
+  }
+
+  /// Abonos recibidos a ventas a crédito en el rango [start, end).
+  Future<double> getCreditCollected({
+    required DateTime start,
+    required DateTime end,
+    Set<String>? bodegaIds,
+  }) async {
+    final variables = <Variable<Object>>[
+      Variable<DateTime>(start),
+      Variable<DateTime>(end),
+    ];
+    final filter = StringBuffer();
+    if (bodegaIds != null && bodegaIds.isNotEmpty) {
+      filter.write(
+        ' AND ca.bodega_id IN (${List.filled(bodegaIds.length, '?').join(', ')})',
+      );
+      for (final id in bodegaIds) {
+        variables.add(Variable<String>(id));
+      }
+    }
+    final row = await customSelect(
+      '''
+SELECT COALESCE(SUM(pv.monto_pagado), 0) AS total
+FROM pagos_ventas pv
+INNER JOIN ventas v ON v.id = pv.venta_id
+LEFT JOIN caja_sesiones cs ON cs.id = v.caja_sesion_id
+LEFT JOIN cajas ca ON ca.id = cs.caja_id
+WHERE pv.estado = 1
+  AND v.tipo_venta = 'credito'
+  AND pv.fecha_registro >= ?
+  AND pv.fecha_registro < ?
+$filter
+''',
+      variables: variables,
+      readsFrom: {pagosVentas, ventas, cajaSesiones, cajas},
+    ).getSingle();
+    return row.read<double>('total');
   }
 
   Future<FinancialReportDrift> getFinancialReport({
@@ -1362,33 +1475,62 @@ $expenseBodegaFilter
       readsFrom: {cajaMovimientosExtras, cajaSesiones, cajas},
     ).getSingle();
 
+    final categoriaRows = await customSelect(
+      '''
+SELECT COALESCE(NULLIF(TRIM(cme.motivo), ''), 'Sin categoría') AS categoria,
+       COALESCE(SUM(cme.monto), 0) AS total
+FROM caja_movimientos_extras cme
+INNER JOIN caja_sesiones cs ON cs.id = cme.caja_sesion_id
+INNER JOIN cajas ca ON ca.id = cs.caja_id
+WHERE cme.estado = 1
+  AND cme.tipo = 'egreso'
+  AND cme.created_at >= ?
+  AND cme.created_at < ?
+$expenseBodegaFilter
+GROUP BY categoria
+ORDER BY total DESC
+''',
+      variables: expenseVariables,
+      readsFrom: {cajaMovimientosExtras, cajaSesiones, cajas},
+    ).get();
+
     return FinancialReportDrift(
       ingresos: ingresosRow.read<double>('total_ingresos'),
       costoVenta: ingresosRow.read<double>('total_costo'),
       gastosOperativos: gastosRow.read<double>('total_gastos'),
+      gastosPorCategoria: {
+        for (final r in categoriaRows)
+          r.read<String>('categoria'): r.read<double>('total'),
+      },
     );
   }
 
   Future<List<CashAuditDrift>> getCashAuditReport({int limit = 20}) async {
-    final sessions =
-        await (select(cajaSesiones)
-              ..orderBy([(tbl) => OrderingTerm.desc(tbl.fechaApertura)])
-              ..limit(limit))
-            .get();
+    final query =
+        select(cajaSesiones).join([
+            leftOuterJoin(
+              usuarios,
+              usuarios.id.equalsExp(cajaSesiones.usuarioAperturaId),
+            ),
+          ])
+          ..orderBy([OrderingTerm.desc(cajaSesiones.fechaApertura)])
+          ..limit(limit);
+    final rows = await query.get();
 
-    return sessions
-        .map(
-          (s) => CashAuditDrift(
-            sessionId: s.id,
-            openedAt: s.fechaApertura,
-            closedAt: s.fechaCierre,
-            totalVentas: s.totalVentasSistema,
-            totalEfectivo: s.totalEfectivoReal,
-            diferencia: s.diferencia,
-            estado: s.estadoSesion,
-          ),
-        )
-        .toList();
+    return rows.map((row) {
+      final s = row.readTable(cajaSesiones);
+      final u = row.readTableOrNull(usuarios);
+      return CashAuditDrift(
+        sessionId: s.id,
+        openedAt: s.fechaApertura,
+        closedAt: s.fechaCierre,
+        totalVentas: s.totalVentasSistema,
+        totalEfectivo: s.totalEfectivoReal,
+        diferencia: s.diferencia,
+        estado: s.estadoSesion,
+        responsable: u?.nombreCompleto,
+      );
+    }).toList();
   }
 
   Future<ReportDashboardStatsDrift> getTodayStats({
@@ -1397,7 +1539,7 @@ $expenseBodegaFilter
     if (bodegaIds != null && bodegaIds.isEmpty) {
       return ReportDashboardStatsDrift(ventasHoy: 0, utilidadHoy: 0);
     }
-    
+
     final now = DateTime.now();
     final start = DateTime(now.year, now.month, now.day);
     final end = start.add(const Duration(days: 1));
@@ -1411,7 +1553,6 @@ $expenseBodegaFilter
       utilidadHoy: report.utilidadNeta,
     );
   }
-
 }
 
 class SalesWeeklyReportData {
@@ -1420,10 +1561,14 @@ class SalesWeeklyReportData {
   final Map<String, double> ventasPorCategoria;
   final List<Map<String, dynamic>> gananciaPorProducto;
 
+  /// Productos por ingreso: {'nombre', 'cantidad', 'total'}.
+  final List<Map<String, dynamic>> masVendidos;
+
   const SalesWeeklyReportData({
     required this.ventasPorDia,
     required this.totalSemana,
     required this.ventasPorCategoria,
     required this.gananciaPorProducto,
+    this.masVendidos = const [],
   });
 }

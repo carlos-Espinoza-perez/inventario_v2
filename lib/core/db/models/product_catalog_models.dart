@@ -25,7 +25,8 @@ class ProductCatalogItemDrift {
   String? get talla => variante?.talla;
   String? get color => variante?.color;
   double get precioVenta {
-    if ((variante?.precioEspecifico ?? 0) > 0) return variante!.precioEspecifico!;
+    if ((variante?.precioEspecifico ?? 0) > 0)
+      return variante!.precioEspecifico!;
     if ((producto.precioBase ?? 0) > 0) return producto.precioBase!;
     return producto.ultimoPrecioVenta;
   }
@@ -47,6 +48,7 @@ class BarcodeLookupResultDrift {
     if ((producto.precioBase ?? 0) > 0) return producto.precioBase!;
     return producto.ultimoPrecioVenta;
   }
+
   double get costo => variante.costoEspecifico ?? producto.ultimoCosto;
   String get imagen => producto.imagenUrl ?? producto.imagenLocal ?? '';
 }

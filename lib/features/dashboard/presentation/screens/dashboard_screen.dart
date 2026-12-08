@@ -28,8 +28,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget build(BuildContext context) {
     final asyncData = ref.watch(dashboardProvider);
     final syncErrorCount = ref.watch(syncErrorCountProvider).valueOrNull ?? 0;
-    final isSyncing = ref.watch(autoSyncProvider.select((s) => s.value?.isSyncing ?? false));
-    final isOnline = ref.watch(autoSyncProvider.select((s) => s.value?.isOnline ?? true));
+    final isSyncing = ref.watch(
+      autoSyncProvider.select((s) => s.value?.isSyncing ?? false),
+    );
+    final isOnline = ref.watch(
+      autoSyncProvider.select((s) => s.value?.isOnline ?? true),
+    );
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -46,7 +50,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 tone: DsTone.neutral,
                 icon: Icons.cloud_off,
                 title: 'Trabajando sin conexión',
-                message: 'Los datos se guardan en el teléfono y se suben después.',
+                message:
+                    'Los datos se guardan en el teléfono y se suben después.',
               ),
             ),
           if (syncErrorCount > 0)
@@ -55,14 +60,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               child: DsBanner(
                 tone: DsTone.warning,
                 icon: Icons.sync_problem,
-                title: '$syncErrorCount registro${syncErrorCount == 1 ? '' : 's'} sin sincronizar',
+                title:
+                    '$syncErrorCount registro${syncErrorCount == 1 ? '' : 's'} sin sincronizar',
                 message: 'Revisa la conexión y vuelve a intentar.',
                 actionLabel: isSyncing ? null : 'Reintentar',
-                onAction: () => ref.read(autoSyncProvider.notifier).runFullSync(),
+                onAction: () =>
+                    ref.read(autoSyncProvider.notifier).runFullSync(),
                 trailing: isSyncing
                     ? const Padding(
                         padding: EdgeInsets.all(12),
-                        child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
                       )
                     : null,
               ),

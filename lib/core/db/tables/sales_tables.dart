@@ -12,11 +12,15 @@ class Clientes extends Table with SyncTable {
   TextColumn get identificacion => text().nullable()();
   TextColumn get celular => text().nullable()();
   TextColumn get direccion => text().nullable()();
-  RealColumn get montoCreditoMaximo => real().withDefault(const Constant(0.0))();
+  RealColumn get montoCreditoMaximo =>
+      real().withDefault(const Constant(0.0))();
   RealColumn get saldoDeudorActual => real().withDefault(const Constant(0.0))();
   @ReferenceName('clientesRegistrados')
-  TextColumn get usuarioRegistroId =>
-      text().nullable().references(Usuarios, #id, onDelete: KeyAction.cascade)();
+  TextColumn get usuarioRegistroId => text().nullable().references(
+    Usuarios,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   BoolColumn get estado => boolean().withDefault(const Constant(true))();
   DateTimeColumn get fechaEliminacion => dateTime().nullable()();
 }
@@ -46,8 +50,11 @@ class DetalleVentas extends Table with SyncTable {
       text().references(Ventas, #id, onDelete: KeyAction.cascade)();
   TextColumn get productoId =>
       text().references(Productos, #id, onDelete: KeyAction.cascade)();
-  TextColumn get productoVarianteId =>
-      text().nullable().references(ProductoVariantes, #id, onDelete: KeyAction.cascade)();
+  TextColumn get productoVarianteId => text().nullable().references(
+    ProductoVariantes,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   RealColumn get cantidad => real()();
   RealColumn get precioUnitario => real()();
   RealColumn get descuento => real().withDefault(const Constant(0.0))();
@@ -66,8 +73,11 @@ class PagosVentas extends Table with SyncTable {
   TextColumn get metodoPago => text()();
   TextColumn get referencia => text().nullable()();
   @ReferenceName('pagosVentasRegistrados')
-  TextColumn get usuarioRegistroId =>
-      text().nullable().references(Usuarios, #id, onDelete: KeyAction.cascade)();
+  TextColumn get usuarioRegistroId => text().nullable().references(
+    Usuarios,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   BoolColumn get estado => boolean().withDefault(const Constant(true))();
   DateTimeColumn get fechaRegistro => dateTime()();
   DateTimeColumn get fechaEliminacion => dateTime().nullable()();

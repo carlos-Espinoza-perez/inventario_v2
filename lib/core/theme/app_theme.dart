@@ -44,7 +44,9 @@ class AppTheme {
 
     final textTheme = AppTypography.getTextTheme();
 
-    final buttonMinSize = WidgetStateProperty.all(const Size(64, controlHeight));
+    final buttonMinSize = WidgetStateProperty.all(
+      const Size(64, controlHeight),
+    );
     const buttonPadding = EdgeInsets.symmetric(horizontal: 24, vertical: 14);
 
     return ThemeData(
@@ -129,9 +131,18 @@ class AppTheme {
         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         prefixIconColor: AppColors.iconMuted,
         suffixIconColor: AppColors.iconMuted,
-        border: OutlineInputBorder(borderRadius: AppBorders.r12, borderSide: AppBorders.strongSide),
-        enabledBorder: OutlineInputBorder(borderRadius: AppBorders.r12, borderSide: AppBorders.strongSide),
-        focusedBorder: OutlineInputBorder(borderRadius: AppBorders.r12, borderSide: AppBorders.focusSide),
+        border: OutlineInputBorder(
+          borderRadius: AppBorders.r12,
+          borderSide: AppBorders.strongSide,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: AppBorders.r12,
+          borderSide: AppBorders.strongSide,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: AppBorders.r12,
+          borderSide: AppBorders.focusSide,
+        ),
         errorBorder: OutlineInputBorder(
           borderRadius: AppBorders.r12,
           borderSide: BorderSide(color: AppColors.borderDanger),
@@ -140,7 +151,10 @@ class AppTheme {
           borderRadius: AppBorders.r12,
           borderSide: BorderSide(color: AppColors.borderDanger, width: 2),
         ),
-        disabledBorder: OutlineInputBorder(borderRadius: AppBorders.r12, borderSide: AppBorders.defaultSide),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: AppBorders.r12,
+          borderSide: AppBorders.defaultSide,
+        ),
         hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 16),
         labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 14),
         floatingLabelStyle: TextStyle(color: AppColors.textBrand, fontSize: 14),
@@ -154,8 +168,16 @@ class AppTheme {
         disabledColor: AppColors.bgSurfaceMuted,
         side: AppBorders.defaultSide,
         shape: StadiumBorder(side: AppBorders.defaultSide),
-        labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 14, fontWeight: FontWeight.w500),
-        secondaryLabelStyle: TextStyle(color: AppColors.textBrand, fontSize: 14, fontWeight: FontWeight.w600),
+        labelStyle: TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+        secondaryLabelStyle: TextStyle(
+          color: AppColors.textBrand,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
         checkmarkColor: AppColors.iconBrand,
         padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       ),
@@ -168,14 +190,20 @@ class AppTheme {
         height: 72,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => AppTypography.labelSmall.copyWith(
-            color: states.contains(WidgetState.selected) ? AppColors.textBrand : AppColors.textSecondary,
-            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w500,
+            color: states.contains(WidgetState.selected)
+                ? AppColors.textBrand
+                : AppColors.textSecondary,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w500,
           ),
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             size: 24,
-            color: states.contains(WidgetState.selected) ? AppColors.iconBrand : AppColors.iconDefault,
+            color: states.contains(WidgetState.selected)
+                ? AppColors.iconBrand
+                : AppColors.iconDefault,
           ),
         ),
       ),
@@ -185,8 +213,14 @@ class AppTheme {
         unselectedItemColor: AppColors.iconDefault,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
-        selectedLabelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-        unselectedLabelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+        selectedLabelStyle: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+        unselectedLabelStyle: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
       ),
 
       bottomSheetTheme: const BottomSheetThemeData(
@@ -203,7 +237,11 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         shape: AppBorders.dialogShape,
         titleTextStyle: AppTypography.h3,
-        contentTextStyle: TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 20 / 14),
+        contentTextStyle: TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 14,
+          height: 20 / 14,
+        ),
       ),
       snackBarTheme: const SnackBarThemeData(
         backgroundColor: AppColors.bgInverse,
@@ -212,11 +250,19 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: AppBorders.r12),
       ),
-      dividerTheme: const DividerThemeData(color: AppColors.borderDefault, thickness: 1, space: 1),
+      dividerTheme: const DividerThemeData(
+        color: AppColors.borderDefault,
+        thickness: 1,
+        space: 1,
+      ),
       listTileTheme: const ListTileThemeData(
         iconColor: AppColors.iconDefault,
         titleTextStyle: AppTypography.titleSmall,
-        subtitleTextStyle: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 16 / 12),
+        subtitleTextStyle: TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 12,
+          height: 16 / 12,
+        ),
         contentPadding: EdgeInsets.symmetric(horizontal: 16),
       ),
       tabBarTheme: const TabBarThemeData(
@@ -225,26 +271,39 @@ class AppTheme {
         indicatorColor: AppColors.bgBrand,
         dividerColor: AppColors.borderDefault,
         labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        unselectedLabelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+        unselectedLabelStyle: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? AppColors.bgSurface : AppColors.bgSurfaceMuted,
+            (s) => s.contains(WidgetState.selected)
+                ? AppColors.bgSurface
+                : AppColors.bgSurfaceMuted,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? AppColors.textPrimary : AppColors.textSecondary,
+            (s) => s.contains(WidgetState.selected)
+                ? AppColors.textPrimary
+                : AppColors.textSecondary,
           ),
           side: WidgetStateProperty.all(AppBorders.none),
-          shape: WidgetStateProperty.all(const RoundedRectangleBorder(borderRadius: AppBorders.r12)),
+          shape: WidgetStateProperty.all(
+            const RoundedRectangleBorder(borderRadius: AppBorders.r12),
+          ),
         ),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? AppColors.textOnBrand : AppColors.gray400,
+          (s) => s.contains(WidgetState.selected)
+              ? AppColors.textOnBrand
+              : AppColors.gray400,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? AppColors.bgBrand : AppColors.bgSurfaceMuted,
+          (s) => s.contains(WidgetState.selected)
+              ? AppColors.bgBrand
+              : AppColors.bgSurfaceMuted,
         ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
