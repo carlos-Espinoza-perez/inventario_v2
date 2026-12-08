@@ -9,6 +9,8 @@ import 'package:inventario_v2/features/inventory/domain/use_cases/registrar_tras
 import 'package:inventario_v2/features/inventory/presentation/screens/barcode_capture_screen.dart';
 import 'package:inventario_v2/features/inventory/presentation/screens/product_selection_screen.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 
 class WarehouseTransferScreen extends ConsumerStatefulWidget {
   final String bodegaOrigenId;
@@ -38,203 +40,179 @@ class _WarehouseTransferScreenState
   @override
   Widget build(BuildContext context) {
     final bodegasAsync = ref.watch(bodegaListProvider);
+    final units = _transferItems.fold<double>(
+      0,
+      (s, i) => s + ((i['cantidad'] as num?)?.toDouble() ?? 0),
+    );
 
     return Scaffold(
-      backgroundColor: AppColors.gray50,
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black12,
-              blurRadius: 10,
-              offset: Offset(0, -5),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          child: ElevatedButton(
+      backgroundColor: AppColors.bgCanvas,
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: const BoxDecoration(
+            color: AppColors.bgSurface,
+            border: Border(top: BorderSide(color: AppColors.borderDefault)),
+          ),
+          child: FilledButton.icon(
+            key: const Key('wt_finalizar'),
             onPressed:
                 (_transferItems.isEmpty ||
                     _hasInvalidTransferItems ||
                     _isLoading)
                 ? null
                 : _finalizeTransfer,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.teal900,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-            ),
-            child: _isLoading
+            icon: _isLoading
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text(
-                    'FINALIZAR TRASLADO',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                  ),
+                : const Icon(Icons.swap_horiz_rounded),
+            label: Text(
+              _isLoading
+                  ? 'Trasladando…'
+                  : _transferItems.isEmpty
+                  ? 'Agrega productos para trasladar'
+                  : 'Trasladar ${units.toStringAsFixed(0)} ${units == 1 ? 'unidad' : 'unidades'}',
+            ),
           ),
         ),
       ),
       body: Stack(
         children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
+          ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            children: [
+              DsCard(
+                child: bodegasAsync.when(
+                  loading: () => const LinearProgressIndicator(minHeight: 2),
+                  error: (err, _) => DsBanner(
+                    title: 'No se pudieron cargar las bodegas',
+                    message: '$err',
+                    tone: DsTone.danger,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Configuracion de Traslado',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      bodegasAsync.when(
-                        loading: () =>
-                            const LinearProgressIndicator(minHeight: 2),
-                        error: (err, _) => Text('Error cargando bodegas: $err'),
-                        data: (bodegas) {
-                          final destinationBodegas = _destinationWarehouses(
-                            bodegas,
-                          );
-                          _syncDestinationSelection(destinationBodegas);
-
-                          return Column(
-                            children: [
-                              DropdownButtonFormField<String>(
-                                initialValue: _selectedOriginWarehouseId,
-                                decoration: const InputDecoration(
-                                  labelText: 'Bodega de ORIGEN',
-                                  border: OutlineInputBorder(),
-                                ),
-                                items: bodegas
-                                    .map(
-                                      (b) => DropdownMenuItem(
-                                        value: b.serverId,
-                                        child: Text(b.nombre),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (val) {
-                                  setState(() {
-                                    _selectedOriginWarehouseId = val;
-                                    _transferItems.clear();
-                                  });
-                                },
-                              ),
-                              const SizedBox(height: 16),
-                              DropdownButtonFormField<String>(
-                                initialValue: _selectedDestinationWarehouseId,
-                                decoration: const InputDecoration(
-                                  labelText: 'Bodega de DESTINO',
-                                  border: OutlineInputBorder(),
-                                ),
-                                items: destinationBodegas
-                                    .map(
-                                      (b) => DropdownMenuItem(
-                                        value: b.serverId,
-                                        child: Text(b.nombre),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: destinationBodegas.isEmpty
-                                    ? null
-                                    : (val) {
-                                        setState(
-                                          () =>
-                                              _selectedDestinationWarehouseId =
-                                                  val,
-                                        );
-                                      },
-                              ),
-                              if (destinationBodegas.isEmpty) ...[
-                                const SizedBox(height: 8),
-                                const Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    'No hay bodegas disponibles para destino.',
-                                    style: TextStyle(color: AppColors.iconDanger),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Items a Trasladar',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                      ),
-                    ),
-                    Row(
+                  data: (bodegas) {
+                    final destinationBodegas = _destinationWarehouses(bodegas);
+                    _syncDestinationSelection(destinationBodegas);
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        IconButton(
-                          onPressed: _scanSingleProduct,
-                          icon: const Icon(Icons.qr_code_scanner),
+                        DropdownButtonFormField<String>(
+                          key: const Key('wt_origen'),
+                          initialValue: _selectedOriginWarehouseId,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Desde',
+                            prefixIcon: Icon(Icons.warehouse_outlined),
+                          ),
+                          items: [
+                            for (final b in bodegas)
+                              DropdownMenuItem(
+                                value: b.serverId,
+                                child: Text(
+                                  b.nombre,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (val) {
+                            setState(() {
+                              _selectedOriginWarehouseId = val;
+                              _transferItems.clear();
+                            });
+                          },
                         ),
-                        const SizedBox(width: 8),
-                        ElevatedButton.icon(
-                          onPressed: _selectProductFromList,
-                          icon: const Icon(Icons.list, size: 18),
-                          label: const Text('Seleccionar'),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 4),
+                          child: Icon(
+                            Icons.arrow_downward_rounded,
+                            color: AppColors.iconMuted,
+                          ),
                         ),
+                        DropdownButtonFormField<String>(
+                          key: const Key('wt_destino'),
+                          initialValue: _selectedDestinationWarehouseId,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Hacia',
+                            prefixIcon: Icon(
+                              Icons.store_mall_directory_outlined,
+                            ),
+                          ),
+                          items: [
+                            for (final b in destinationBodegas)
+                              DropdownMenuItem(
+                                value: b.serverId,
+                                child: Text(
+                                  b.nombre,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: destinationBodegas.isEmpty
+                              ? null
+                              : (val) => setState(
+                                  () => _selectedDestinationWarehouseId = val,
+                                ),
+                        ),
+                        if (destinationBodegas.isEmpty) ...[
+                          const SizedBox(height: 12),
+                          const DsBanner(
+                            title: 'No hay otra bodega a la cual trasladar',
+                            tone: DsTone.warning,
+                          ),
+                        ],
                       ],
-                    ),
-                  ],
+                    );
+                  },
                 ),
-                const SizedBox(height: 12),
-                if (_transferItems.isEmpty)
-                  _buildEmptyState()
-                else
-                  ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: _transferItems.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) => _TransferItemCard(
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('wt_escanear'),
+                      onPressed: _scanSingleProduct,
+                      icon: const Icon(Icons.qr_code_scanner_rounded),
+                      label: const Text('Escanear'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('wt_seleccionar'),
+                      onPressed: _selectProductFromList,
+                      icon: const Icon(Icons.grid_view_rounded),
+                      label: const Text('Elegir'),
+                    ),
+                  ),
+                ],
+              ),
+              DsSectionHeader(
+                _transferItems.isEmpty
+                    ? 'Productos'
+                    : 'Productos (${_transferItems.length})',
+              ),
+              if (_transferItems.isEmpty)
+                _buildEmptyState()
+              else
+                for (var index = 0; index < _transferItems.length; index++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _TransferItemCard(
+                      key: ObjectKey(_transferItems[index]),
                       item: _transferItems[index],
                       onDelete: () =>
                           setState(() => _transferItems.removeAt(index)),
                       onChanged: () => setState(() {}),
                     ),
                   ),
-                const SizedBox(height: 80),
-              ],
-            ),
+            ],
           ),
           if (_isLoading)
-            Container(
-              color: AppColors.textPrimary.withValues(alpha: 0.3),
-              child: const Center(
-                child: CircularProgressIndicator(color: Colors.white),
-              ),
-            ),
+            const ModalBarrier(dismissible: false, color: Color(0x33000000)),
         ],
       ),
     );
@@ -274,27 +252,10 @@ class _WarehouseTransferScreenState
   }
 
   Widget _buildEmptyState() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.gray200),
-      ),
-      child: Column(
-        children: [
-          Icon(Icons.move_down_rounded, size: 48, color: AppColors.gray300),
-          const SizedBox(height: 16),
-          Text(
-            'No hay items en el traslado',
-            style: TextStyle(
-              color: AppColors.gray500,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
+    return const DsEmptyState(
+      icon: Icons.move_down_rounded,
+      title: 'Sin productos en el traslado',
+      description: 'Elige la bodega de origen y agrega lo que vas a mover.',
     );
   }
 
@@ -413,7 +374,10 @@ class _WarehouseTransferScreenState
     if (validationError != null) {
       setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(validationError), backgroundColor: AppColors.iconDanger),
+        SnackBar(
+          content: Text(validationError),
+          backgroundColor: AppColors.iconDanger,
+        ),
       );
       return;
     }
@@ -503,6 +467,7 @@ class _TransferItemCard extends StatefulWidget {
   final VoidCallback onChanged;
 
   const _TransferItemCard({
+    super.key,
     required this.item,
     required this.onDelete,
     required this.onChanged,
@@ -553,22 +518,18 @@ class _TransferItemCardState extends State<_TransferItemCard> {
   @override
   Widget build(BuildContext context) {
     final quantityError = _transferQuantityError(widget.item);
+    final size = widget.item['size']?.toString().trim() ?? '';
+    final available = ((widget.item['availableStock'] as num?)?.toDouble() ?? 0)
+        .toStringAsFixed(0);
 
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-      ),
+    return DsCard(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              CircleAvatar(
-                backgroundColor: AppColors.bgWarningSubtle,
-                foregroundColor: AppColors.iconWarning,
-                child: const Icon(Icons.inventory_2_outlined, size: 20),
-              ),
+              const DsIconTile(Icons.inventory_2_outlined, tone: DsTone.info),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -576,80 +537,39 @@ class _TransferItemCardState extends State<_TransferItemCard> {
                   children: [
                     Text(
                       widget.item['name']?.toString() ?? 'Producto',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            'SKU: ${widget.item['qr'] ?? widget.item['productId']}',
-                            style: const TextStyle(fontSize: 12),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (widget.item['size'] != null &&
-                            widget.item['size']
-                                .toString()
-                                .trim()
-                                .isNotEmpty) ...[
-                          const SizedBox(width: 8),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 96),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color:
-                                    widget.item['size'].toString() == 'General'
-                                    ? AppColors.gray100
-                                    : AppColors.bgInfoSubtle,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                widget.item['size'].toString(),
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color:
-                                      widget.item['size'].toString() ==
-                                          'General'
-                                      ? AppColors.gray600
-                                      : AppColors.textInfo,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                softWrap: false,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
+                      style: AppTypography.titleSmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      'Disponible: ${((widget.item['availableStock'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)}',
-                      style: const TextStyle(fontSize: 12),
+                      [
+                        if (size.isNotEmpty && size != 'General') 'Talla $size',
+                        '$available disponibles',
+                      ].join(' · '),
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ],
                 ),
               ),
               IconButton(
+                tooltip: 'Quitar',
                 onPressed: widget.onDelete,
-                icon: const Icon(Icons.close, color: AppColors.iconDanger),
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.iconDanger,
+                ),
               ),
             ],
           ),
-          const Divider(),
+          const SizedBox(height: 12),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: _FieldCell(
-                  label: 'Cant.',
+                  label: 'Cantidad',
                   controller: _qtyCtrl,
                   errorText: quantityError,
                   onChanged: (value) {
@@ -715,26 +635,16 @@ class _FieldCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontSize: 11)),
-        const SizedBox(height: 4),
-        TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 8,
-              vertical: 10,
-            ),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            errorText: errorText,
-          ),
-          onChanged: onChanged,
-        ),
-      ],
+    return TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: InputDecoration(
+        labelText: label,
+        isDense: true,
+        errorText: errorText,
+        errorMaxLines: 3,
+      ),
+      onChanged: onChanged,
     );
   }
 }

@@ -13,6 +13,8 @@ import 'product_detail_entry_screen.dart';
 import 'product_selection_screen.dart';
 import 'package:inventario_v2/features/inventory/presentation/providers/warehouse_entry_draft_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/utils/money.dart';
 
 class WarehouseEntryScreen extends ConsumerStatefulWidget {
@@ -44,16 +46,18 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
       }
     });
     _descriptionCtrl.addListener(() {
-      ref.read(warehouseEntryDraftProvider(widget.bodegaId).notifier)
-         .updateDescription(_descriptionCtrl.text);
+      ref
+          .read(warehouseEntryDraftProvider(widget.bodegaId).notifier)
+          .updateDescription(_descriptionCtrl.text);
     });
   }
 
-  double _totalInvestment(List<Map<String, dynamic>> orderLines) => orderLines.fold(0.0, (sum, item) {
-    final cost = (item['cost'] as num?)?.toDouble() ?? 0.0;
-    final qty = ((item['items'] as List?)?.length ?? 0).toDouble();
-    return sum + (cost * qty);
-  });
+  double _totalInvestment(List<Map<String, dynamic>> orderLines) =>
+      orderLines.fold(0.0, (sum, item) {
+        final cost = (item['cost'] as num?)?.toDouble() ?? 0.0;
+        final qty = ((item['items'] as List?)?.length ?? 0).toDouble();
+        return sum + (cost * qty);
+      });
 
   double _expectedSales(List<Map<String, dynamic>> orderLines) {
     return orderLines.fold(0.0, (sum, line) {
@@ -61,18 +65,18 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
       double lineSales = 0.0;
       for (final item in items) {
         final Map itemMap = item as Map;
-        final itemPrice = double.tryParse(itemMap['price']?.toString() ?? '') ?? 
-                          (line['price'] as num?)?.toDouble() ?? 0.0;
+        final itemPrice =
+            double.tryParse(itemMap['price']?.toString() ?? '') ??
+            (line['price'] as num?)?.toDouble() ??
+            0.0;
         lineSales += itemPrice;
       }
       return sum + lineSales;
     });
   }
 
-  int _totalItemsCount(List<Map<String, dynamic>> orderLines) => orderLines.fold(
-    0,
-    (sum, item) => sum + ((item['items'] as List?)?.length ?? 0),
-  );
+  int _totalItemsCount(List<Map<String, dynamic>> orderLines) => orderLines
+      .fold(0, (sum, item) => sum + ((item['items'] as List?)?.length ?? 0));
 
   @override
   void dispose() {
@@ -82,9 +86,11 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
     super.dispose();
   }
 
-  Future<void> _saveEntireOrderToDB(List<Map<String, dynamic>> orderLines) async {
-    final descripcion = _descriptionCtrl.text.trim().isEmpty 
-        ? 'Ingreso de inventario' 
+  Future<void> _saveEntireOrderToDB(
+    List<Map<String, dynamic>> orderLines,
+  ) async {
+    final descripcion = _descriptionCtrl.text.trim().isEmpty
+        ? 'Ingreso de inventario'
         : _descriptionCtrl.text.trim();
 
     setState(() => _isLoading = true);
@@ -131,364 +137,270 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
     };
   }
 
+  Future<void> _confirmClearDraft() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Vaciar la entrada?'),
+        content: const Text(
+          'Se quitarán todos los productos y la descripción. No se guarda nada.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.textDanger),
+            child: const Text('Vaciar'),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true && mounted) {
+      ref.read(warehouseEntryDraftProvider(widget.bodegaId).notifier).clear();
+      _descriptionCtrl.clear();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final draftState = ref.watch(warehouseEntryDraftProvider(widget.bodegaId));
     final orderLines = draftState.orderLines;
+    final units = _totalItemsCount(orderLines);
 
     return Scaffold(
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black12,
-              blurRadius: 10,
-              offset: Offset(0, -5),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          child: ElevatedButton.icon(
+      backgroundColor: AppColors.bgCanvas,
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: const BoxDecoration(
+            color: AppColors.bgSurface,
+            border: Border(top: BorderSide(color: AppColors.borderDefault)),
+          ),
+          child: FilledButton.icon(
+            key: const Key('we_finalizar'),
             onPressed: (orderLines.isEmpty || _isLoading)
                 ? null
                 : () => _saveEntireOrderToDB(orderLines),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.teal900,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              elevation: 0,
-            ),
             icon: _isLoading
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.save_alt_rounded),
+                : const Icon(Icons.check_rounded),
             label: Text(
               _isLoading
-                  ? 'GUARDANDO...'
-                  : 'FINALIZAR ENTRADA (${Money.full.format(_totalInvestment(orderLines))})',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  ? 'Guardando…'
+                  : orderLines.isEmpty
+                  ? 'Agrega productos para guardar'
+                  : 'Guardar entrada · ${Money.format(_totalInvestment(orderLines))}',
             ),
           ),
         ),
       ),
       body: Stack(
         children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.textPrimary.withValues(alpha: 0.04),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.description_outlined,
-                                color: AppColors.bgBrand,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              const Text(
-                                'Informacion General',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (orderLines.isNotEmpty || _descriptionCtrl.text.isNotEmpty)
-                            TextButton.icon(
-                              onPressed: () async {
-                                final confirm = await showDialog<bool>(
-                                  context: context,
-                                  builder: (context) => AlertDialog(
-                                    title: const Text('¿Limpiar borrador?'),
-                                    content: const Text('Se eliminarán todos los productos escaneados y la descripción actual.'),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () => Navigator.pop(context, false),
-                                        child: const Text('CANCELAR'),
-                                      ),
-                                      TextButton(
-                                        onPressed: () => Navigator.pop(context, true),
-                                        style: TextButton.styleFrom(foregroundColor: AppColors.iconDanger),
-                                        child: const Text('LIMPIAR'),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                                if (confirm == true && mounted) {
-                                  ref.read(warehouseEntryDraftProvider(widget.bodegaId).notifier).clear();
-                                  _descriptionCtrl.clear();
-                                }
-                              },
-                              icon: const Icon(Icons.cleaning_services, size: 18),
-                              label: const Text('Limpiar'),
-                              style: TextButton.styleFrom(
-                                foregroundColor: AppColors.bgDanger,
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      CustomTextField(
-                        label: 'Descripcion / Referencia',
-                        controller: _descriptionCtrl,
-                        hint: 'Ej. Compra semanal proveedor Nike - Factura 001',
-                        icon: Icons.notes,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            children: [
+              DsCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
                       children: [
-                        const Text(
-                          'Productos',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 18,
+                        Expanded(
+                          child: Text(
+                            'Referencia',
+                            style: AppTypography.titleMedium,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        if (orderLines.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.bgBrandSubtle,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '${_totalItemsCount(orderLines)} unds',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.teal900,
-                                fontWeight: FontWeight.bold,
-                              ),
+                        if (orderLines.isNotEmpty ||
+                            _descriptionCtrl.text.isNotEmpty)
+                          TextButton.icon(
+                            key: const Key('we_vaciar'),
+                            onPressed: _confirmClearDraft,
+                            icon: const Icon(Icons.delete_sweep_outlined),
+                            label: const Text('Vaciar'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.textDanger,
                             ),
                           ),
                       ],
                     ),
-                    Row(
-                      children: [
-                        TextButton.icon(
-                          onPressed: _isLoading ? null : _createNewProduct,
-                          icon: const Icon(Icons.add, size: 18),
-                          label: const Text('Nuevo', style: TextStyle(fontSize: 12)),
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.bgBrand,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        ElevatedButton.icon(
-                          onPressed: _isLoading
-                              ? null
-                              : _selectProductAndStartScanning,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.bgBrand,
-                            foregroundColor: Colors.white,
-                          ),
-                          icon: const Icon(Icons.search, size: 18),
-                          label: const Text('Catálogo'),
-                        ),
-                      ],
+                    const SizedBox(height: 8),
+                    CustomTextField(
+                      label: 'Descripción (opcional)',
+                      controller: _descriptionCtrl,
+                      hint: 'Ej. Compra proveedor Nike · factura 001',
+                      icon: Icons.notes_rounded,
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SearchAnchor(
-                        builder: (BuildContext context, SearchController controller) {
-                          return SearchBar(
-                            controller: controller,
-                            hintText: 'Buscar por codigo o nombre...',
-                            leading: const Icon(Icons.search),
-                            elevation: const WidgetStatePropertyAll(0.0),
-                            backgroundColor: WidgetStatePropertyAll(AppColors.gray100),
-                            shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                            padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
-                            onTap: () => controller.openView(),
-                            onChanged: (_) => controller.openView(),
-                            trailing: [
-                              if (_isLoadingProduct)
-                                Transform.scale(
-                                  scale: 0.5,
-                                  child: const CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              else if (controller.text.isNotEmpty)
-                                IconButton(
-                                  icon: const Icon(Icons.clear, size: 20),
-                                  onPressed: controller.clear,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: SearchAnchor(
+                      builder: (context, controller) {
+                        return SearchBar(
+                          key: const Key('we_search'),
+                          controller: controller,
+                          hintText: 'Buscar por código o nombre',
+                          leading: const Icon(Icons.search_rounded),
+                          elevation: const WidgetStatePropertyAll(0.0),
+                          backgroundColor: const WidgetStatePropertyAll(
+                            AppColors.bgSurface,
+                          ),
+                          side: const WidgetStatePropertyAll(
+                            BorderSide(color: AppColors.borderDefault),
+                          ),
+                          shape: WidgetStatePropertyAll(
+                            RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          padding: const WidgetStatePropertyAll(
+                            EdgeInsets.symmetric(horizontal: 16),
+                          ),
+                          onTap: () => controller.openView(),
+                          onChanged: (_) => controller.openView(),
+                          trailing: [
+                            if (_isLoadingProduct)
+                              const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
                                 ),
-                            ],
-                          );
-                        },
-                        suggestionsBuilder: (BuildContext context, SearchController controller) async {
-                          final query = controller.text.trim();
-                          
-                          final repo = ref.read(inventarioRepositoryProvider);
-                          final productos = await repo.searchCatalogItems(query, widget.bodegaId);
-                          
-                          if (productos.isEmpty) {
-                            return [
-                              const ListTile(
-                                leading: Icon(Icons.info_outline),
-                                title: Text('No se encontraron productos'),
                               )
-                            ];
-                          }
-                          
-                          return productos.map((item) {
-                            final producto = item.producto;
-                            return ListTile(
-                              leading: Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: AppColors.bgBrandSubtle,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Icon(Icons.inventory_2, color: AppColors.bgBrand, size: 20),
+                            else if (controller.text.isNotEmpty)
+                              IconButton(
+                                tooltip: 'Borrar',
+                                icon: const Icon(Icons.close_rounded),
+                                onPressed: controller.clear,
                               ),
-                              title: Text(producto.nombre, style: const TextStyle(fontWeight: FontWeight.bold)),
-                              subtitle: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(producto.codigoPersonalizado ?? 'Sin código'),
-                                  Text(
-                                    'Stock: ${item.stock} | Precio: ${Money.format(item.precioVenta)} | Costo: ${Money.format(item.costoPromedio)}',
-                                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                                  ),
-                                ],
+                          ],
+                        );
+                      },
+                      suggestionsBuilder: (context, controller) async {
+                        final query = controller.text.trim();
+                        final repo = ref.read(inventarioRepositoryProvider);
+                        final productos = await repo.searchCatalogItems(
+                          query,
+                          widget.bodegaId,
+                        );
+                        if (productos.isEmpty) {
+                          return [
+                            const Padding(
+                              padding: EdgeInsets.all(24),
+                              child: DsEmptyState(
+                                icon: Icons.search_off_rounded,
+                                title: 'Sin resultados',
                               ),
-                              onTap: () {
-                                controller.closeView('');
-                                FocusScope.of(context).unfocus();
-                                _goToProductDetail(
-                                  productId: producto.id,
-                                  categoriaId: producto.categoriaId,
-                                  preferredBarcode: producto.codigoPersonalizado,
-                                );
-                              },
-                            );
-                          });
-                        },
-                      ),
+                            ),
+                          ];
+                        }
+                        return productos.map((item) {
+                          final producto = item.producto;
+                          return ListTile(
+                            leading: const DsIconTile(
+                              Icons.inventory_2_outlined,
+                            ),
+                            title: Text(
+                              producto.nombre,
+                              style: AppTypography.titleSmall,
+                            ),
+                            subtitle: Text(
+                              '${producto.codigoPersonalizado ?? 'Sin código'} · stock ${item.stock.toStringAsFixed(0)} · ${Money.format(item.precioVenta)}',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            onTap: () {
+                              controller.closeView('');
+                              FocusScope.of(context).unfocus();
+                              _goToProductDetail(
+                                productId: producto.id,
+                                categoriaId: producto.categoriaId,
+                                preferredBarcode: producto.codigoPersonalizado,
+                              );
+                            },
+                          );
+                        });
+                      },
                     ),
-                    const SizedBox(width: 10),
-                    IconButton.filled(
-                      onPressed: _isLoading || _isLoadingProduct
-                          ? null
-                          : _openScanner,
-                      style: IconButton.styleFrom(
-                        backgroundColor: AppColors.bgBrand,
-                      ),
-                      icon: const Icon(Icons.qr_code_scanner),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                if (orderLines.isEmpty)
-                  _buildEmptyState()
-                else
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: orderLines.length,
-                    itemBuilder: (context, index) => _buildOrderLineCard(index, orderLines),
                   ),
-                if (orderLines.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _buildSummaryCard(orderLines),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    key: const Key('we_scan'),
+                    tooltip: 'Escanear código',
+                    onPressed: _isLoading || _isLoadingProduct
+                        ? null
+                        : _openScanner,
+                    icon: const Icon(Icons.qr_code_scanner_rounded),
+                  ),
                 ],
-                const SizedBox(height: 80),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('we_catalogo'),
+                      onPressed: _isLoading
+                          ? null
+                          : _selectProductAndStartScanning,
+                      icon: const Icon(Icons.grid_view_rounded),
+                      label: const Text('Catálogo'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('we_nuevo'),
+                      onPressed: _isLoading ? null : _createNewProduct,
+                      icon: const Icon(Icons.add_rounded),
+                      label: const Text('Nuevo'),
+                    ),
+                  ),
+                ],
+              ),
+              DsSectionHeader(
+                orderLines.isEmpty
+                    ? 'Productos'
+                    : 'Productos · $units ${units == 1 ? 'unidad' : 'unidades'}',
+              ),
+              if (orderLines.isEmpty)
+                _buildEmptyState()
+              else ...[
+                for (var i = 0; i < orderLines.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _buildOrderLineCard(i, orderLines),
+                  ),
+                const SizedBox(height: 8),
+                _buildSummaryCard(orderLines),
               ],
-            ),
+            ],
           ),
           if (_isLoading)
-            Container(
-              color: AppColors.textPrimary.withValues(alpha: 0.3),
-              child: const Center(
-                child: CircularProgressIndicator(color: Colors.white),
-              ),
-            ),
+            const ModalBarrier(dismissible: false, color: Color(0x33000000)),
         ],
       ),
     );
   }
 
   Widget _buildEmptyState() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 60, horizontal: 20),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.gray300),
-        borderRadius: BorderRadius.circular(16),
-        color: Colors.white,
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.gray50,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.inventory_2_outlined,
-              size: 40,
-              color: AppColors.gray400,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Tu orden de entrada esta vacia',
-            style: TextStyle(
-              color: AppColors.gray600,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
+    return const DsEmptyState(
+      icon: Icons.inventory_2_outlined,
+      title: 'La entrada está vacía',
+      description:
+          'Escanea un código, búscalo o elige del catálogo para agregar productos.',
     );
   }
 
@@ -496,58 +408,18 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
     final cost = _totalInvestment(orderLines);
     final sales = _expectedSales(orderLines);
     final profit = sales - cost;
-    final currency = Money.full;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.bgBrandSubtle,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.teal100),
-      ),
+    return DsCard(
+      key: const Key('we_resumen'),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Costo total', style: TextStyle(color: AppColors.gray500)),
-              Text(
-                currency.format(cost),
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Venta esperada', style: TextStyle(color: AppColors.gray500)),
-              Text(
-                currency.format(sales),
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Divider(),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Ganancia esperada',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-              Text(
-                currency.format(profit),
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: profit >= 0 ? AppColors.textSuccess : AppColors.textDanger,
-                ),
-              ),
-            ],
+          _SummaryLine(label: 'Costo total', value: Money.format(cost)),
+          _SummaryLine(label: 'Venta esperada', value: Money.format(sales)),
+          const Divider(height: 20),
+          _SummaryLine(
+            label: 'Ganancia esperada',
+            value: Money.format(profit),
+            strong: true,
+            color: profit >= 0 ? AppColors.textSuccess : AppColors.textDanger,
           ),
         ],
       ),
@@ -560,105 +432,48 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
     final cost = (line['cost'] as num?)?.toDouble() ?? 0.0;
     final totalLine = cost * qty;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.textPrimary.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+    return DsCard(
+      key: Key('we_line_$index'),
+      padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+      onTap: _isLoading ? null : () => _editExistingProduct(index, orderLines),
+      child: Row(
+        children: [
+          const DsIconTile(Icons.checkroom_outlined),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  line['productName']?.toString() ?? 'Producto',
+                  style: AppTypography.titleSmall,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  '$qty × ${Money.format(cost)} = ${Money.format(totalLine)}',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Quitar producto',
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              color: AppColors.iconDanger,
+            ),
+            onPressed: _isLoading
+                ? null
+                : () => ref
+                      .read(
+                        warehouseEntryDraftProvider(widget.bodegaId).notifier,
+                      )
+                      .removeOrderLine(index),
           ),
         ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: AppColors.bgBrandSubtle,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.checkroom,
-                    color: AppColors.bgBrand,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        line['productName']?.toString() ?? 'Producto',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '$qty unidades escaneadas',
-                        style: TextStyle(
-                          color: AppColors.textSuccess,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      Money.full.format(totalLine),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                      ),
-                    ),
-                    Text('Costo: C\$ $cost'),
-                  ],
-                ),
-              ],
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Divider(height: 1),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                TextButton.icon(
-                  icon: const Icon(Icons.edit, size: 16),
-                  label: const Text('Editar Lote'),
-                  onPressed: _isLoading
-                      ? null
-                      : () => _editExistingProduct(index, orderLines),
-                ),
-                IconButton(
-                  icon: const Icon(
-                    Icons.delete_outline,
-                    color: AppColors.iconDanger,
-                    size: 22,
-                  ),
-                  onPressed: _isLoading
-                      ? null
-                      : () => ref.read(warehouseEntryDraftProvider(widget.bodegaId).notifier).removeOrderLine(index),
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -673,7 +488,9 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
     );
 
     if (result is Map<String, dynamic>) {
-      ref.read(warehouseEntryDraftProvider(widget.bodegaId).notifier).addOrderLine(result);
+      ref
+          .read(warehouseEntryDraftProvider(widget.bodegaId).notifier)
+          .addOrderLine(result);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -686,7 +503,10 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
     }
   }
 
-  Future<void> _editExistingProduct(int index, List<Map<String, dynamic>> orderLines) async {
+  Future<void> _editExistingProduct(
+    int index,
+    List<Map<String, dynamic>> orderLines,
+  ) async {
     final line = orderLines[index];
     final existingItems = ((line['items'] as List?) ?? const [])
         .map((item) => Map<String, String>.from(item as Map))
@@ -706,7 +526,9 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
     );
 
     if (result is Map<String, dynamic>) {
-      ref.read(warehouseEntryDraftProvider(widget.bodegaId).notifier).updateOrderLine(index, result);
+      ref
+          .read(warehouseEntryDraftProvider(widget.bodegaId).notifier)
+          .updateOrderLine(index, result);
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
@@ -752,10 +574,6 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
     if (!mounted) return;
     final action = await showModalBottomSheet<_UnknownBarcodeAction>(
       context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (context) => _UnknownBarcodeSheet(barcode: barcode),
     );
     if (!mounted || action == null) return;
@@ -773,9 +591,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
   Future<void> _createNewProduct() async {
     final result = await Navigator.push<Map<String, dynamic>>(
       context,
-      MaterialPageRoute(
-        builder: (context) => const ProductCreateScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const ProductCreateScreen()),
     );
     if (!mounted || result == null) return;
 
@@ -805,10 +621,6 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
     final product = await showModalBottomSheet<ProductCatalogItemDrift>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (context) => const _ProductPickerSheet(),
     );
     if (!mounted || product == null) return;
@@ -859,7 +671,9 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen> {
     );
 
     if (result is Map<String, dynamic>) {
-      ref.read(warehouseEntryDraftProvider(widget.bodegaId).notifier).addOrderLine(result);
+      ref
+          .read(warehouseEntryDraftProvider(widget.bodegaId).notifier)
+          .addOrderLine(result);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -884,47 +698,33 @@ class _UnknownBarcodeSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Codigo no registrado',
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 6),
+            Text('Código no registrado', style: AppTypography.h3),
+            const SizedBox(height: 4),
             Text(
               barcode,
-              style: TextStyle(
-                color: AppColors.bgBrand,
-                fontWeight: FontWeight.w700,
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
               ),
             ),
-            const SizedBox(height: 18),
-            ListTile(
-              leading: CircleAvatar(
-                backgroundColor: AppColors.bgWarningSubtle,
-                child: Icon(
-                  Icons.add_box_outlined,
-                  color: AppColors.textWarning,
-                ),
-              ),
-              title: const Text('Crear producto desde cero'),
-              subtitle: const Text('El codigo quedara como SKU inicial'),
+            const SizedBox(height: 16),
+            DsListRow(
+              key: const Key('ps_unknown_crear'),
+              title: 'Crear producto nuevo',
+              subtitle: 'El código queda como su SKU',
+              leading: const DsIconTile(Icons.add_box_outlined),
               onTap: () => Navigator.pop(context, _UnknownBarcodeAction.create),
             ),
-            ListTile(
-              leading: CircleAvatar(
-                backgroundColor: AppColors.bgBrandSubtle,
-                child: Icon(Icons.link, color: AppColors.bgBrand),
-              ),
-              title: const Text('Asignar a producto existente'),
-              subtitle: const Text(
-                'Agrega otro codigo al producto seleccionado',
-              ),
+            const SizedBox(height: 8),
+            DsListRow(
+              key: const Key('ps_unknown_asignar'),
+              title: 'Asignar a un producto existente',
+              subtitle: 'Le agrega este código',
+              leading: const DsIconTile(Icons.link_rounded, tone: DsTone.info),
               onTap: () => Navigator.pop(context, _UnknownBarcodeAction.assign),
             ),
           ],
@@ -960,27 +760,39 @@ class _ProductPickerSheetState extends ConsumerState<_ProductPickerSheet> {
       child: SizedBox(
         height: MediaQuery.of(context).size.height * 0.75,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-              child: TextField(
-                controller: _filterCtrl,
-                autofocus: true,
-                onChanged: (value) =>
-                    setState(() => _query = value.toLowerCase()),
-                decoration: InputDecoration(
-                  hintText: 'Buscar producto existente...',
-                  prefixIcon: const Icon(Icons.search),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Elige el producto', style: AppTypography.h3),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _filterCtrl,
+                    autofocus: true,
+                    onChanged: (value) =>
+                        setState(() => _query = value.trim().toLowerCase()),
+                    decoration: const InputDecoration(
+                      hintText: 'Buscar por nombre o SKU',
+                      prefixIcon: Icon(Icons.search_rounded),
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
             Expanded(
               child: productsAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Center(child: Text('Error: $err')),
+                error: (err, _) => Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: DsBanner(
+                    title: 'No se pudieron cargar los productos',
+                    message: '$err',
+                    tone: DsTone.danger,
+                  ),
+                ),
                 data: (products) {
                   final filtered = products.where((product) {
                     return product.nombre.toLowerCase().contains(_query) ||
@@ -988,23 +800,21 @@ class _ProductPickerSheetState extends ConsumerState<_ProductPickerSheet> {
                   }).toList();
 
                   if (filtered.isEmpty) {
-                    return Center(
-                      child: Text(
-                        'No se encontraron productos',
-                        style: TextStyle(color: AppColors.gray500),
-                      ),
+                    return const DsEmptyState(
+                      icon: Icons.search_off_rounded,
+                      title: 'Sin resultados',
                     );
                   }
 
                   return ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                     itemCount: filtered.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final product = filtered[index];
-                      return ListTile(
-                        title: Text(product.nombre),
-                        subtitle: Text(product.sku),
-                        trailing: const Icon(Icons.chevron_right),
+                      return DsListRow(
+                        title: product.nombre,
+                        subtitle: product.sku,
                         onTap: () => Navigator.pop(context, product),
                       );
                     },
@@ -1014,6 +824,58 @@ class _ProductPickerSheetState extends ConsumerState<_ProductPickerSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SummaryLine extends StatelessWidget {
+  const _SummaryLine({
+    required this.label,
+    required this.value,
+    this.strong = false,
+    this.color,
+  });
+
+  final String label;
+  final String value;
+  final bool strong;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: strong
+                  ? AppTypography.titleSmall
+                  : AppTypography.bodyMedium.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  value,
+                  style:
+                      (strong
+                              ? AppTypography.titleMedium
+                              : AppTypography.titleSmall)
+                          .copyWith(color: color ?? AppColors.textPrimary),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

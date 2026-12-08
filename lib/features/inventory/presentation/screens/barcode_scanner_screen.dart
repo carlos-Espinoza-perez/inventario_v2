@@ -8,6 +8,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:inventario_v2/core/db/models/product_catalog_models.dart';
 import 'package:inventario_v2/features/inventory/data/providers/codigo_producto_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/utils/money.dart';
 
 class BarcodeScannerScreen extends ConsumerStatefulWidget {
@@ -48,21 +50,24 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
   Widget build(BuildContext context) {
     final panelHeight = MediaQuery.of(context).size.height * 0.68;
     return Scaffold(
-      backgroundColor: AppColors.textPrimary,
+      backgroundColor: AppColors.bgInverse,
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: AppColors.textPrimary.withValues(alpha: 0.55),
+        backgroundColor: AppColors.bgInverse.withValues(alpha: 0.55),
+        foregroundColor: Colors.white,
         elevation: 0,
         title: const Text(
-          'Escaner de Producto',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          'Escáner de producto',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
+          tooltip: 'Volver',
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => context.pop(),
         ),
         actions: [
           IconButton(
+            tooltip: _torchOn ? 'Apagar linterna' : 'Encender linterna',
             icon: Icon(
               _torchOn ? Icons.flashlight_on : Icons.flashlight_off,
               color: _torchOn ? AppColors.iconWarning : Colors.white70,
@@ -87,12 +92,11 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [AppColors.textPrimary, AppColors.gray900],
+                  colors: [AppColors.bgInverse, AppColors.gray900],
                 ),
               ),
             ),
-          if (_isScanning)
-            const Center(child: _ScannerFrame()),
+          if (_isScanning) const Center(child: _ScannerFrame()),
           AnimatedPositioned(
             duration: const Duration(milliseconds: 450),
             curve: Curves.easeOutCubic,
@@ -127,7 +131,7 @@ class _ScannerFrame extends StatelessWidget {
           width: 270,
           height: 150,
           decoration: BoxDecoration(
-            border: Border.all(color: AppColors.iconWarning, width: 2.5),
+            border: Border.all(color: AppColors.teal200, width: 2.5),
             borderRadius: BorderRadius.circular(12),
           ),
         ),
@@ -135,12 +139,12 @@ class _ScannerFrame extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
-            color: AppColors.textSecondary,
+            color: Colors.black.withValues(alpha: 0.6),
             borderRadius: BorderRadius.circular(20),
           ),
           child: const Text(
-            'Apunta al codigo de barras del producto',
-            style: TextStyle(color: Colors.white70, fontSize: 12),
+            'Apunta al código de barras del producto',
+            style: TextStyle(color: Colors.white, fontSize: 13),
           ),
         ),
       ],
@@ -163,9 +167,9 @@ class _ResultsPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncResults = ref.watch(barcodeLookupProvider(scannedCode));
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: AppColors.bgCanvas,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         children: [
@@ -174,43 +178,77 @@ class _ResultsPanel extends ConsumerWidget {
             height: 4,
             margin: const EdgeInsets.only(top: 12, bottom: 8),
             decoration: BoxDecoration(
-              color: AppColors.gray300,
+              color: AppColors.borderStrong,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 12, 4),
+            padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
             child: Row(
               children: [
-                Icon(Icons.inventory_2_outlined, color: AppColors.bgBrand),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    'Productos encontrados',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Productos encontrados',
+                        style: AppTypography.titleMedium.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        'Código $scannedCode',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.bodySmall.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 TextButton.icon(
+                  key: const ValueKey('bs_escanear_otro'),
                   onPressed: onReset,
-                  icon: const Icon(Icons.qr_code_scanner, size: 14),
+                  icon: const Icon(Icons.qr_code_scanner, size: 18),
                   label: const Text('Escanear otro'),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1),
           Expanded(
             child: asyncResults.when(
-              loading: () => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-              error: (err, _) => Center(child: Text('Error: $err')),
+              loading: () => const Center(
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              error: (err, _) => Padding(
+                padding: const EdgeInsets.all(16),
+                child: DsBanner(
+                  title: 'No se pudo buscar el código',
+                  message: '$err',
+                  tone: DsTone.danger,
+                  icon: Icons.error_outline,
+                ),
+              ),
               data: (results) {
                 if (results.isEmpty) {
-                  return _EmptyState(code: scannedCode, onReset: onReset);
+                  return Center(
+                    child: SingleChildScrollView(
+                      child: DsEmptyState(
+                        title: 'Sin resultados',
+                        description:
+                            'Ningún producto tiene el código $scannedCode.',
+                        icon: Icons.search_off,
+                        actionLabel: 'Escanear de nuevo',
+                        onAction: onReset,
+                      ),
+                    ),
+                  );
                 }
                 return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                   itemCount: results.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (_, i) => _ProductResultCard(
                     result: results[i],
                     bodegaId: bodegaId,
@@ -236,109 +274,90 @@ class _ProductResultCard extends StatelessWidget {
     final precio = (result.variante.precioEspecifico ?? 0) > 0
         ? result.variante.precioEspecifico!
         : (result.producto.precioBase ?? 0) > 0
-            ? result.producto.precioBase!
-            : result.producto.ultimoPrecioVenta;
+        ? result.producto.precioBase!
+        : result.producto.ultimoPrecioVenta;
     final costo = (result.variante.costoEspecifico ?? 0) > 0
         ? result.variante.costoEspecifico!
         : result.producto.ultimoCosto > 0
-            ? result.producto.ultimoCosto
-            : 0.0;
-    final margen = (precio > 0 && costo > 0) ? ((precio - costo) / costo * 100) : null;
+        ? result.producto.ultimoCosto
+        : 0.0;
+    final margen = (precio > 0 && costo > 0)
+        ? ((precio - costo) / costo * 100)
+        : null;
+    final detalles = [
+      result.variante.sku,
+      'Talla ${result.variante.talla ?? 'general'}',
+      if ((result.variante.color ?? '').isNotEmpty) result.variante.color!,
+    ].join(' · ');
 
-    return GestureDetector(
+    return DsCard(
+      key: ValueKey('bs_result_${result.variante.id}'),
+      padding: const EdgeInsets.all(12),
+      semanticLabel: result.producto.nombre,
       onTap: () {
         if (bodegaId != null) {
-          context.push('/product-detail/${result.producto.id}?bodegaId=$bodegaId');
+          context.push(
+            '/product-detail/${result.producto.id}?bodegaId=$bodegaId',
+          );
         } else {
           context.push('/product-detail/${result.producto.id}');
         }
       },
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.gray200),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: _buildImage(),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: _buildImage(),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  result.producto.nombre,
+                  style: AppTypography.titleSmall.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  detalles,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      precio > 0 ? Money.format(precio) : 'Sin precio',
+                      style: AppTypography.titleMedium.copyWith(
+                        color: precio > 0
+                            ? AppColors.textPrimary
+                            : AppColors.textMuted,
+                      ),
+                    ),
+                    if (margen != null)
+                      DsBadge(
+                        'Margen ${margen.toStringAsFixed(0)}%',
+                        tone: margen >= 0 ? DsTone.success : DsTone.danger,
+                      ),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    result.producto.nombre,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 5),
-                  Wrap(
-                    spacing: 5,
-                    runSpacing: 4,
-                    children: [
-                      _InfoChip(
-                        label: result.variante.sku,
-                        icon: Icons.qr_code_2,
-                        color: AppColors.teal700,
-                      ),
-                      _InfoChip(
-                        label: 'T: ${result.variante.talla ?? 'General'}',
-                        icon: Icons.straighten,
-                        color: AppColors.textInfo,
-                      ),
-                      if ((result.variante.color ?? '').isNotEmpty)
-                        _InfoChip(
-                          label: result.variante.color!,
-                          icon: Icons.circle,
-                          color: AppColors.iconInfo,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.bgSuccessSubtle,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppColors.green100),
-                        ),
-                        child: Text(
-                          precio > 0 ? Money.format(precio) : 'Sin precio',
-                          style: TextStyle(
-                            color: AppColors.textSuccess,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                      if (margen != null) ...[
-                        const SizedBox(width: 8),
-                        Text(
-                          '${margen.toStringAsFixed(1)}%',
-                          style: TextStyle(
-                            color: AppColors.textWarning,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.gray400),
-          ],
-        ),
+          ),
+          const SizedBox(width: 4),
+          Icon(Icons.chevron_right, color: AppColors.iconMuted),
+        ],
       ),
     );
   }
@@ -348,16 +367,16 @@ class _ProductResultCard extends StatelessWidget {
         File(result.producto.imagenLocal!).existsSync()) {
       return Image.file(
         File(result.producto.imagenLocal!),
-        width: 68,
-        height: 68,
+        width: 64,
+        height: 64,
         fit: BoxFit.cover,
       );
     }
     if ((result.producto.imagenUrl ?? '').isNotEmpty) {
       return Image.network(
         result.producto.imagenUrl!,
-        width: 68,
-        height: 68,
+        width: 64,
+        height: 64,
         fit: BoxFit.cover,
         errorBuilder: (_, error, stackTrace) => const _ImagePlaceholder(),
       );
@@ -372,91 +391,10 @@ class _ImagePlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 68,
-      height: 68,
-      decoration: BoxDecoration(
-        color: AppColors.gray100,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Icon(Icons.inventory_2_outlined, color: AppColors.gray400, size: 28),
-    );
-  }
-}
-
-class _InfoChip extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color color;
-
-  const _InfoChip({
-    required this.label,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 10, color: color),
-          const SizedBox(width: 3),
-          Text(
-            label,
-            style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  final String code;
-  final VoidCallback onReset;
-
-  const _EmptyState({required this.code, required this.onReset});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.search_off, size: 72, color: AppColors.gray300),
-            const SizedBox(height: 16),
-            const Text(
-              'Sin resultados',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'No hay productos con el codigo:\n$code',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.gray500, fontSize: 13),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: onReset,
-              icon: const Icon(Icons.qr_code_scanner),
-              label: const Text('Escanear de nuevo'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.textWarning,
-                foregroundColor: Colors.white,
-              ),
-            ),
-          ],
-        ),
-      ),
+      width: 64,
+      height: 64,
+      color: AppColors.bgSurfaceMuted,
+      child: Icon(Icons.inventory_2_outlined, color: AppColors.iconMuted),
     );
   }
 }

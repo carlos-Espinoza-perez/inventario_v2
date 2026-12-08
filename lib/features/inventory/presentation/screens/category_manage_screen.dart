@@ -11,6 +11,8 @@ import 'package:inventario_v2/features/auth/presentation/providers/auth_provider
 import 'package:inventario_v2/features/auth/presentation/providers/authorization_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/categoria_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 
 class CategoryManageScreen extends ConsumerStatefulWidget {
   const CategoryManageScreen({super.key});
@@ -28,11 +30,13 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
 
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
-      title: 'Categorias',
-      subtitle: 'Organiza tu catalogo',
-      showBackButton: true,
-    );
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(
+          title: 'Categorías',
+          subtitle: 'Organiza tu catálogo',
+          showBackButton: true,
+        );
   }
 
   @override
@@ -54,11 +58,14 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
   }) async {
     _nameCtrl.text = category?.nombre ?? '';
     _parentId = category?.categoriaPadreId;
-    
+
     _tallasCtrl.text = '';
-    if (category?.especificacionJson != null && category!.especificacionJson!.isNotEmpty) {
+    if (category?.especificacionJson != null &&
+        category!.especificacionJson!.isNotEmpty) {
       try {
-        final Map<String, dynamic> spec = jsonDecode(category.especificacionJson!);
+        final Map<String, dynamic> spec = jsonDecode(
+          category.especificacionJson!,
+        );
         if (spec.containsKey('tallas_permitidas')) {
           final List<dynamic> tallas = spec['tallas_permitidas'];
           _tallasCtrl.text = tallas.join(', ');
@@ -74,7 +81,7 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
         return StatefulBuilder(
           builder: (context, setLocalState) => AlertDialog(
             title: Text(
-              category == null ? 'Nueva categoria' : 'Editar categoria',
+              category == null ? 'Nueva categoría' : 'Editar categoría',
             ),
             content: SingleChildScrollView(
               child: Column(
@@ -83,7 +90,7 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
                   TextField(
                     controller: _nameCtrl,
                     decoration: const InputDecoration(
-                      labelText: 'Nombre de la categoria',
+                      labelText: 'Nombre de la categoría',
                       hintText: 'Ej. Camisetas, Deportivo...',
                     ),
                     autofocus: true,
@@ -92,7 +99,7 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
                   TextField(
                     controller: _tallasCtrl,
                     decoration: const InputDecoration(
-                      labelText: 'Tallas Permitidas (Opcional)',
+                      labelText: 'Tallas permitidas (opcional)',
                       hintText: 'Ej. S, M, L o 32, 34, 36',
                     ),
                   ),
@@ -101,15 +108,18 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
                     initialValue: _parentId,
                     isExpanded: true,
                     decoration: const InputDecoration(
-                      labelText: 'Categoria padre',
+                      labelText: 'Categoría padre',
                     ),
                     items: [
                       const DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('Sin padre'),
+                        child: Text('Ninguna (principal)'),
                       ),
                       ...categorias
-                          .where((item) => category == null || item.id != category.id)
+                          .where(
+                            (item) =>
+                                category == null || item.id != category.id,
+                          )
                           .map(
                             (item) => DropdownMenuItem<String?>(
                               value: item.id,
@@ -131,12 +141,9 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
                 onPressed: () => Navigator.pop(ctx),
                 child: const Text('Cancelar'),
               ),
-              ElevatedButton(
+              FilledButton(
+                key: const ValueKey('cm_guardar'),
                 onPressed: () => _saveCategory(category),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.bgBrand,
-                  foregroundColor: Colors.white,
-                ),
                 child: const Text('Guardar'),
               ),
             ],
@@ -150,7 +157,7 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Debes ingresar el nombre de la categoria')),
+        const SnackBar(content: Text('Escribe el nombre de la categoría')),
       );
       return;
     }
@@ -172,7 +179,9 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Ya existe una categoria con ese nombre en ese nivel'),
+            content: Text(
+              'Ya existe una categoría con ese nombre en ese nivel',
+            ),
           ),
         );
         return;
@@ -180,7 +189,7 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
 
       String? especificacionJson = existing?.especificacionJson;
       final tallasStr = _tallasCtrl.text.trim();
-      
+
       Map<String, dynamic> spec = {};
       if (especificacionJson != null && especificacionJson.isNotEmpty) {
         try {
@@ -189,9 +198,13 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
           AppLogger.error('Error decodificando especificacionJson', e, st);
         }
       }
-      
+
       if (tallasStr.isNotEmpty) {
-        final tallasList = tallasStr.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        final tallasList = tallasStr
+            .split(',')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
         spec['tallas_permitidas'] = tallasList;
         especificacionJson = jsonEncode(spec);
       } else {
@@ -210,14 +223,17 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
 
       if (mounted) {
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Categoria guardada con exito')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Categoría guardada')));
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: AppColors.iconDanger),
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: AppColors.iconDanger,
+          ),
         );
       }
     }
@@ -234,7 +250,7 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'No se puede eliminar una categoria con subcategorias asociadas',
+            'No se puede eliminar una categoría que tiene subcategorías',
           ),
         ),
       );
@@ -244,16 +260,17 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Eliminar categoria'),
-        content: Text('Estas seguro de eliminar "${category.nombre}"?'),
+        title: const Text('Eliminar categoría'),
+        content: Text('¿Eliminar "${category.nombre}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('No'),
+            child: const Text('Cancelar'),
           ),
-          TextButton(
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.bgDanger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Si, eliminar'),
+            child: const Text('Eliminar'),
           ),
         ],
       ),
@@ -266,7 +283,7 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Categoria eliminada')));
+        ).showSnackBar(const SnackBar(content: Text('Categoría eliminada')));
       }
     }
   }
@@ -275,113 +292,164 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
   Widget build(BuildContext context) {
     final asyncCategorias = ref.watch(listCategoriasAllProvider);
     final authorization = ref.watch(authorizationStateProvider).value;
-    final canCreate = authorization?.can(PermissionCode.categoryCreate) ?? false;
-    final canUpdate = authorization?.can(PermissionCode.categoryUpdate) ?? false;
-    final canDelete = authorization?.can(PermissionCode.categoryDelete) ?? false;
+    final canCreate =
+        authorization?.can(PermissionCode.categoryCreate) ?? false;
+    final canUpdate =
+        authorization?.can(PermissionCode.categoryUpdate) ?? false;
+    final canDelete =
+        authorization?.can(PermissionCode.categoryDelete) ?? false;
+    final categoriasData = asyncCategorias.value;
+
+    Widget actions(List<Categoria> categorias, Categoria item) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (canUpdate)
+          IconButton(
+            key: ValueKey('cm_editar_${item.id}'),
+            tooltip: 'Editar ${item.nombre}',
+            icon: Icon(Icons.edit_outlined, color: AppColors.iconDefault),
+            onPressed: () => _showCategoryDialog(categorias, category: item),
+          ),
+        if (canDelete)
+          IconButton(
+            key: ValueKey('cm_eliminar_${item.id}'),
+            tooltip: 'Eliminar ${item.nombre}',
+            icon: Icon(Icons.delete_outline, color: AppColors.iconDanger),
+            onPressed: () => _deleteCategory(item),
+          ),
+      ],
+    );
 
     return Scaffold(
-      backgroundColor: AppColors.gray50,
-      floatingActionButton: canCreate
-          ? asyncCategorias.whenOrNull(
-              data: (categorias) => FloatingActionButton(
-                onPressed: () => _showCategoryDialog(categorias),
-                backgroundColor: AppColors.bgBrand,
-                child: const Icon(Icons.add, color: Colors.white),
+      backgroundColor: AppColors.bgCanvas,
+      bottomNavigationBar: canCreate && categoriasData != null
+          ? SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                decoration: BoxDecoration(
+                  color: AppColors.bgSurface,
+                  border: Border(
+                    top: BorderSide(color: AppColors.borderDefault),
+                  ),
+                ),
+                child: FilledButton.icon(
+                  key: const ValueKey('cm_nueva'),
+                  onPressed: () => _showCategoryDialog(categoriasData),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Nueva categoría'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                ),
               ),
             )
           : null,
       body: asyncCategorias.when(
         data: (categorias) {
           if (categorias.isEmpty) {
-            return const Center(child: Text('No hay categorias creadas.'));
+            return const Center(
+              child: DsEmptyState(
+                title: 'Sin categorías',
+                description:
+                    'Crea tu primera categoría para organizar los productos.',
+                icon: Icons.category_outlined,
+              ),
+            );
           }
 
-          final rootCategories = categorias
-              .where((item) => item.categoriaPadreId == null)
-              .toList();
+          final rootCategories =
+              categorias.where((item) => item.categoriaPadreId == null).toList()
+                ..sort((a, b) => a.nombre.compareTo(b.nombre));
 
           return ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             itemCount: rootCategories.length,
             itemBuilder: (context, index) {
               final root = rootCategories[index];
-              final children = categorias
-                  .where((item) => item.categoriaPadreId == root.id)
-                  .toList();
+              final children =
+                  categorias
+                      .where((item) => item.categoriaPadreId == root.id)
+                      .toList()
+                    ..sort((a, b) => a.nombre.compareTo(b.nombre));
 
-              return Card(
-                margin: const EdgeInsets.only(bottom: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: ExpansionTile(
-                  title: Text(
-                    root.nombre,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(
-                    children.isEmpty
-                        ? 'Categoria principal'
-                        : '${children.length} subcategorias',
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (canUpdate)
-                        IconButton(
-                          icon: const Icon(Icons.edit, color: AppColors.iconInfo),
-                          onPressed: () =>
-                              _showCategoryDialog(categorias, category: root),
-                        ),
-                      if (canDelete)
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline, color: AppColors.iconDanger),
-                          onPressed: () => _deleteCategory(root),
-                        ),
-                    ],
-                  ),
-                  children: [
-                    if (children.isEmpty)
-                      const ListTile(
-                        dense: true,
-                        title: Text('Sin subcategorias'),
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: DsCard(
+                  key: ValueKey('cm_cat_${root.id}'),
+                  padding: EdgeInsets.zero,
+                  child: Theme(
+                    data: Theme.of(
+                      context,
+                    ).copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      tilePadding: const EdgeInsets.only(left: 14, right: 4),
+                      childrenPadding: const EdgeInsets.fromLTRB(12, 0, 4, 8),
+                      leading: const DsIconTile(
+                        Icons.category_outlined,
+                        tone: DsTone.brand,
                       ),
-                    ...children.map(
-                      (child) => ListTile(
-                        leading: const Icon(Icons.subdirectory_arrow_right),
-                        title: Text(child.nombre),
-                        subtitle: const Text('Subcategoria'),
-                        trailing: Wrap(
-                          spacing: 4,
-                          children: [
-                            if (canUpdate)
-                              IconButton(
-                                icon: const Icon(Icons.edit, color: AppColors.iconInfo),
-                                onPressed: () => _showCategoryDialog(
-                                  categorias,
-                                  category: child,
-                                ),
-                              ),
-                            if (canDelete)
-                              IconButton(
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  color: AppColors.iconDanger,
-                                ),
-                                onPressed: () => _deleteCategory(child),
-                              ),
-                          ],
+                      title: Text(
+                        root.nombre,
+                        style: AppTypography.titleMedium.copyWith(
+                          color: AppColors.textPrimary,
                         ),
                       ),
+                      subtitle: Text(
+                        children.isEmpty
+                            ? 'Sin subcategorías'
+                            : '${children.length} subcategorías',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      trailing: actions(categorias, root),
+                      children: [
+                        for (final child in children)
+                          Container(
+                            key: ValueKey('cm_sub_${child.id}'),
+                            margin: const EdgeInsets.only(top: 4),
+                            padding: const EdgeInsets.only(left: 8),
+                            decoration: BoxDecoration(
+                              border: Border(
+                                left: BorderSide(
+                                  color: AppColors.borderStrong,
+                                  width: 2,
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    child.nombre,
+                                    style: AppTypography.bodyMedium.copyWith(
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                actions(categorias, child),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               );
             },
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        error: (err, _) => Padding(
+          padding: const EdgeInsets.all(16),
+          child: DsBanner(
+            title: 'No se pudieron cargar las categorías',
+            message: '$err',
+            tone: DsTone.danger,
+            icon: Icons.error_outline,
+          ),
+        ),
       ),
     );
   }

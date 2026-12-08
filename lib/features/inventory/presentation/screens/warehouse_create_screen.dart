@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:inventario_v2/core/presentation/widgets/custom_button.dart';
+import 'package:inventario_v2/core/presentation/widgets/ds/ds.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
 
@@ -79,172 +79,96 @@ class _WarehouseCreateScreenState extends ConsumerState<WarehouseCreateScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.textPrimary.withValues(alpha: 0.03),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    _CustomTextField(
-                      label: 'Nombre de la bodega',
-                      hint: 'Ej: Bodega Central',
-                      controller: _nameController,
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'El nombre es obligatorio';
-                        }
-                        if (value.length < 3) {
-                          return 'El nombre debe tener al menos 3 caracteres';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    _CustomTextField(
-                      label: 'Ubicacion (Opcional)',
-                      hint: 'Ej: Calle Principal, Local 2',
-                      controller: _locationController,
-                      icon: Icons.location_on_outlined,
-                    ),
-                    const SizedBox(height: 20),
-                    _CustomTextField(
-                      label: 'Descripcion / Notas (Opcional)',
-                      hint: 'Informacion adicional relevante...',
-                      controller: _descriptionController,
-                      maxLines: 3,
-                    ),
-                    const SizedBox(height: 20),
-                    const Divider(height: 1, color: AppColors.gray200),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 15.0, bottom: 5.0),
-                      child: SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text(
-                          'Es Punto de Venta?',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        subtitle: Text(
-                          'Habilita funciones de caja y facturacion para esta ubicacion',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.gray500,
-                          ),
-                        ),
-                        value: _esPuntoVenta,
-                        activeThumbColor: AppColors.iconInfo,
-                        onChanged: (bool value) {
-                          setState(() => _esPuntoVenta = value);
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 25),
-              CustomButton(
-                text: 'Guardar bodega',
-                icon: Icons.save_outlined,
-                isLoading: _isLoading,
-                isFullWidth: true,
-                height: 55,
-                color: AppColors.iconInfo,
-                onPressed: _guardarBodega,
-              ),
-            ],
+      backgroundColor: AppColors.bgCanvas,
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: const BoxDecoration(
+            color: AppColors.bgSurface,
+            border: Border(top: BorderSide(color: AppColors.borderDefault)),
+          ),
+          child: FilledButton.icon(
+            key: const Key('wc_guardar'),
+            onPressed: _isLoading ? null : _guardarBodega,
+            icon: _isLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.check_rounded),
+            label: Text(_isLoading ? 'Guardando…' : 'Guardar bodega'),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _CustomTextField extends StatelessWidget {
-  final String label;
-  final String hint;
-  final TextEditingController controller;
-  final int maxLines;
-  final IconData? icon;
-  final String? Function(String?)? validator;
-
-  const _CustomTextField({
-    required this.label,
-    required this.hint,
-    required this.controller,
-    this.maxLines = 1,
-    this.icon,
-    this.validator,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-            color: AppColors.textPrimary,
-          ),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          children: [
+            DsCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    key: const Key('wc_nombre'),
+                    controller: _nameController,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Nombre de la bodega',
+                      hintText: 'Ej: Bodega central',
+                      prefixIcon: Icon(Icons.warehouse_outlined),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Escribe un nombre';
+                      }
+                      if (value.trim().length < 3) {
+                        return 'Usa al menos 3 letras';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    key: const Key('wc_ubicacion'),
+                    controller: _locationController,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Ubicación (opcional)',
+                      hintText: 'Ej: Calle principal, local 2',
+                      prefixIcon: Icon(Icons.location_on_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    key: const Key('wc_notas'),
+                    controller: _descriptionController,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'Notas (opcional)',
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            DsCard(
+              padding: EdgeInsets.zero,
+              child: SwitchListTile(
+                key: const Key('wc_punto_venta'),
+                title: const Text('Se vende desde aquí'),
+                subtitle: const Text(
+                  'Activa la caja y las ventas en esta ubicación',
+                ),
+                value: _esPuntoVenta,
+                onChanged: (value) => setState(() => _esPuntoVenta = value),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 8),
-        TextFormField(
-          controller: controller,
-          maxLines: maxLines,
-          validator: validator,
-          style: const TextStyle(fontSize: 15),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: TextStyle(color: AppColors.gray400, fontSize: 14),
-            prefixIcon: icon != null
-                ? Icon(icon, color: AppColors.gray400, size: 20)
-                : null,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
-            filled: true,
-            fillColor: AppColors.gray50,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.gray300),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.gray300),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.iconInfo, width: 1.5),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.red100),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

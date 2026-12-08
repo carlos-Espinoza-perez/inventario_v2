@@ -268,7 +268,7 @@ class _MagicCameraScreenState extends State<MagicCameraScreen> {
     // 1. Si no está lista, mostramos carga
     if (_controller == null || !_controller!.value.isInitialized) {
       return const Scaffold(
-        backgroundColor: AppColors.textPrimary,
+        backgroundColor: AppColors.bgInverse,
         body: Center(child: CircularProgressIndicator()),
       );
     }
@@ -291,7 +291,7 @@ class _MagicCameraScreenState extends State<MagicCameraScreen> {
     if (scale < 1) scale = 1 / scale;
 
     return Scaffold(
-      backgroundColor: AppColors.textPrimary,
+      backgroundColor: AppColors.bgInverse,
       body: Stack(
         children: [
           // 1. CÁMARA CON CORRECCIÓN DE ESCALA (Transform.scale)
@@ -310,9 +310,14 @@ class _MagicCameraScreenState extends State<MagicCameraScreen> {
                   padding: const EdgeInsets.all(16),
                   child: Row(
                     children: [
-                      CircleAvatar(
-                        backgroundColor: AppColors.textMuted,
-                        child: const BackButton(color: Colors.white),
+                      IconButton.filled(
+                        tooltip: 'Volver',
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.black.withValues(alpha: 0.5),
+                          foregroundColor: Colors.white,
+                        ),
+                        icon: const Icon(Icons.arrow_back),
+                        onPressed: () => Navigator.of(context).maybePop(),
                       ),
                       const Spacer(),
                     ],
@@ -331,7 +336,7 @@ class _MagicCameraScreenState extends State<MagicCameraScreen> {
                             vertical: 12,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.textPrimary,
+                            color: Colors.black.withValues(alpha: 0.6),
                             borderRadius: BorderRadius.circular(30),
                           ),
                           child: Row(
@@ -347,7 +352,7 @@ class _MagicCameraScreenState extends State<MagicCameraScreen> {
                               ),
                               SizedBox(width: 15),
                               Text(
-                                "Analizando...",
+                                "Analizando…",
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,
@@ -356,21 +361,29 @@ class _MagicCameraScreenState extends State<MagicCameraScreen> {
                             ],
                           ),
                         )
-                      : GestureDetector(
-                          onTap: _takePhotoAndAnalyze,
-                          child: Container(
-                            width: 80,
-                            height: 80,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 4),
-                              color: Colors.white24,
-                            ),
+                      : Semantics(
+                          button: true,
+                          label: 'Tomar foto',
+                          child: GestureDetector(
+                            key: const ValueKey('mc_disparar'),
+                            onTap: _takePhotoAndAnalyze,
                             child: Container(
-                              margin: const EdgeInsets.all(4),
-                              decoration: const BoxDecoration(
+                              width: 80,
+                              height: 80,
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: Colors.white,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 4,
+                                ),
+                                color: Colors.white24,
+                              ),
+                              child: Container(
+                                margin: const EdgeInsets.all(4),
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ),
@@ -381,8 +394,8 @@ class _MagicCameraScreenState extends State<MagicCameraScreen> {
                   const Padding(
                     padding: EdgeInsets.only(bottom: 20),
                     child: Text(
-                      "Toma la foto",
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                      "Toca para tomar la foto",
+                      style: TextStyle(color: Colors.white, fontSize: 13),
                     ),
                   ),
               ],

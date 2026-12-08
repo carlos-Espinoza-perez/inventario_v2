@@ -24,7 +24,8 @@ class WarehouseInventoryScreen extends ConsumerStatefulWidget {
 }
 
 class _WarehouseInventoryScreenState
-    extends ConsumerState<WarehouseInventoryScreen> with AppBarConfigMixin {
+    extends ConsumerState<WarehouseInventoryScreen>
+    with AppBarConfigMixin {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = "";
 
@@ -70,7 +71,10 @@ class _WarehouseInventoryScreenState
                     onPressed: () {
                       context.push('/warehouse-history/${widget.warehouseId}');
                     },
-                    icon: const Icon(Icons.history, color: AppColors.textPrimary),
+                    icon: const Icon(
+                      Icons.history,
+                      color: AppColors.textPrimary,
+                    ),
                     tooltip: "Ver Historial",
                   ),
                 ],
@@ -91,7 +95,10 @@ class _WarehouseInventoryScreenState
                     onPressed: () {
                       context.push('/warehouse-history/${widget.warehouseId}');
                     },
-                    icon: const Icon(Icons.history, color: AppColors.textPrimary),
+                    icon: const Icon(
+                      Icons.history,
+                      color: AppColors.textPrimary,
+                    ),
                     tooltip: "Ver Historial",
                   ),
                 ],
@@ -112,7 +119,10 @@ class _WarehouseInventoryScreenState
                     onPressed: () {
                       context.push('/warehouse-history/${widget.warehouseId}');
                     },
-                    icon: const Icon(Icons.history, color: AppColors.textPrimary),
+                    icon: const Icon(
+                      Icons.history,
+                      color: AppColors.textPrimary,
+                    ),
                     tooltip: "Ver Historial",
                   ),
                 ],
@@ -186,7 +196,8 @@ class _WarehouseInventoryScreenState
 
                 // Categorías dependientes (subcategorías) si hay filtro activo
                 final Set<String> targetCategoryIds = {};
-                if (selectedFilter != null && selectedFilter != kFiltroBajoStock) {
+                if (selectedFilter != null &&
+                    selectedFilter != kFiltroBajoStock) {
                   targetCategoryIds.add(selectedFilter);
                   for (final cat in categories) {
                     if (cat.categoriaPadreId == selectedFilter) {
@@ -206,7 +217,8 @@ class _WarehouseInventoryScreenState
                   if (selectedFilter == kFiltroBajoStock) {
                     return p.stock <= 3.0 && p.stock >= 1.0;
                   } else if (selectedFilter != null) {
-                    return targetCategoryIds.contains(p.categoria) && p.stock >= 1.0;
+                    return targetCategoryIds.contains(p.categoria) &&
+                        p.stock >= 1.0;
                   }
                   return p.stock >= 1.0;
                 }).toList();
@@ -218,10 +230,10 @@ class _WarehouseInventoryScreenState
                         : Icons.search_off_rounded,
                     title: _searchQuery.isEmpty
                         ? (selectedFilter == kFiltroBajoStock
-                            ? 'Nada con stock bajo'
-                            : selectedFilter != null
-                                ? 'Sin productos en esta categoría'
-                                : 'Esta bodega está vacía')
+                              ? 'Nada con stock bajo'
+                              : selectedFilter != null
+                              ? 'Sin productos en esta categoría'
+                              : 'Esta bodega está vacía')
                         : 'Sin coincidencias',
                     description: _searchQuery.isEmpty
                         ? 'Registra una entrada para agregar productos.'
@@ -268,8 +280,8 @@ class _WarehouseInventoryScreenState
               Expanded(
                 child: OutlinedButton.icon(
                   key: const Key('wi_traslado'),
-                  onPressed: () => context
-                      .push('/warehouse-transfer/${widget.warehouseId}'),
+                  onPressed: () =>
+                      context.push('/warehouse-transfer/${widget.warehouseId}'),
                   icon: const Icon(Icons.swap_horiz_rounded),
                   label: const Text('Traslado'),
                 ),
@@ -343,7 +355,9 @@ class _GroupedInventoryProduct {
       stock: product.stock,
       costo: product.costo,
       imagen: product.imagen,
-      tallasDisponibles: (_isRealSize(talla) && product.stock > 0) ? <String>[talla] : <String>[],
+      tallasDisponibles: (_isRealSize(talla) && product.stock > 0)
+          ? <String>[talla]
+          : <String>[],
       precios: product.precio > 0 ? <double>[product.precio] : <double>[],
     );
   }
@@ -455,16 +469,18 @@ class _ProductCard extends StatelessWidget {
               children: [
                 Text(
                   nombre,
-                  style: AppTypography.titleSmall
-                      .copyWith(color: AppColors.textPrimary),
+                  style: AppTypography.titleSmall.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
                 Text(
                   meta,
-                  style: AppTypography.bodySmall
-                      .copyWith(color: AppColors.textSecondary),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -476,13 +492,15 @@ class _ProductCard extends StatelessWidget {
                   children: [
                     Text(
                       precioLabel,
-                      style: AppTypography.titleSmall
-                          .copyWith(color: AppColors.textBrand),
+                      style: AppTypography.titleSmall.copyWith(
+                        color: AppColors.textBrand,
+                      ),
                     ),
                     Text(
                       'Costo ${costo.toStringAsFixed(2)}',
-                      style: AppTypography.bodySmall
-                          .copyWith(color: AppColors.textSecondary),
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ],
                 ),

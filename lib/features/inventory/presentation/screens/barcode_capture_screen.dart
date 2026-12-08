@@ -21,10 +21,10 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.textPrimary,
+      backgroundColor: AppColors.bgInverse,
       appBar: AppBar(
         title: const Text(
-          "Escanear Código",
+          "Escanear código",
           style: TextStyle(color: Colors.white),
         ),
         backgroundColor: Colors.transparent,
@@ -38,16 +38,21 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
               switch (state.torchState) {
                 case TorchState.off:
                   return IconButton(
-                    icon: const Icon(Icons.flash_off, color: AppColors.gray500),
+                    tooltip: 'Encender linterna',
+                    icon: const Icon(Icons.flash_off, color: Colors.white70),
                     onPressed: () => _controller.toggleTorch(),
                   );
                 case TorchState.on:
                   return IconButton(
-                    icon: const Icon(Icons.flash_on, color: AppColors.iconWarning),
+                    tooltip: 'Apagar linterna',
+                    icon: const Icon(
+                      Icons.flash_on,
+                      color: AppColors.iconWarning,
+                    ),
                     onPressed: () => _controller.toggleTorch(),
                   );
                 default:
-                  return const Icon(Icons.flash_off, color: AppColors.gray500);
+                  return const Icon(Icons.flash_off, color: Colors.white38);
               }
             },
           ),
@@ -59,16 +64,19 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
               switch (state.cameraDirection) {
                 case CameraFacing.front:
                   return IconButton(
+                    tooltip: 'Cambiar cámara',
                     icon: const Icon(Icons.camera_front),
                     onPressed: () => _controller.switchCamera(),
                   );
                 case CameraFacing.back:
                   return IconButton(
+                    tooltip: 'Cambiar cámara',
                     icon: const Icon(Icons.camera_rear),
                     onPressed: () => _controller.switchCamera(),
                   );
                 default:
                   return IconButton(
+                    tooltip: 'Cambiar cámara',
                     icon: const Icon(Icons.camera_rear),
                     onPressed: () => _controller.switchCamera(),
                   );
@@ -114,7 +122,7 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.textSecondary,
+                  color: Colors.black.withValues(alpha: 0.6),
                   borderRadius: BorderRadius.circular(30),
                 ),
                 child: const Text(
@@ -140,14 +148,14 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
         // 1. La máscara oscura con el recorte
         ColorFiltered(
           colorFilter: ColorFilter.mode(
-            AppColors.textPrimary.withValues(alpha: 0.6),
+            AppColors.bgInverse.withValues(alpha: 0.6),
             BlendMode.srcOut,
           ),
           child: Stack(
             children: [
               Container(
                 decoration: const BoxDecoration(
-                  color: AppColors.textPrimary,
+                  color: AppColors.bgInverse,
                   backgroundBlendMode: BlendMode.dstOut,
                 ),
               ),

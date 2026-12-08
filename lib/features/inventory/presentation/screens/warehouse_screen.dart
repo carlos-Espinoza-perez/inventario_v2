@@ -28,12 +28,14 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
     with AppBarConfigMixin {
   @override
   void configureAppBar() {
-    ref.read(appBarProvider.notifier).setOptions(
-      title: 'Inventario',
-      subtitle: null,
-      showBackButton: false,
-      actions: [],
-    );
+    ref
+        .read(appBarProvider.notifier)
+        .setOptions(
+          title: 'Inventario',
+          subtitle: null,
+          showBackButton: false,
+          actions: [],
+        );
   }
 
   @override
@@ -47,8 +49,10 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
     final bodegasAsync = ref.watch(bodegaListProvider);
     final counts = ref.watch(catalogCountsProvider).valueOrNull;
     final authorization = ref.watch(authorizationStateProvider).value;
-    final canUpdateStaff = authorization?.can(PermissionCode.staffUpdate) ?? false;
-    final canCreate = authorization?.can(PermissionCode.warehouseCreate) ?? false;
+    final canUpdateStaff =
+        authorization?.can(PermissionCode.staffUpdate) ?? false;
+    final canCreate =
+        authorization?.can(PermissionCode.warehouseCreate) ?? false;
     final bodegaId = ref.watch(currentBodegaProvider).valueOrNull?.id;
 
     return CustomScrollView(
@@ -69,7 +73,9 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                           key: const Key('catalog_productos'),
                           icon: Icons.inventory_2_outlined,
                           title: 'Productos',
-                          caption: counts == null ? ' ' : '${counts.productos} registrados',
+                          caption: counts == null
+                              ? ' '
+                              : '${counts.productos} registrados',
                           onTap: () => context.push('/product-list'),
                         ),
                       ),
@@ -79,7 +85,9 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                           key: const Key('catalog_categorias'),
                           icon: Icons.category_outlined,
                           title: 'Categorías',
-                          caption: counts == null ? ' ' : '${counts.categorias} registradas',
+                          caption: counts == null
+                              ? ' '
+                              : '${counts.categorias} registradas',
                           onTap: () => context.push('/category-manage'),
                           onLongPress: () => context.push('/category-tree'),
                         ),
@@ -92,7 +100,9 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                           title: 'Escanear',
                           caption: 'Buscar por código',
                           onTap: () => context.push(
-                            bodegaId == null ? '/barcode-scanner' : '/barcode-scanner?bodegaId=$bodegaId',
+                            bodegaId == null
+                                ? '/barcode-scanner'
+                                : '/barcode-scanner?bodegaId=$bodegaId',
                           ),
                         ),
                       ),
@@ -106,7 +116,9 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                 ),
                 TextField(
                   key: const Key('warehouse_search'),
-                  onChanged: (value) => ref.read(bodegaSearchQueryProvider.notifier).state = value,
+                  onChanged: (value) =>
+                      ref.read(bodegaSearchQueryProvider.notifier).state =
+                          value,
                   decoration: const InputDecoration(
                     hintText: 'Buscar bodega',
                     prefixIcon: Icon(Icons.search),
@@ -118,10 +130,18 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
           ),
         ),
         ...bodegasAsync.when(
-          loading: () => [const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))],
+          loading: () => [
+            const SliverFillRemaining(
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          ],
           error: (err, stack) => [
             SliverToBoxAdapter(
-              child: DsEmptyState(icon: Icons.error_outline, title: 'No se pudieron cargar las bodegas', description: '$err'),
+              child: DsEmptyState(
+                icon: Icons.error_outline,
+                title: 'No se pudieron cargar las bodegas',
+                description: '$err',
+              ),
             ),
           ],
           data: (bodegas) {
@@ -131,7 +151,8 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                   child: DsEmptyState(
                     icon: Icons.warehouse_outlined,
                     title: 'No hay bodegas',
-                    description: 'Crea una bodega para registrar tu inventario.',
+                    description:
+                        'Crea una bodega para registrar tu inventario.',
                     actionLabel: canCreate ? 'Nueva bodega' : null,
                     onAction: () => context.push('/warehouse-create'),
                   ),
@@ -149,7 +170,9 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                     return WarehouseItem(
                       bodega: bodega,
                       onTap: () => _navegarABodega(context, bodega),
-                      onManageUsers: canUpdateStaff ? () => _showManageUsersDialog(context, bodega) : null,
+                      onManageUsers: canUpdateStaff
+                          ? () => _showManageUsersDialog(context, bodega)
+                          : null,
                     );
                   },
                 ),
@@ -167,7 +190,10 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
     context.push('/warehouse-inventory/${bodega.serverId}', extra: bodega);
   }
 
-  Future<void> _showManageUsersDialog(BuildContext context, Bodega bodega) async {
+  Future<void> _showManageUsersDialog(
+    BuildContext context,
+    Bodega bodega,
+  ) async {
     final db = ref.read(driftDatabaseProvider);
     final auth = ref.read(authControllerProvider.notifier);
     final currentUser = auth.usuarioActual ?? await auth.getUser();
@@ -176,10 +202,16 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
     if (!mounted) return;
 
     try {
-      final users = await db.authDao.getActiveUsersByEmpresa(currentUser.empresaId);
-      final assignments = await (db.select(db.bodegasUsuarios)
-            ..where((tbl) => tbl.bodegaId.equals(bodega.serverId) & tbl.estado.equals(true)))
-          .get();
+      final users = await db.authDao.getActiveUsersByEmpresa(
+        currentUser.empresaId,
+      );
+      final assignments =
+          await (db.select(db.bodegasUsuarios)..where(
+                (tbl) =>
+                    tbl.bodegaId.equals(bodega.serverId) &
+                    tbl.estado.equals(true),
+              ))
+              .get();
       final activeUserIds = assignments.map((a) => a.usuarioId).toSet();
 
       if (!context.mounted) return;
@@ -195,7 +227,9 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
               width: 400,
               height: 350,
               child: users.isEmpty
-                  ? const Center(child: Text('No hay personal registrado en la empresa.'))
+                  ? const Center(
+                      child: Text('No hay personal registrado en la empresa.'),
+                    )
                   : ListView.builder(
                       itemCount: users.length,
                       itemBuilder: (c, idx) {
@@ -231,15 +265,17 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
                       currentUserId: currentUser.serverId,
                       userIds: selectedUserIds,
                     );
-                    
+
                     if (!mounted) return;
                     ref.invalidate(bodegaListProvider);
-                    
+
                     if (ctx.mounted) {
                       Navigator.pop(ctx);
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Accesos de la bodega actualizados correctamente.'),
+                          content: Text(
+                            'Accesos de la bodega actualizados correctamente.',
+                          ),
                           backgroundColor: AppColors.textSuccess,
                         ),
                       );
@@ -279,7 +315,14 @@ class _WarehouseScreenState extends ConsumerState<WarehouseScreen>
 }
 
 class _CatalogCard extends StatelessWidget {
-  const _CatalogCard({super.key, required this.icon, required this.title, required this.caption, required this.onTap, this.onLongPress});
+  const _CatalogCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.caption,
+    required this.onTap,
+    this.onLongPress,
+  });
   final IconData icon;
   final String title;
   final String caption;
@@ -309,9 +352,19 @@ class _CatalogCard extends StatelessWidget {
                 children: [
                   DsIconTile(icon, size: 36),
                   const SizedBox(height: 12),
-                  Text(title, style: AppTypography.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(
+                    title,
+                    style: AppTypography.titleSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   const SizedBox(height: 2),
-                  Text(caption, style: AppTypography.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(
+                    caption,
+                    style: AppTypography.bodySmall,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ),
             ),
