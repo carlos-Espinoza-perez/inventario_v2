@@ -16,7 +16,6 @@ import 'package:inventario_v2/core/services/app_logger.dart';
 import 'package:inventario_v2/core/services/image_storage_service.dart';
 import 'package:inventario_v2/features/inventory/data/providers/categoria_provider.dart';
 import 'package:inventario_v2/features/inventory/presentation/widgets/autocomplete_field_product_create.dart';
-import 'package:inventario_v2/features/inventory/utils/magic_text_parser.dart';
 import 'package:inventario_v2/features/inventory/presentation/providers/product_creation_memory_provider.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
 import 'package:inventario_v2/core/theme/app_typography.dart';
@@ -51,7 +50,10 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
 
   String? _selectedImagePath;
   bool _isSaving = false;
-  bool _showAdvancedOptions = false;
+
+  /// true cuando el usuario escribió el nombre a mano; si no, se genera.
+  bool _nameEdited = false;
+  bool _editingName = false;
   final Set<String> _selectedTallas = {};
 
   final List<String> _brands = const [
@@ -114,56 +116,38 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
     Future.microtask(() {
       configureAppBar();
       _populateFieldsForEditOrMemory();
-      if (widget.productToEdit == null) {
-        _nameFocusNode.requestFocus();
-      }
     });
 
-    _nameController.addListener(() {
-      if (!_showAdvancedOptions) {
-        _runMagicParsing();
-      }
-    });
+    for (final c in [
+      _categoryCtrl,
+      _subCategoryCtrl,
+      _brandCtrl,
+      _detailCtrl,
+    ]) {
+      c.addListener(_regenerateName);
+    }
   }
 
-  void _runMagicParsing() {
-    final text = _nameController.text;
-    if (text.trim().isEmpty) {
-      _categoryCtrl.clear();
-      _subCategoryCtrl.clear();
-      _brandCtrl.clear();
-      _populateFieldsForEditOrMemory();
-      if (mounted) setState(() {});
-      return;
+  /// Nombre sugerido: subcategoría (o categoría) + marca + modelo.
+  String get _generatedName {
+    final base = _subCategoryCtrl.text.trim().isNotEmpty
+        ? _subCategoryCtrl.text.trim()
+        : _categoryCtrl.text.trim();
+    var detail = _detailCtrl.text.trim();
+    if (detail.isNotEmpty) {
+      detail = detail[0].toLowerCase() + detail.substring(1);
     }
-    if (text.trim().length < 3) return;
+    return [
+      base,
+      _brandCtrl.text.trim(),
+      detail,
+    ].where((e) => e.isNotEmpty).join(' ');
+  }
 
-    final categoriasAll = ref.read(listCategoriasAllProvider).value ?? [];
-
-    // Parse Category
-    final parsedCat = MagicTextParser.extractCategory(
-      text: text,
-      allCategories: categoriasAll,
-    );
-    if (parsedCat['child'] != null) {
-      _subCategoryCtrl.text = parsedCat['child']!.nombre;
-      if (parsedCat['parent'] != null) {
-        _categoryCtrl.text = parsedCat['parent']!.nombre;
-      }
-    } else if (parsedCat['parent'] != null) {
-      _categoryCtrl.text = parsedCat['parent']!.nombre;
-      _subCategoryCtrl.text = '';
-    }
-
-    // Parse Brand
-    final parsedBrand = MagicTextParser.extractBrand(
-      text: text,
-      knownBrands: _brands,
-    );
-    if (parsedBrand != null) {
-      _brandCtrl.text = parsedBrand;
-    }
-
+  void _regenerateName() {
+    if (_nameEdited) return;
+    final name = _generatedName;
+    if (_nameController.text != name) _nameController.text = name;
     if (mounted) setState(() {});
   }
 
@@ -171,6 +155,7 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
     if (widget.productToEdit != null) {
       final product = widget.productToEdit!;
       _nameController.text = product.nombre;
+      _nameEdited = true;
       _selectedImagePath = product.imagenLocal;
       if (product.especificacionJson != null &&
           product.especificacionJson!.isNotEmpty) {
@@ -232,15 +217,6 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
           result['detalle'].toString().isNotEmpty) {
         _detailCtrl.text = result['detalle'].toString();
       }
-
-      // Armar nombre sugerido si está vacío
-      if (_nameController.text.isEmpty) {
-        final parts = <String>[];
-        if (_categoryCtrl.text.isNotEmpty) parts.add(_categoryCtrl.text);
-        if (_brandCtrl.text.isNotEmpty) parts.add(_brandCtrl.text);
-        if (_detailCtrl.text.isNotEmpty) parts.add(_detailCtrl.text);
-        _nameController.text = parts.join(' ');
-      }
     });
   }
 
@@ -278,6 +254,7 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
     final parentCategories = categorias
         .where((c) => c.categoriaPadreId == null)
         .map((c) => c.nombre)
+        .toSet()
         .toList();
 
     final selectedParent = categorias
@@ -294,11 +271,9 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
         ? categorias
               .where((c) => c.categoriaPadreId == selectedParent.id)
               .map((c) => c.nombre)
+              .toSet()
               .toList()
         : <String>[];
-
-    final detected =
-        _categoryCtrl.text.isNotEmpty || _brandCtrl.text.isNotEmpty;
 
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
@@ -309,23 +284,20 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
             color: AppColors.bgSurface,
             border: Border(top: BorderSide(color: AppColors.borderDefault)),
           ),
-          child: FilledButton.icon(
+          child: FilledButton(
             key: const Key('pc_guardar'),
             onPressed: _isSaving ? null : _submitProductBase,
-            icon: _isSaving
+            child: _isSaving
                 ? const SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.check_rounded),
-            label: Text(
-              _isSaving
-                  ? 'Guardando…'
-                  : widget.productToEdit == null
-                  ? 'Guardar producto'
-                  : 'Guardar cambios',
-            ),
+                : Text(
+                    widget.productToEdit == null
+                        ? 'Guardar producto'
+                        : 'Guardar cambios',
+                  ),
           ),
         ),
       ),
@@ -334,111 +306,67 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
           children: [
-            DsCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('¿Qué producto es?', style: AppTypography.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Escríbelo como lo dirías; detectamos categoría y marca.',
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    key: const Key('pc_nombre'),
-                    controller: _nameController,
-                    focusNode: _nameFocusNode,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _submitProductBase(),
-                    style: AppTypography.titleMedium,
-                    maxLines: 2,
-                    minLines: 1,
-                    decoration: InputDecoration(
-                      hintText: 'Ej: Pantalón Levi\'s negro',
-                      suffixIcon: _nameController.text.isNotEmpty
-                          ? IconButton(
-                              tooltip: 'Borrar',
-                              icon: const Icon(Icons.close_rounded),
-                              onPressed: () {
-                                _nameController.clear();
-                                if (mounted) setState(() {});
-                              },
-                            )
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (!detected)
-                    Text(
-                      'Sin categoría ni marca detectadas todavía.',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textMuted,
-                      ),
-                    )
-                  else
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        if (_categoryCtrl.text.isNotEmpty)
-                          InputChip(
-                            key: const Key('pc_chip_categoria'),
-                            avatar: const Icon(
-                              Icons.category_outlined,
-                              size: 18,
-                            ),
-                            label: Text(
-                              _subCategoryCtrl.text.isNotEmpty
-                                  ? '${_categoryCtrl.text} › ${_subCategoryCtrl.text}'
-                                  : _categoryCtrl.text,
-                            ),
-                            onPressed: () =>
-                                setState(() => _showAdvancedOptions = true),
-                            deleteButtonTooltipMessage: 'Quitar categoría',
-                            onDeleted: () {
-                              setState(() {
-                                _categoryCtrl.clear();
-                                _subCategoryCtrl.clear();
-                                ref
-                                    .read(
-                                      productCreationMemoryProvider.notifier,
-                                    )
-                                    .clearMemory();
-                              });
-                            },
-                          ),
-                        if (_brandCtrl.text.isNotEmpty)
-                          InputChip(
-                            key: const Key('pc_chip_marca'),
-                            avatar: const Icon(Icons.sell_outlined, size: 18),
-                            label: Text(_brandCtrl.text),
-                            onPressed: () =>
-                                setState(() => _showAdvancedOptions = true),
-                            deleteButtonTooltipMessage: 'Quitar marca',
-                            onDeleted: () {
-                              setState(() {
-                                _brandCtrl.clear();
-                                ref
-                                    .read(
-                                      productCreationMemoryProvider.notifier,
-                                    )
-                                    .clearMemory();
-                              });
-                            },
-                          ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-            const DsSectionHeader('Foto'),
-            _PhotoPicker(
+            _AiScanCard(
               imagePath: _selectedImagePath,
               onTap: _isSaving ? null : _openMagicCamera,
             ),
+            const DsSectionHeader('Clasificación'),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: OpenAutocompleteField(
+                    key: const Key('pc_categoria'),
+                    controller: _categoryCtrl,
+                    label: 'Categoría',
+                    options: parentCategories,
+                    icon: Icons.category_outlined,
+                    onSelectedAction: () => setState(() {}),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OpenAutocompleteField(
+                    key: const Key('pc_subcategoria'),
+                    controller: _subCategoryCtrl,
+                    label: 'Subcategoría',
+                    options: childCategories,
+                    icon: Icons.account_tree_outlined,
+                  ),
+                ),
+              ],
+            ),
+            if (hasChildren && _subCategoryCtrl.text.trim().isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6, left: 4),
+                child: Text(
+                  'Elige una subcategoría de ${_categoryCtrl.text}.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            const SizedBox(height: 16),
+            OpenAutocompleteField(
+              key: const Key('pc_marca'),
+              controller: _brandCtrl,
+              label: 'Marca',
+              options: _brands,
+              icon: Icons.sell_outlined,
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              key: const Key('pc_modelo'),
+              controller: _detailCtrl,
+              textInputAction: TextInputAction.done,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Modelo / rasgos (opcional)',
+                hintText: 'Ej: Manga corta, rayado…',
+              ),
+            ),
+            const SizedBox(height: 16),
+            _buildNamePreview(),
             if (widget.productToEdit == null && suggestedTallas.isNotEmpty) ...[
               const DsSectionHeader('Tallas'),
               Wrap(
@@ -446,13 +374,13 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
                 runSpacing: 8,
                 children: [
                   for (final talla in suggestedTallas)
-                    FilterChip(
+                    DsFilterChip(
                       key: Key('pc_talla_$talla'),
-                      label: Text(talla),
+                      label: talla,
                       selected: _selectedTallas.contains(talla),
-                      onSelected: (selected) {
+                      onTap: () {
                         setState(() {
-                          if (selected) {
+                          if (!_selectedTallas.contains(talla)) {
                             _selectedTallas.add(talla);
                           } else {
                             _selectedTallas.remove(talla);
@@ -463,61 +391,70 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
                 ],
               ),
             ],
-            const SizedBox(height: 8),
-            if (!_showAdvancedOptions)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  key: const Key('pc_avanzado'),
-                  onPressed: () => setState(() => _showAdvancedOptions = true),
-                  icon: const Icon(Icons.tune_rounded),
-                  label: const Text('Editar categoría, marca y modelo'),
-                ),
-              )
-            else ...[
-              const DsSectionHeader('Detalles'),
-              DsCard(
-                child: Column(
-                  children: [
-                    OpenAutocompleteField(
-                      controller: _categoryCtrl,
-                      label: 'Categoría',
-                      options: parentCategories,
-                      icon: Icons.category_outlined,
-                    ),
-                    if (hasChildren) ...[
-                      const SizedBox(height: 16),
-                      OpenAutocompleteField(
-                        controller: _subCategoryCtrl,
-                        label: 'Subcategoría',
-                        options: childCategories,
-                        icon: Icons.account_tree_outlined,
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    OpenAutocompleteField(
-                      controller: _brandCtrl,
-                      label: 'Marca',
-                      options: _brands,
-                      icon: Icons.sell_outlined,
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      key: const Key('pc_modelo'),
-                      controller: _detailCtrl,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Modelo o detalle (opcional)',
-                        hintText: 'Ej: Air Max, rayado…',
-                        prefixIcon: Icon(Icons.edit_note_rounded),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ],
         ),
+      ),
+    );
+  }
+
+  /// Vista previa del nombre generado; el lápiz permite escribirlo a mano.
+  Widget _buildNamePreview() {
+    final name = _nameController.text.trim();
+    return Container(
+      key: const Key('pc_nombre_preview'),
+      padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
+      decoration: BoxDecoration(
+        color: AppColors.bgSurfaceMuted,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Nombre del producto',
+                  style: AppTypography.labelSmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                if (_editingName)
+                  TextField(
+                    key: const Key('pc_nombre'),
+                    controller: _nameController,
+                    focusNode: _nameFocusNode,
+                    autofocus: true,
+                    style: AppTypography.titleSmall,
+                    decoration: const InputDecoration.collapsed(
+                      hintText: 'Escribe el nombre',
+                    ),
+                    onChanged: (_) => _nameEdited = true,
+                    onSubmitted: (_) => setState(() => _editingName = false),
+                  )
+                else
+                  Text(
+                    name.isEmpty ? 'Se arma con la categoría y la marca' : name,
+                    style: name.isEmpty
+                        ? AppTypography.bodyMedium.copyWith(
+                            color: AppColors.textMuted,
+                          )
+                        : AppTypography.titleSmall,
+                  ),
+              ],
+            ),
+          ),
+          IconButton(
+            key: const Key('pc_nombre_editar'),
+            tooltip: _editingName ? 'Listo' : 'Editar nombre',
+            icon: Icon(
+              _editingName ? Icons.check_rounded : Icons.edit_outlined,
+              color: AppColors.iconBrand,
+            ),
+            onPressed: () => setState(() => _editingName = !_editingName),
+          ),
+        ],
       ),
     );
   }
@@ -525,9 +462,10 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
   Future<void> _submitProductBase() async {
     if (_nameController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Por favor describe el producto')),
+        const SnackBar(
+          content: Text('Elige la categoría o escribe el nombre del producto'),
+        ),
       );
-      _nameFocusNode.requestFocus();
       return;
     }
 
@@ -569,10 +507,7 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
             content: Text('Por favor, selecciona la subcategoría específica'),
           ),
         );
-        setState(() {
-          _isSaving = false;
-          _showAdvancedOptions = true;
-        });
+        setState(() => _isSaving = false);
         return;
       }
 
@@ -713,8 +648,8 @@ class _ProductCreateScreenState extends ConsumerState<ProductCreateScreen>
   }
 }
 
-class _PhotoPicker extends StatelessWidget {
-  const _PhotoPicker({required this.imagePath, required this.onTap});
+class _AiScanCard extends StatelessWidget {
+  const _AiScanCard({required this.imagePath, required this.onTap});
 
   final String? imagePath;
   final VoidCallback? onTap;
@@ -722,48 +657,67 @@ class _PhotoPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final has = imagePath != null;
-    return DsCard(
+    return Material(
       key: const Key('pc_foto'),
-      onTap: onTap,
-      semanticLabel: has ? 'Cambiar foto' : 'Añadir foto',
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              width: 64,
-              height: 64,
-              color: AppColors.bgBrandSubtle,
-              child: has
-                  ? Image.file(File(imagePath!), fit: BoxFit.cover)
-                  : const Icon(
-                      Icons.photo_camera_outlined,
-                      color: AppColors.iconBrand,
+      color: AppColors.bgBrandSubtle,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: AppColors.bgSurface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.borderStrong),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: has
+                    ? Image.file(File(imagePath!), fit: BoxFit.cover)
+                    : const Icon(
+                        Icons.photo_camera_outlined,
+                        color: AppColors.iconBrand,
+                      ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 18,
+                          color: AppColors.textBrand,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          has ? 'Volver a escanear' : 'Escanear con IA',
+                          style: AppTypography.titleSmall.copyWith(
+                            color: AppColors.textBrand,
+                          ),
+                        ),
+                      ],
                     ),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  has ? 'Cambiar foto' : 'Añadir foto',
-                  style: AppTypography.titleSmall,
+                    const SizedBox(height: 4),
+                    Text(
+                      'Toma una foto de la etiqueta y completamos los campos por ti.',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  has
-                      ? 'Toca para tomar otra'
-                      : 'Opcional · ayuda a encontrarlo rápido',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.iconMuted),
-        ],
+        ),
       ),
     );
   }

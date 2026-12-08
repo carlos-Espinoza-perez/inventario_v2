@@ -42,16 +42,21 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
     Future.microtask(() {
       if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       String title = "Movimiento";
-      if (data['tipo'] == 'COMPRA') title = "Entrada de mercadería";
+      if (data['tipo'] == 'COMPRA') title = "Entrada";
       if (data['tipo'] == 'VENTA') title = "Venta";
       if (data['tipo'] == 'TRASLADO') title = "Traslado";
+      final shortId = widget.movementId.length > 8
+          ? widget.movementId.substring(0, 8).toUpperCase()
+          : widget.movementId.toUpperCase();
+      final fecha = data['fecha'];
 
       ref
           .read(appBarProvider.notifier)
           .setOptions(
-            title: title,
-            subtitle:
-                "#${widget.movementId.length > 8 ? widget.movementId.substring(0, 8).toUpperCase() : widget.movementId}",
+            title: '$title #$shortId',
+            subtitle: fecha is DateTime
+                ? '${EsDate.completa(fecha)} · ${EsDate.hora(fecha)}'
+                : null,
             showBackButton: true,
             actions: [
               IconButton(
@@ -101,28 +106,101 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
           final String type = data['tipo'];
           final flete = _readNum(data['costo_flete']) ?? 0;
 
+          final items = (data['items'] as List).cast<Map>();
+          final lineas = _flatLines(items);
+          final unidades = lineas.fold<num>(0, (s, l) => s + l.qty);
+
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             children: [
               _buildStatusHeader(data),
-              const SizedBox(height: 12),
-              if (type == 'TRASLADO')
-                _buildTransferRouteCard(data)
-              else if (type == 'VENTA')
-                _buildClientInfoCard(data)
-              else
+              if (type == 'VENTA') ...[
+                const SizedBox(height: 12),
+                _buildClientInfoCard(data),
+              ] else if (type != 'TRASLADO') ...[
+                const SizedBox(height: 12),
                 _buildSupplierInfoCard(data),
+              ],
               if (type == 'TRASLADO' && flete > 0) ...[
                 const DsSectionHeader('Costos de envío'),
                 _buildLogisticsCostCard(data),
               ],
-              DsSectionHeader('Productos (${(data['items'] as List).length})'),
-              _buildProductList(data),
+              DsSectionHeader('Productos (${lineas.length})'),
+              DsCard(
+                key: const Key('md_productos'),
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < lineas.length; i++) ...[
+                      if (i > 0)
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                      _LineRow(line: lineas[i]),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              DsCard(
+                key: const Key('md_pie'),
+                child: Column(
+                  children: [
+                    // El usuario se pierde al sincronizar; si no se conoce, no
+                    // se muestra un nombre inventado.
+                    if (data['usuario'] != null)
+                      _buildCostRow('Registrado por', '${data['usuario']}'),
+                    _buildCostRow('Unidades', _formatQuantity(unidades)),
+                  ],
+                ),
+              ),
             ],
           );
         },
       ),
     );
+  }
+
+  /// Una línea por variante (talla/color) con su cantidad y costo.
+  List<_Line> _flatLines(List<Map> items) {
+    final out = <_Line>[];
+    for (final item in items) {
+      final nombre = '${item['nombre']}';
+      final unit = _readNum(item['precio_compra'] ?? item['precio_unitario']);
+      final grouped = _groupVariantRows(item['variantes'] ?? const []);
+      if (grouped.isEmpty) {
+        final qty = _readNum(item['cantidad']) ?? 0;
+        out.add(
+          _Line(
+            title: nombre,
+            sku: item['sku']?.toString(),
+            qty: qty,
+            unit: unit,
+            total: _readNum(item['subtotal']) ?? (unit ?? 0) * qty,
+          ),
+        );
+        continue;
+      }
+      for (final v in grouped) {
+        final talla = _displaySize(v['talla']);
+        final color = v['color']?.toString().trim() ?? '';
+        final variant = [
+          if (talla != 'Sin talla especifica') talla,
+          if (color.isNotEmpty) color,
+        ].join(' / ');
+        final qty = _readNum(v['cantidad']) ?? 0;
+        // El traslado se valora al costo, no al precio de venta.
+        final price = unit ?? _readNum(v['precio']);
+        out.add(
+          _Line(
+            title: variant.isEmpty ? nombre : '$nombre · $variant',
+            sku: v['sku']?.toString(),
+            qty: qty,
+            unit: price,
+            total: (price ?? 0) * qty,
+          ),
+        );
+      }
+    }
+    return out;
   }
 
   Widget _buildStatusHeader(Map<String, dynamic> data) {
@@ -150,7 +228,9 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
             children: [
               Expanded(
                 child: Text(
-                  data['tipo'] == 'TRASLADO' ? 'Valor trasladado' : 'Total',
+                  data['tipo'] == 'TRASLADO'
+                      ? 'Valor trasladado (al costo)'
+                      : 'Total',
                   style: AppTypography.bodySmall.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -178,7 +258,10 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
               style: AppTypography.displayAmount,
             ),
           ),
-          if (fecha is DateTime)
+          if (data['tipo'] == 'TRASLADO') ...[
+            const Divider(height: 24),
+            _buildRoute(data),
+          ] else if (fecha is DateTime)
             Text(
               '${_typeLabel(data['tipo'])} · ${EsDate.completa(fecha)}, ${EsDate.hora(fecha)}',
               style: AppTypography.bodySmall.copyWith(
@@ -190,49 +273,48 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
     );
   }
 
-  Widget _buildTransferRouteCard(Map<String, dynamic> data) {
-    Widget place(String label, String value, IconData icon) => Row(
+  Widget _buildRoute(Map<String, dynamic> data) {
+    Widget end(String label, String value, CrossAxisAlignment align) => Column(
+      crossAxisAlignment: align,
       children: [
-        DsIconTile(icon, tone: DsTone.info, size: 36),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              Text(value, style: AppTypography.titleSmall),
-            ],
+        Text(
+          label,
+          style: AppTypography.overline.copyWith(
+            color: AppColors.textSecondary,
           ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: AppTypography.titleSmall,
+          textAlign: align == CrossAxisAlignment.end
+              ? TextAlign.right
+              : TextAlign.left,
         ),
       ],
     );
-    return DsCard(
+    return Row(
       key: const Key('md_ruta'),
-      child: Column(
-        children: [
-          place('Desde', '${data['origen'] ?? '—'}', Icons.warehouse_outlined),
-          const Padding(
-            padding: EdgeInsets.only(left: 8, top: 4, bottom: 4),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Icon(
-                Icons.arrow_downward_rounded,
-                color: AppColors.iconMuted,
-              ),
-            ),
+      children: [
+        Expanded(
+          child: end(
+            'DESDE',
+            '${data['origen'] ?? '—'}',
+            CrossAxisAlignment.start,
           ),
-          place(
-            'Hacia',
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8),
+          child: Icon(Icons.chevron_right_rounded, color: AppColors.iconMuted),
+        ),
+        Expanded(
+          child: end(
+            'HACIA',
             '${data['destino'] ?? '—'}',
-            Icons.store_mall_directory_outlined,
+            CrossAxisAlignment.end,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -317,115 +399,6 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
     );
   }
 
-  Widget _buildProductList(Map<String, dynamic> data) {
-    final items = data['items'] as List;
-    return Column(
-      children: [
-        for (final item in items) ...[
-          _buildProductCard(item as Map),
-          const SizedBox(height: 8),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildProductCard(Map item) {
-    final List variaciones = item['variantes'] ?? [];
-    final groupedVariations = _groupVariantRows(variaciones);
-    final qty = _readNum(item['cantidad']) ?? 0;
-    final unit = _readNum(item['precio_compra'] ?? item['precio_unitario']);
-    final sizeLabel = _productSizeLabel(groupedVariations);
-
-    return DsCard(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const DsIconTile(
-                Icons.inventory_2_outlined,
-                tone: DsTone.neutral,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${item['nombre']}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.titleSmall,
-                    ),
-                    Text(
-                      [
-                        '${_formatQuantity(qty)} × ${unit != null ? Money.format(unit) : '—'}',
-                        sizeLabel,
-                      ].join(' · '),
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                Money.format(_readNum(item['subtotal']) ?? 0),
-                style: AppTypography.titleSmall,
-              ),
-            ],
-          ),
-          if (groupedVariations.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            const Divider(height: 1),
-            const SizedBox(height: 8),
-            for (final variant in groupedVariations)
-              _buildVariantLine(variant, item),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildVariantLine(Map<String, dynamic> variant, Map item) {
-    final tallaStr = _displaySize(variant['talla'] ?? variant['size']);
-    final colorStr = variant['color']?.toString().trim() ?? '';
-    final codeStr = _displayCode(variant['sku'] ?? variant['qr']);
-    final qty = _readNum(variant['cantidad']) ?? 0;
-    final precioEsp = _readNum(variant['precio'] ?? variant['price']);
-    final compra = _readNum(item['precio_compra']);
-    final precioStr = precioEsp != null
-        ? Money.format(precioEsp)
-        : compra != null
-        ? '${Money.format(compra)} (est.)'
-        : '—';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              '${_formatQuantity(qty)} × ${[tallaStr, if (colorStr.isNotEmpty) colorStr].join(' · ')} · $codeStr',
-              style: AppTypography.bodySmall,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            precioStr,
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   String _typeLabel(Object? type) => switch (type) {
     'COMPRA' => 'Entrada',
     'VENTA' => 'Venta',
@@ -445,13 +418,6 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
     return value.truncateToDouble() == value
         ? value.toStringAsFixed(0)
         : value.toStringAsFixed(1);
-  }
-
-  String _displayCode(Object? value) {
-    final text = value?.toString().trim();
-    if (text == null || text.isEmpty) return 'Sin código';
-    if (text.length <= 22) return text;
-    return '${text.substring(0, 18)}...';
   }
 
   num? _readNum(Object? value) {
@@ -498,19 +464,88 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen>
       return {...item, 'sku': skus.length <= 1 ? singleSku : 'Varios codigos'};
     }).toList();
   }
+}
 
-  String _productSizeLabel(List<Map<String, dynamic>> variants) {
-    final sizes =
-        variants
-            .map((variant) => _displaySize(variant['talla'] ?? variant['size']))
-            .where((size) => size != 'Sin talla especifica')
-            .toSet()
-            .toList()
-          ..sort();
+class _Line {
+  const _Line({
+    required this.title,
+    required this.sku,
+    required this.qty,
+    required this.unit,
+    required this.total,
+  });
 
-    if (sizes.isEmpty) return 'Sin talla especifica';
-    if (sizes.length == 1) return 'Talla ${sizes.first}';
-    if (sizes.length <= 3) return 'Tallas ${sizes.join(', ')}';
-    return '${sizes.length} tallas';
+  final String title;
+  final String? sku;
+  final num qty;
+  final num? unit;
+  final num total;
+}
+
+class _LineRow extends StatelessWidget {
+  const _LineRow({required this.line});
+
+  final _Line line;
+
+  @override
+  Widget build(BuildContext context) {
+    final q = line.qty.truncateToDouble() == line.qty
+        ? line.qty.toStringAsFixed(0)
+        : line.qty.toStringAsFixed(1);
+    final sku = (line.sku ?? '').trim();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  line.title,
+                  style: AppTypography.titleSmall,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (sku.isNotEmpty)
+                  Text(
+                    'SKU $sku',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 140),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    Money.format(line.total),
+                    style: AppTypography.titleSmall,
+                  ),
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '$q × ${line.unit != null ? Money.format(line.unit!) : '—'}',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

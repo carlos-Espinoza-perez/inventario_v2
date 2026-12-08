@@ -555,8 +555,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen>
   }
 
   Future<void> _selectProductAndStartScanning() async {
-    final result = await Navigator.push(
-      context,
+    final result = await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
         builder: (context) =>
             const ProductSelectionScreen(mode: ProductSelectionMode.entry),
@@ -588,8 +587,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen>
         .map((item) => Map<String, String>.from(item as Map))
         .toList();
 
-    final result = await Navigator.push(
-      context,
+    final result = await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
         builder: (context) => ProductDetailEntryScreen(
           productId: line['productId'] as String,
@@ -613,8 +611,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen>
   }
 
   Future<void> _openScanner() async {
-    final code = await Navigator.push(
-      context,
+    final code = await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(builder: (context) => const BarcodeCaptureScreen()),
     );
     if (code is String) {
@@ -735,8 +732,7 @@ class _WarehouseEntryScreenState extends ConsumerState<WarehouseEntryScreen>
     required String? categoriaId,
     String? preferredBarcode,
   }) async {
-    final result = await Navigator.push(
-      context,
+    final result = await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
         builder: (context) => ProductDetailEntryScreen(
           productId: productId,

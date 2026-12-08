@@ -18,7 +18,7 @@ class PdfGenerator {
     final String orign = data['origen'];
     final String destin = data['destino'];
     final String estado = data['estado'];
-    final String usuario = data['usuario'];
+    final String usuario = data['usuario'] as String? ?? '—';
 
     final items = data['items'] as List<dynamic>;
 

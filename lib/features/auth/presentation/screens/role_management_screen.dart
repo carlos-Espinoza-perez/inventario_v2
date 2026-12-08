@@ -152,124 +152,280 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
 
     if (!mounted) return;
 
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setLocalState) => AlertDialog(
-          title: Text(role == null ? 'Nuevo rol' : 'Editar rol'),
-          content: SizedBox(
-            width: 560,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextField(
-                    controller: nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Nombre del rol',
+    final total = permissionSections.fold<int>(
+      0,
+      (sum, s) => sum + s.permissions.length,
+    );
+    var isSaving = false;
+
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (pageContext) => StatefulBuilder(
+          builder: (context, setLocalState) {
+            final selectedCount = isAdmin ? total : selectedCodes.length;
+
+            Future<void> save() async {
+              setLocalState(() => isSaving = true);
+              final ok = await _saveRole(
+                existing: role,
+                name: nameCtrl.text.trim(),
+                isAdmin: isAdmin,
+                selectedCodes: isAdmin
+                    ? adminDefaultPermissionCodes.toSet()
+                    : selectedCodes,
+              );
+              if (!pageContext.mounted) return;
+              setLocalState(() => isSaving = false);
+              if (ok) Navigator.pop(pageContext);
+            }
+
+            return PopScope(
+              canPop: !isSaving,
+              child: Scaffold(
+                backgroundColor: AppColors.bgCanvas,
+                appBar: AppBar(
+                  backgroundColor: AppColors.bgSurface,
+                  surfaceTintColor: Colors.transparent,
+                  titleSpacing: 0,
+                  shape: Border(
+                    bottom: BorderSide(color: AppColors.borderDefault),
+                  ),
+                  title: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        role == null ? 'Nuevo rol' : 'Editar rol',
+                        style: AppTypography.titleMedium,
+                      ),
+                      Text(
+                        '${nameCtrl.text.trim().isEmpty ? 'Sin nombre' : nameCtrl.text.trim()}'
+                        ' · $selectedCount de $total permisos',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                bottomNavigationBar: SafeArea(
+                  top: false,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.bgSurface,
+                      border: Border(
+                        top: BorderSide(color: AppColors.borderDefault),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextButton(
+                            key: const ValueKey('rm_cancelar'),
+                            onPressed: isSaving
+                                ? null
+                                : () => Navigator.pop(pageContext),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                            ),
+                            child: const Text('Cancelar'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: FilledButton(
+                            key: const ValueKey('rm_guardar'),
+                            onPressed: isSaving ? null : save,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                            ),
+                            child: isSaving
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text('Guardar rol'),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: isAdmin,
-                    title: const Text('Administrador'),
-                    subtitle: const Text(
-                      'Un rol administrador tiene acceso total al sistema.',
+                ),
+                body: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  children: [
+                    Text('Nombre del rol', style: AppTypography.labelLarge),
+                    const SizedBox(height: 8),
+                    TextField(
+                      key: const ValueKey('rm_nombre'),
+                      controller: nameCtrl,
+                      textCapitalization: TextCapitalization.sentences,
+                      onChanged: (_) => setLocalState(() {}),
+                      decoration: const InputDecoration(
+                        hintText: 'Ej. Vendedor',
+                      ),
                     ),
-                    onChanged: (value) {
-                      setLocalState(() {
-                        isAdmin = value;
-                        if (isAdmin) {
-                          selectedCodes
-                            ..clear()
-                            ..addAll(adminDefaultPermissionCodes);
-                        }
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  ...permissionSections.map(
-                    (section) => Card(
-                      elevation: 0,
-                      color: AppColors.bgSurfaceMuted,
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+                    const SizedBox(height: 12),
+                    DsCard(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(
-                                  section.icon,
-                                  size: 18,
-                                  color: AppColors.iconBrand,
-                                ),
-                                const SizedBox(width: 8),
                                 Text(
-                                  section.title,
+                                  'Acceso total',
                                   style: AppTypography.titleSmall,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Activa todos los permisos, presentes y futuros.',
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 8),
-                            ...section.permissions.map(
-                              (permission) => CheckboxListTile(
-                                dense: true,
-                                contentPadding: EdgeInsets.zero,
-                                value: selectedCodes.contains(permission.code),
-                                title: Text(permission.label),
-                                subtitle: Text(permission.description),
-                                onChanged: isAdmin
-                                    ? null
-                                    : (checked) {
-                                        setLocalState(() {
-                                          if (checked == true) {
-                                            selectedCodes.add(permission.code);
-                                          } else {
-                                            selectedCodes.remove(
-                                              permission.code,
-                                            );
-                                          }
-                                        });
-                                      },
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                          Switch(
+                            key: const ValueKey('rm_admin'),
+                            value: isAdmin,
+                            onChanged: (value) {
+                              setLocalState(() {
+                                isAdmin = value;
+                                if (isAdmin) {
+                                  selectedCodes
+                                    ..clear()
+                                    ..addAll(adminDefaultPermissionCodes);
+                                }
+                              });
+                            },
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
+                    ...permissionSections.map((section) {
+                      final codes = section.permissions
+                          .map((p) => p.code)
+                          .toList();
+                      final on = isAdmin
+                          ? codes.length
+                          : codes.where(selectedCodes.contains).length;
+                      final all = on == codes.length;
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: DsCard(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      section.icon,
+                                      size: 20,
+                                      color: AppColors.iconBrand,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        section.title,
+                                        style: AppTypography.titleSmall,
+                                      ),
+                                    ),
+                                    Text(
+                                      '$on de ${codes.length}',
+                                      style: AppTypography.bodySmall.copyWith(
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                    TextButton(
+                                      key: ValueKey('rm_todo_${section.title}'),
+                                      onPressed: isAdmin
+                                          ? null
+                                          : () => setLocalState(() {
+                                              if (all) {
+                                                selectedCodes.removeAll(codes);
+                                              } else {
+                                                selectedCodes.addAll(codes);
+                                              }
+                                            }),
+                                      child: Text(all ? 'Nada' : 'Todo'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              ...section.permissions.map(
+                                (permission) => Column(
+                                  children: [
+                                    Divider(
+                                      height: 1,
+                                      indent: 16,
+                                      endIndent: 16,
+                                      color: AppColors.borderDefault,
+                                    ),
+                                    CheckboxListTile(
+                                      key: ValueKey(
+                                        'rm_perm_${permission.code}',
+                                      ),
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                          ),
+                                      dense: true,
+                                      visualDensity: VisualDensity.compact,
+                                      controlAffinity:
+                                          ListTileControlAffinity.trailing,
+                                      value:
+                                          isAdmin ||
+                                          selectedCodes.contains(
+                                            permission.code,
+                                          ),
+                                      title: Text(
+                                        permission.label,
+                                        style: AppTypography.bodyLarge,
+                                      ),
+                                      onChanged: isAdmin
+                                          ? null
+                                          : (checked) {
+                                              setLocalState(() {
+                                                if (checked == true) {
+                                                  selectedCodes.add(
+                                                    permission.code,
+                                                  );
+                                                } else {
+                                                  selectedCodes.remove(
+                                                    permission.code,
+                                                  );
+                                                }
+                                              });
+                                            },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
               ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              key: const ValueKey('rm_guardar'),
-              onPressed: () async {
-                await _saveRole(
-                  existing: role,
-                  name: nameCtrl.text.trim(),
-                  isAdmin: isAdmin,
-                  selectedCodes: isAdmin
-                      ? adminDefaultPermissionCodes.toSet()
-                      : selectedCodes,
-                );
-                if (dialogContext.mounted) Navigator.pop(dialogContext);
-              },
-              child: const Text('Guardar'),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
+    nameCtrl.dispose();
   }
 
   Future<Set<String>> _loadPermissions(String roleId) async {
@@ -277,7 +433,7 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
     return db.authDao.getRolePermissionCodes(roleId);
   }
 
-  Future<void> _saveRole({
+  Future<bool> _saveRole({
     required Role? existing,
     required String name,
     required bool isAdmin,
@@ -287,12 +443,12 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('El nombre del rol es obligatorio')),
       );
-      return;
+      return false;
     }
 
     final auth = ref.read(authControllerProvider.notifier);
     final user = auth.usuarioActual ?? await auth.getUser();
-    if (user == null) return;
+    if (user == null) return false;
 
     final db = ref.read(driftDatabaseProvider);
     final duplicated = await db.authDao.findActiveRoleByName(
@@ -301,11 +457,11 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
       excludeRoleId: existing?.id,
     );
     if (duplicated != null) {
-      if (!mounted) return;
+      if (!mounted) return false;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Ya existe un rol con ese nombre')),
       );
-      return;
+      return false;
     }
 
     final role = await db.authDao.upsertRoleForEmpresa(
@@ -324,6 +480,7 @@ class _RoleManagementScreenState extends ConsumerState<RoleManagementScreen>
 
     ref.invalidate(roleManagementDataProvider);
     ref.invalidate(authorizationStateProvider);
+    return true;
   }
 
   Future<void> _deleteRole(Role role) async {

@@ -163,7 +163,7 @@ class MovimientoRepository {
         'estado': movimiento.estadoMovimiento.toUpperCase(),
         'fecha': movimiento.createdAt,
         'referencia': movimiento.descripcion ?? 'Movimiento sin descripcion',
-        'usuario': usuario?.nombreCompleto ?? 'Sistema',
+        'usuario': usuario?.nombreCompleto,
         'origen': origen?.nombre,
         'destino': destino?.nombre,
         'items': entry.value.length,
@@ -245,7 +245,14 @@ class MovimientoRepository {
     }
 
     final destino = rows.first.readTableOrNull(destinoAlias);
+    final usuarioId = movimiento.usuarioRegistroId;
+    final usuario = usuarioId == null
+        ? null
+        : await (_db.select(
+            _db.usuarios,
+          )..where((u) => u.id.equals(usuarioId))).getSingleOrNull();
     return {
+      'usuario': usuario?.nombreCompleto,
       'id': movimiento.id,
       'tipo': movimiento.tipoMovimiento.toUpperCase(),
       'estado': movimiento.estadoMovimiento.toUpperCase(),

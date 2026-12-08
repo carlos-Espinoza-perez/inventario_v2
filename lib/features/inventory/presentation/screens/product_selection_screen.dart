@@ -3,8 +3,10 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import 'package:inventario_v2/core/db/app_database.dart';
 import 'package:inventario_v2/core/db/models/product_catalog_models.dart';
 import 'package:inventario_v2/core/db/models/producto_stock_drift.dart';
 import 'package:inventario_v2/features/inventory/data/domain/models/product_with_stock.dart';
@@ -104,6 +106,16 @@ class _ProductSelectionScreenState
     final AsyncValue<List<ProductWithStock>> asyncProducts;
 
     if (widget.mode == ProductSelectionMode.entry) {
+      // Stock real de la bodega actual (el campo `stock` del producto no se
+      // mantiene al día).
+      final bodegaActual = ref.watch(currentBodegaProvider).valueOrNull?.id;
+      final stockRows = bodegaActual == null
+          ? null
+          : ref.watch(stockDriftByBodegaProvider(bodegaActual)).valueOrNull;
+      final stockPorProducto = <String, double>{
+        for (final g in _groupStockByProduct(stockRows ?? const []))
+          g.item.id: g.cantidad,
+      };
       asyncProducts = ref
           .watch(listaProductosProvider)
           .whenData(
@@ -111,7 +123,7 @@ class _ProductSelectionScreenState
                 .map(
                   (p) => ProductWithStock(
                     item: p,
-                    cantidad: p.stock,
+                    cantidad: stockPorProducto[p.id] ?? p.stock,
                     costoPromedio: p.costoPromedio,
                   ),
                 )
@@ -138,7 +150,14 @@ class _ProductSelectionScreenState
       body: Column(
         children: [
           _buildHeader(context),
-          _buildCategoryChips(categorias),
+          _buildCategoryChips(
+            categorias,
+            asyncProducts.valueOrNull
+                    ?.map((p) => p.item.categoriaId)
+                    .whereType<String>()
+                    .toSet() ??
+                const <String>{},
+          ),
           if (_showScanner) _buildInlineScanner(),
           const Divider(height: 1),
           Expanded(
@@ -158,7 +177,9 @@ class _ProductSelectionScreenState
                 final filteredProducts = allProducts.where((item) {
                   final matchesCategory =
                       _selectedCategoryId == 'Todos' ||
-                      item.item.categoriaId == _selectedCategoryId;
+                      _selectedCategoryId
+                          .split(',')
+                          .contains(item.item.categoriaId);
                   final matchesSearch =
                       item.item.nombre.toLowerCase().contains(query) ||
                       item.item.sku.toLowerCase().contains(query);
@@ -252,7 +273,27 @@ class _ProductSelectionScreenState
     );
   }
 
-  Widget _buildCategoryChips(List<dynamic> categorias) {
+  Widget _buildCategoryChips(List<Categoria> categorias, Set<String> usadas) {
+    // Solo categorías con productos en la lista; si dos comparten nombre se
+    // muestra el padre para distinguirlas.
+    final visibles = categorias.where((c) => usadas.contains(c.id)).toList();
+    final nombres = <String, int>{};
+    for (final c in visibles) {
+      nombres[c.nombre] = (nombres[c.nombre] ?? 0) + 1;
+    }
+    final porId = {for (final c in categorias) c.id: c};
+    String etiqueta(Categoria c) {
+      if ((nombres[c.nombre] ?? 0) < 2) return c.nombre;
+      final padre = porId[c.categoriaPadreId];
+      return padre == null ? c.nombre : '${padre.nombre} › ${c.nombre}';
+    }
+
+    // Categorías duplicadas (mismo nombre y padre) se agrupan en un chip.
+    final grupos = <String, List<String>>{};
+    for (final c in visibles) {
+      grupos.putIfAbsent(etiqueta(c), () => []).add(c.id);
+    }
+
     return Container(
       color: AppColors.bgSurface,
       height: 56,
@@ -261,8 +302,8 @@ class _ProductSelectionScreenState
         scrollDirection: Axis.horizontal,
         children: [
           _buildFilterChip('Todos', 'Todos'),
-          for (final cat in categorias)
-            _buildFilterChip(cat.nombre as String, cat.id as String),
+          for (final e in grupos.entries)
+            _buildFilterChip(e.key, e.value.join(',')),
         ],
       ),
     );
@@ -487,8 +528,7 @@ class _ProductSelectionScreenState
   Future<void> _onProductSelected(ProductWithStock item) async {
     final product = item.item;
     if (widget.mode == ProductSelectionMode.entry) {
-      final result = await Navigator.push(
-        context,
+      final result = await Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute(
           builder: (context) => ProductDetailEntryScreen(
             productId: product.id,
@@ -605,8 +645,7 @@ class _ProductSelectionScreenState
     required String? categoriaId,
     required String barcode,
   }) async {
-    final result = await Navigator.push(
-      context,
+    final result = await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
         builder: (context) => ProductDetailEntryScreen(
           productId: productId,

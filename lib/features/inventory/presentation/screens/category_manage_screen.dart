@@ -106,79 +106,191 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
       }
     }
 
-    await showDialog<void>(
+    // Tallas sugeridas: las usadas en otras categorías más las comunes.
+    final sugeridas = <String>{'S', 'M', 'L', 'XL'};
+    for (final c in categorias) {
+      final raw = c.especificacionJson;
+      if (raw == null || raw.isEmpty) continue;
+      try {
+        final spec = jsonDecode(raw);
+        if (spec is Map && spec['tallas_permitidas'] is List) {
+          for (final t in spec['tallas_permitidas'] as List) {
+            final v = '$t'.trim();
+            if (v.isNotEmpty) sugeridas.add(v);
+          }
+        }
+      } catch (_) {}
+    }
+    final seleccionadas = _tallasCtrl.text
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    sugeridas.addAll(seleccionadas);
+    final opciones = sugeridas.toList();
+    final padres = categorias
+        .where((item) => category == null || item.id != category.id)
+        .toList();
+
+    await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.bgSurface,
       builder: (ctx) {
         return StatefulBuilder(
-          builder: (context, setLocalState) => AlertDialog(
-            title: Text(
-              category == null ? 'Nueva categoría' : 'Editar categoría',
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: _nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Nombre de la categoría',
-                      hintText: 'Ej. Camisetas, Deportivo...',
-                    ),
+          builder: (context, setLocalState) {
+            void syncTallas() => _tallasCtrl.text = seleccionadas.join(', ');
+            Future<void> agregarTalla() async {
+              final ctrl = TextEditingController();
+              final nueva = await showDialog<String>(
+                context: context,
+                builder: (dctx) => AlertDialog(
+                  title: const Text('Nueva talla'),
+                  content: TextField(
+                    key: const ValueKey('cm_talla_nueva'),
+                    controller: ctrl,
                     autofocus: true,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(hintText: 'Ej. XXL o 34'),
+                    onSubmitted: (v) => Navigator.pop(dctx, v),
                   ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _tallasCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Tallas permitidas (opcional)',
-                      hintText: 'Ej. S, M, L o 32, 34, 36',
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dctx),
+                      child: const Text('Cancelar'),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String?>(
-                    initialValue: _parentId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Categoría padre',
+                    FilledButton(
+                      onPressed: () => Navigator.pop(dctx, ctrl.text),
+                      child: const Text('Agregar'),
                     ),
-                    items: [
-                      const DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text('Ninguna (principal)'),
+                  ],
+                ),
+              );
+              ctrl.dispose();
+              final v = (nueva ?? '').trim();
+              if (v.isEmpty) return;
+              setLocalState(() {
+                if (!opciones.contains(v)) opciones.add(v);
+                if (!seleccionadas.contains(v)) seleccionadas.add(v);
+                syncTallas();
+              });
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+              ),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        category == null
+                            ? 'Nueva categoría'
+                            : 'Editar categoría',
+                        style: AppTypography.h3,
                       ),
-                      ...categorias
-                          .where(
-                            (item) =>
-                                category == null || item.id != category.id,
-                          )
-                          .map(
-                            (item) => DropdownMenuItem<String?>(
+                      const SizedBox(height: 20),
+                      Text('Nombre', style: AppTypography.titleSmall),
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: const ValueKey('cm_nombre'),
+                        controller: _nameCtrl,
+                        autofocus: category == null,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          hintText: 'Ej. Camisetas, Deportivo…',
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text('Dentro de', style: AppTypography.titleSmall),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String?>(
+                        key: const ValueKey('cm_padre'),
+                        initialValue: _parentId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.account_tree_outlined),
+                        ),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text('Ninguna (categoría principal)'),
+                          ),
+                          for (final item in padres)
+                            DropdownMenuItem<String?>(
                               value: item.id,
-                              child: Text(item.nombre),
+                              child: Text(
+                                item.nombre,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) =>
+                            setLocalState(() => _parentId = value),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Tallas permitidas',
+                        style: AppTypography.titleSmall,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Se usan al crear variantes de productos de esta categoría.',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final t in opciones)
+                            DsFilterChip(
+                              key: ValueKey('cm_talla_$t'),
+                              label: t,
+                              selected: seleccionadas.contains(t),
+                              onTap: () => setLocalState(() {
+                                seleccionadas.contains(t)
+                                    ? seleccionadas.remove(t)
+                                    : seleccionadas.add(t);
+                                syncTallas();
+                              }),
+                            ),
+                          ActionChip(
+                            key: const ValueKey('cm_talla_agregar'),
+                            avatar: const Icon(Icons.add, size: 18),
+                            label: const Text('Talla'),
+                            onPressed: agregarTalla,
+                            backgroundColor: AppColors.bgSurface,
+                            shape: const StadiumBorder(
+                              side: BorderSide(color: AppColors.borderDefault),
                             ),
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      FilledButton(
+                        key: const ValueKey('cm_guardar'),
+                        onPressed: () => _saveCategory(category),
+                        child: Text(
+                          category == null
+                              ? 'Crear categoría'
+                              : 'Guardar cambios',
+                        ),
+                      ),
                     ],
-                    onChanged: (value) {
-                      setLocalState(() {
-                        _parentId = value;
-                      });
-                    },
                   ),
-                ],
+                ),
               ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancelar'),
-              ),
-              FilledButton(
-                key: const ValueKey('cm_guardar'),
-                onPressed: () => _saveCategory(category),
-                child: const Text('Guardar'),
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -288,20 +400,66 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
       return;
     }
 
+    final productos = ref.read(listaProductosProvider).value ?? const [];
+    final nProductos = productos
+        .where((p) => p.categoriaId == category.id)
+        .length;
+    final padre = categorias
+        .where((c) => c.id == category.categoriaPadreId)
+        .firstOrNull;
+    final esSub = padre != null;
+    final destino = esSub ? 'a «${padre.nombre}»' : 'a «Sin categoría»';
+    final mensaje = [
+      if (nProductos > 0)
+        'Tiene ${nProductos == 1 ? '1 producto. Se moverá' : '$nProductos productos. Se moverán'} $destino y esta ${esSub ? 'subcategoría' : 'categoría'} se eliminará.',
+      'Esta acción no se puede deshacer.',
+    ].join(' ');
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Eliminar categoría'),
-        content: Text('¿Eliminar "${category.nombre}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
+        icon: const Align(
+          alignment: Alignment.centerLeft,
+          child: DsIconTile(
+            Icons.delete_outline_rounded,
+            tone: DsTone.danger,
+            size: 44,
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.bgDanger),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Eliminar'),
+        ),
+        iconPadding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+        title: Text(
+          '¿Eliminar «${category.nombre}»?',
+          textAlign: TextAlign.left,
+        ),
+        content: Text(
+          mensaje,
+          style: AppTypography.bodyMedium.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  key: const ValueKey('cm_eliminar_cancelar'),
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Cancelar'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  key: const ValueKey('cm_eliminar_confirmar'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.bgDanger,
+                  ),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Eliminar'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -309,6 +467,9 @@ class _CategoryManageScreenState extends ConsumerState<CategoryManageScreen>
 
     if (confirm == true) {
       final db = ref.read(driftDatabaseProvider);
+      if (nProductos > 0) {
+        await db.inventoryDao.moverProductosDeCategoria(category.id, padre?.id);
+      }
       await db.inventoryDao.deactivateCategoria(category.id);
 
       if (mounted) {

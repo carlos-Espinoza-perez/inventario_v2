@@ -5,9 +5,9 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:uuid/uuid.dart';
 import 'package:inventario_v2/core/db/app_database.dart';
 import 'package:inventario_v2/core/providers/drift_provider.dart';
-import 'package:inventario_v2/core/presentation/widgets/custom_text_field.dart';
 import 'package:inventario_v2/core/services/app_logger.dart';
 
+import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 import 'package:inventario_v2/features/inventory/data/providers/inventario_provider.dart';
 import 'package:inventario_v2/features/inventory/presentation/widgets/product_label_widget.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
@@ -48,7 +48,15 @@ class ProductEntryData {
   final int stockActual;
   final bool hasRealBarcode;
 
+  /// SKU existente por talla (para reutilizar la variante al sumar unidades).
+  final Map<String, String> skuPorTalla;
+
+  /// Unidades en la bodega actual por talla.
+  final Map<String, int> stockPorTalla;
+
   ProductEntryData({
+    this.skuPorTalla = const {},
+    this.stockPorTalla = const {},
     required this.producto,
     required this.tallasDisponibles,
     required this.margenSugerido,
@@ -121,6 +129,26 @@ final productEntryDataProvider = FutureProvider.autoDispose
         }
       }
 
+      String? bodegaId;
+      try {
+        bodegaId = (await ref.read(currentBodegaProvider.future))?.id;
+      } catch (_) {}
+      final skuPorTalla = <String, String>{};
+      final tallaPorVariante = <String, String>{};
+      for (final v in variantes) {
+        final t = v.talla;
+        if (t == null || t.isEmpty) continue;
+        tallaPorVariante[v.id] = t;
+        skuPorTalla.putIfAbsent(t, () => v.sku);
+      }
+      final stockPorTalla = <String, int>{};
+      for (final inv in inventarios) {
+        if (bodegaId != null && inv.bodegaId != bodegaId) continue;
+        final t = tallaPorVariante[inv.productoVarianteId];
+        if (t == null) continue;
+        stockPorTalla[t] = (stockPorTalla[t] ?? 0) + inv.cantidadActual.toInt();
+      }
+
       final stockTotal = inventarios
           .fold(0.0, (sum, inv) => sum + inv.cantidadActual)
           .toInt();
@@ -137,6 +165,8 @@ final productEntryDataProvider = FutureProvider.autoDispose
         ultimoPrecioVenta: lastPrice,
         stockActual: stockTotal,
         hasRealBarcode: hasRealBarcode,
+        skuPorTalla: skuPorTalla,
+        stockPorTalla: stockPorTalla,
       );
     });
 
@@ -302,30 +332,12 @@ class _ProductDetailEntryScreenState
     final asyncData = ref.watch(productEntryDataProvider(args));
     final groupedItems = _getGroupedItems();
 
+    final units = _generatedItems.length;
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: asyncData.when(
-          loading: () => const Text('Cargando…'),
-          error: (_, _) => const Text('Agregar tallas'),
-          data: (data) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Agregar tallas',
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              Text(
-                data.producto.nombre,
-                style: AppTypography.titleMedium,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
+        title: const Text('Agregar al lote'),
         actions: [
           IconButton(
             tooltip: 'Cerrar',
@@ -334,29 +346,26 @@ class _ProductDetailEntryScreenState
           ),
         ],
       ),
-      bottomNavigationBar: _generatedItems.isEmpty
-          ? null
-          : SafeArea(
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                decoration: const BoxDecoration(
-                  color: AppColors.bgSurface,
-                  border: Border(
-                    top: BorderSide(color: AppColors.borderDefault),
-                  ),
-                ),
-                child: FilledButton.icon(
-                  key: const Key('pe_guardar'),
-                  onPressed: () => asyncData.hasValue
-                      ? _finishProductEntry(asyncData.value!)
-                      : null,
-                  icon: const Icon(Icons.check_rounded),
-                  label: Text(
-                    'Listo · ${_generatedItems.length} ${_generatedItems.length == 1 ? 'unidad' : 'unidades'}',
-                  ),
-                ),
-              ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: const BoxDecoration(
+            color: AppColors.bgSurface,
+            border: Border(top: BorderSide(color: AppColors.borderDefault)),
+          ),
+          child: FilledButton(
+            key: const Key('pe_guardar'),
+            onPressed: units == 0 || !asyncData.hasValue
+                ? null
+                : () => _finishProductEntry(asyncData.value!),
+            child: Text(
+              units == 0
+                  ? 'Agrega unidades'
+                  : 'Agregar $units ${units == 1 ? 'unidad' : 'unidades'}',
             ),
+          ),
+        ),
+      ),
       body: asyncData.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) => Padding(
@@ -374,76 +383,131 @@ class _ProductDetailEntryScreenState
               (_) => _initializeWithData(data),
             );
           }
+          final cost = double.tryParse(_costCtrl.text) ?? 0;
+          final price = double.tryParse(_priceCtrl.text) ?? 0;
+          final porSize = <String, int>{};
+          for (final it in _generatedItems) {
+            final sz = '${it['size']}';
+            porSize[sz] = (porSize[sz] ?? 0) + 1;
+          }
+          final tallas = [
+            ...data.tallasDisponibles.where(
+              (t) => t.trim().toLowerCase() != 'general' || porSize[t] != null,
+            ),
+            for (final sz in porSize.keys)
+              if (!data.tallasDisponibles.contains(sz)) sz,
+          ];
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: DsKpiCard(
-                      label: 'Último costo',
-                      value: Money.format(data.ultimoCosto),
-                      icon: Icons.history_rounded,
-                      tone: DsTone.neutral,
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AppColors.bgSurfaceMuted,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.checkroom_outlined,
+                      color: AppColors.iconMuted,
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: DsKpiCard(
-                      label: 'Última venta',
-                      value: Money.format(data.ultimoPrecioVenta),
-                      icon: Icons.sell_outlined,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          data.producto.nombre,
+                          key: const Key('pe_nombre'),
+                          style: AppTypography.h4,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          'Último costo ${Money.format(data.ultimoCosto)} · última venta ${Money.format(data.ultimoPrecioVenta)}',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-              const DsSectionHeader('Costo y precio de este lote'),
+              const SizedBox(height: 20),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _MoneyField(
+                      fieldKey: const Key('pe_costo'),
+                      label: 'Costo',
+                      controller: _costCtrl,
+                      onChanged: (v) {
+                        _onCostChanged(v);
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _MoneyField(
+                      fieldKey: const Key('pe_precio'),
+                      label: 'Precio de venta',
+                      controller: _priceCtrl,
+                      onChanged: (v) {
+                        _onPriceChanged(v);
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              if (cost > 0 && price > 0) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Margen ${((price - cost) / price * 100).toStringAsFixed(1)}% · ${Money.format(price - cost)} por unidad',
+                  key: const Key('pe_margen'),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: price >= cost
+                        ? AppColors.textSuccess
+                        : AppColors.textDanger,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 20),
+              Text('Cantidad por talla', style: AppTypography.titleSmall),
+              const SizedBox(height: 8),
               DsCard(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                padding: EdgeInsets.zero,
+                child: Column(
                   children: [
-                    Expanded(
-                      child: CustomTextField(
-                        label: 'Costo',
-                        controller: _costCtrl,
-                        hint: '0.00',
-                        keyboardType: TextInputType.number,
-                        onChanged: _onCostChanged,
+                    for (var i = 0; i < tallas.length; i++) ...[
+                      if (i > 0)
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                      _SizeStepperRow(
+                        size: tallas[i],
+                        stock: data.stockPorTalla[tallas[i]] ?? 0,
+                        count: porSize[tallas[i]] ?? 0,
+                        onMinus: () => _removeOne(tallas[i]),
+                        onPlus: () => _addOne(data, tallas[i]),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: CustomTextField(
-                        label: 'Precio de venta',
-                        controller: _priceCtrl,
-                        hint: '0',
-                        keyboardType: TextInputType.number,
-                        isReadOnly: false,
-                        onChanged: _onPriceChanged,
-                      ),
-                    ),
+                    ],
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               OutlinedButton.icon(
                 key: const Key('pe_agregar_tallas'),
                 onPressed: () => _openAddSizesModal(data),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Agregar talla al lote'),
+                icon: const Icon(Icons.qr_code_2_rounded),
+                label: const Text('Otra talla, código o etiquetas'),
               ),
-              if (groupedItems.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 24),
-                  child: DsEmptyState(
-                    icon: Icons.straighten_rounded,
-                    title: 'Aún no agregas tallas',
-                    description:
-                        'Define costo y precio, luego agrega cada talla con su cantidad.',
-                  ),
-                )
-              else ...[
+              if (groupedItems.isNotEmpty) ...[
                 DsSectionHeader('En este lote (${groupedItems.length})'),
                 for (final group in groupedItems)
                   Padding(
@@ -456,6 +520,38 @@ class _ProductDetailEntryScreenState
         },
       ),
     );
+  }
+
+  void _addOne(ProductEntryData data, String size) {
+    if (_costCtrl.text.isEmpty || _priceCtrl.text.isEmpty) {
+      _showErrorSnack('Escribe el costo y el precio primero');
+      return;
+    }
+    final price = double.tryParse(_priceCtrl.text) ?? 0.0;
+    final existing = _generatedItems
+        .where((it) => it['size'] == size)
+        .map((it) => it['qr'] as String)
+        .firstOrNull;
+    String? sku = existing ?? data.skuPorTalla[size];
+    if (sku == null) {
+      final variantUuid = const Uuid().v4().substring(0, 8).toUpperCase();
+      sku = '${widget.productId.substring(0, 4)}-$size-$variantUuid'
+          .toUpperCase();
+    }
+    setState(() {
+      _generatedItems.add({
+        'qr': sku,
+        'size': size,
+        'printed': false,
+        'price': price,
+      });
+    });
+  }
+
+  void _removeOne(String size) {
+    final idx = _generatedItems.lastIndexWhere((it) => it['size'] == size);
+    if (idx < 0) return;
+    setState(() => _generatedItems.removeAt(idx));
   }
 
   // --- LÓGICA DE MODALES Y GENERACIÓN ---
@@ -828,10 +924,10 @@ class _SizeSelectorModalState extends State<_SizeSelectorModal> {
   }
 
   Future<void> _openScanner() async {
-    final result = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(builder: (_) => const _BarcodeScannerPage()),
-    );
+    final result = await Navigator.of(context, rootNavigator: true)
+        .push<String>(
+          MaterialPageRoute(builder: (_) => const _BarcodeScannerPage()),
+        );
     if (result != null && result.isNotEmpty) {
       setState(() {
         _scannedCode = result;
@@ -1134,6 +1230,106 @@ class _BarcodeScannerPageState extends State<_BarcodeScannerPage> {
                 ),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MoneyField extends StatelessWidget {
+  const _MoneyField({
+    required this.fieldKey,
+    required this.label,
+    required this.controller,
+    required this.onChanged,
+  });
+
+  final Key fieldKey;
+  final String label;
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppTypography.titleSmall),
+        const SizedBox(height: 6),
+        TextField(
+          key: fieldKey,
+          controller: controller,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: onChanged,
+          decoration: InputDecoration(
+            hintText: '0.00',
+            prefixText: Money.symbol,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SizeStepperRow extends StatelessWidget {
+  const _SizeStepperRow({
+    required this.size,
+    required this.stock,
+    required this.count,
+    required this.onMinus,
+    required this.onPlus,
+  });
+
+  final String size;
+  final int stock;
+  final int count;
+  final VoidCallback onMinus;
+  final VoidCallback onPlus;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Talla $size', style: AppTypography.titleSmall),
+                Text(
+                  '$stock en bodega',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            key: Key('pe_menos_$size'),
+            tooltip: 'Quitar una talla $size',
+            onPressed: count == 0 ? null : onMinus,
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.bgSurfaceMuted,
+            ),
+            icon: const Icon(Icons.remove_rounded),
+          ),
+          SizedBox(
+            width: 40,
+            child: Text(
+              '$count',
+              key: Key('pe_cant_$size'),
+              textAlign: TextAlign.center,
+              style: AppTypography.titleMedium,
+            ),
+          ),
+          IconButton.filled(
+            key: Key('pe_mas_$size'),
+            tooltip: 'Agregar una talla $size',
+            onPressed: onPlus,
+            icon: const Icon(Icons.add_rounded),
           ),
         ],
       ),

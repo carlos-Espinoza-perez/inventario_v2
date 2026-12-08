@@ -254,162 +254,270 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen>
     String? emailErrorText;
     bool isSaving = false;
 
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false, // Prevent dismissing while saving
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setLocalState) => AlertDialog(
-          title: Text(existing == null ? 'Nuevo personal' : 'Editar personal'),
-          content: SizedBox(
-            width: 460,
-            child: Form(
-              key: formKey,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TextFormField(
-                      controller: nameCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Nombre completo',
+    Widget label(String text, {bool muted = false}) => Padding(
+      padding: const EdgeInsets.only(bottom: 8, top: 16),
+      child: Text(
+        text,
+        style: AppTypography.titleSmall.copyWith(
+          color: muted ? AppColors.textMuted : AppColors.textPrimary,
+        ),
+      ),
+    );
+    Widget helper(String text) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Text(
+        text,
+        style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+      ),
+    );
+
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (ctx) => StatefulBuilder(
+          builder: (context, setLocalState) {
+            final role = data.roles
+                .where((r) => r.id == selectedRoleId)
+                .firstOrNull;
+            Future<void> save() async {
+              final normalizedEmail = emailCtrl.text.trim();
+              emailCtrl.value = emailCtrl.value.copyWith(
+                text: normalizedEmail,
+                selection: TextSelection.collapsed(
+                  offset: normalizedEmail.length,
+                ),
+              );
+              final isValid = formKey.currentState?.validate() ?? false;
+              if (!isValid) return;
+
+              setLocalState(() {
+                isSaving = true;
+                emailErrorText = null;
+              });
+
+              final saveError = await _saveUser(
+                existing: existing,
+                name: nameCtrl.text.trim(),
+                email: normalizedEmail,
+                roleId: selectedRoleId,
+                warehouseIds: selectedWarehouses,
+              );
+
+              if (saveError != null &&
+                  saveError.toLowerCase().contains('correo')) {
+                setLocalState(() {
+                  emailErrorText = 'Ingresa un correo válido.';
+                  isSaving = false;
+                });
+                return;
+              }
+              if (ctx.mounted) Navigator.pop(ctx);
+            }
+
+            return PopScope(
+              canPop: !isSaving,
+              child: Scaffold(
+                backgroundColor: AppColors.bgCanvas,
+                appBar: AppBar(
+                  title: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        existing == null ? 'Agregar persona' : 'Editar persona',
                       ),
-                      enabled: !isSaving,
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: emailCtrl,
-                      keyboardType: TextInputType.emailAddress,
-                      autocorrect: false,
-                      textCapitalization: TextCapitalization.none,
-                      decoration: InputDecoration(
-                        labelText: 'Correo de acceso',
-                        helperText: existing == null
-                            ? 'Se enviará una invitación a este correo.'
-                            : null,
-                        errorText: emailErrorText,
+                      if (existing != null)
+                        Text(
+                          existing.nombreCompleto,
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                bottomNavigationBar: SafeArea(
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    decoration: const BoxDecoration(
+                      color: AppColors.bgSurface,
+                      border: Border(
+                        top: BorderSide(color: AppColors.borderDefault),
                       ),
-                      enabled: existing == null && !isSaving,
-                      validator: (value) {
-                        final normalizedEmail = (value ?? '').trim();
-                        if (existing == null && normalizedEmail.isEmpty) {
-                          return 'El correo es obligatorio.';
-                        }
-                        if (normalizedEmail.isNotEmpty &&
-                            !_isValidEmail(normalizedEmail)) {
-                          return 'Ingresa un correo válido.';
-                        }
-                        return null;
-                      },
                     ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      initialValue: selectedRoleId,
-                      decoration: const InputDecoration(labelText: 'Rol'),
-                      items: data.roles
-                          .map(
-                            (role) => DropdownMenuItem<String>(
-                              value: role.id,
-                              child: Text(role.nombre),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextButton(
+                            key: const Key('sp_cancelar'),
+                            onPressed: isSaving
+                                ? null
+                                : () => Navigator.pop(ctx),
+                            child: const Text('Cancelar'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: FilledButton.icon(
+                            key: const Key('sp_guardar'),
+                            onPressed: isSaving ? null : save,
+                            icon: isSaving
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Icon(
+                                    existing == null
+                                        ? Icons.send_outlined
+                                        : Icons.check_rounded,
+                                  ),
+                            label: Text(
+                              existing == null
+                                  ? 'Enviar invitación'
+                                  : 'Guardar cambios',
                             ),
-                          )
-                          .toList(),
-                      onChanged: isSaving
-                          ? null
-                          : (value) {
-                              setLocalState(() => selectedRoleId = value);
-                            },
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Bodegas asignadas',
-                      style: TextStyle(
-                        color: AppColors.gray700,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    ...data.warehouses.map(
-                      (warehouse) => CheckboxListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        value: selectedWarehouses.contains(warehouse.id),
-                        title: Text(warehouse.nombre),
+                  ),
+                ),
+                body: Form(
+                  key: formKey,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    children: [
+                      label('Nombre completo'),
+                      TextFormField(
+                        key: const Key('sp_nombre'),
+                        controller: nameCtrl,
                         enabled: !isSaving,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          hintText: 'Ej. María López',
+                          prefixIcon: Icon(Icons.person_outline_rounded),
+                        ),
+                      ),
+                      label('Correo', muted: existing != null),
+                      TextFormField(
+                        key: const Key('sp_correo'),
+                        controller: emailCtrl,
+                        keyboardType: TextInputType.emailAddress,
+                        autocorrect: false,
+                        textCapitalization: TextCapitalization.none,
+                        enabled: existing == null && !isSaving,
+                        decoration: InputDecoration(
+                          hintText: 'nombre@correo.com',
+                          prefixIcon: const Icon(Icons.mail_outline_rounded),
+                          errorText: emailErrorText,
+                        ),
+                        validator: (value) {
+                          final normalizedEmail = (value ?? '').trim();
+                          if (existing == null && normalizedEmail.isEmpty) {
+                            return 'El correo es obligatorio.';
+                          }
+                          if (normalizedEmail.isNotEmpty &&
+                              !_isValidEmail(normalizedEmail)) {
+                            return 'Ingresa un correo válido.';
+                          }
+                          return null;
+                        },
+                      ),
+                      helper(
+                        existing == null
+                            ? 'Le enviaremos una invitación para crear su contraseña.'
+                            : 'El correo es su usuario de acceso y no se puede cambiar.',
+                      ),
+                      label('Rol'),
+                      DropdownButtonFormField<String>(
+                        key: const Key('sp_rol'),
+                        initialValue: selectedRoleId,
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.lock_outline_rounded),
+                        ),
+                        items: data.roles
+                            .map(
+                              (role) => DropdownMenuItem<String>(
+                                value: role.id,
+                                child: Text(role.nombre),
+                              ),
+                            )
+                            .toList(),
                         onChanged: isSaving
                             ? null
-                            : (checked) {
-                                setLocalState(() {
-                                  if (checked == true) {
-                                    selectedWarehouses.add(warehouse.id);
-                                  } else {
-                                    selectedWarehouses.remove(warehouse.id);
-                                  }
-                                });
+                            : (value) {
+                                setLocalState(() => selectedRoleId = value);
                               },
                       ),
-                    ),
-                  ],
+                      if (role != null)
+                        helper(
+                          role.userAdmin
+                              ? 'Acceso total al sistema.'
+                              : 'Puede hacer lo que permita el rol ${role.nombre}.',
+                        ),
+                      label('Bodegas asignadas'),
+                      DsCard(
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          children: [
+                            for (final (i, warehouse)
+                                in data.warehouses.indexed) ...[
+                              if (i > 0)
+                                const Divider(
+                                  height: 1,
+                                  indent: 16,
+                                  endIndent: 16,
+                                ),
+                              CheckboxListTile(
+                                key: Key('sp_bodega_${warehouse.id}'),
+                                value: selectedWarehouses.contains(
+                                  warehouse.id,
+                                ),
+                                title: Text(
+                                  warehouse.nombre,
+                                  style: AppTypography.titleSmall,
+                                ),
+                                subtitle: Text(
+                                  warehouse.esPuntoVenta
+                                      ? 'Bodega y punto de venta'
+                                      : 'Bodega',
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                                enabled: !isSaving,
+                                onChanged: isSaving
+                                    ? null
+                                    : (checked) {
+                                        setLocalState(() {
+                                          if (checked == true) {
+                                            selectedWarehouses.add(
+                                              warehouse.id,
+                                            );
+                                          } else {
+                                            selectedWarehouses.remove(
+                                              warehouse.id,
+                                            );
+                                          }
+                                        });
+                                      },
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      helper(
+                        'Debe tener al menos una bodega para poder vender.',
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ),
-          actions: [
-            if (!isSaving)
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancelar'),
-              ),
-            FilledButton(
-              onPressed: isSaving
-                  ? null
-                  : () async {
-                      final normalizedEmail = emailCtrl.text.trim();
-                      emailCtrl.value = emailCtrl.value.copyWith(
-                        text: normalizedEmail,
-                        selection: TextSelection.collapsed(
-                          offset: normalizedEmail.length,
-                        ),
-                      );
-                      final isValid = formKey.currentState?.validate() ?? false;
-                      if (!isValid) return;
-
-                      setLocalState(() {
-                        isSaving = true;
-                        emailErrorText = null;
-                      });
-
-                      final saveError = await _saveUser(
-                        existing: existing,
-                        name: nameCtrl.text.trim(),
-                        email: normalizedEmail,
-                        roleId: selectedRoleId,
-                        warehouseIds: selectedWarehouses,
-                      );
-
-                      if (saveError != null &&
-                          saveError.toLowerCase().contains('correo')) {
-                        setLocalState(() {
-                          emailErrorText = 'Ingresa un correo válido.';
-                          isSaving = false;
-                        });
-                        return;
-                      }
-
-                      if (ctx.mounted) Navigator.pop(ctx);
-                    },
-              child: isSaving
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Text('Guardar'),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

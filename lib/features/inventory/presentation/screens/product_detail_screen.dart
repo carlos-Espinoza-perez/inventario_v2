@@ -109,7 +109,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
   void _editProduct() {
     final product = _product;
     if (product == null) return;
-    Navigator.of(context).push(
+    Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
         builder: (_) => ProductCreateScreen(productToEdit: product),
       ),
@@ -131,6 +131,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
   }
 
   late final TabController _tabController;
+  int _kardexFilter = 0;
   final Map<String, double> _editedPrices = {};
   final Map<String, double> _editedCosts = {};
 
@@ -393,6 +394,17 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
     final historyAsync = ref.watch(
       productHistoryProvider((id: widget.productId, bodegaId: widget.bodegaId)),
     );
+    final variants =
+        ref
+            .watch(
+              productVariantsProvider((
+                id: widget.productId,
+                bodegaId: widget.bodegaId,
+              )),
+            )
+            .valueOrNull ??
+        const <Map<String, dynamic>>[];
+    final product = _product;
 
     return historyAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -405,22 +417,158 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
         ),
       ),
       data: (history) {
-        if (history.isEmpty) {
-          return const DsEmptyState(
-            icon: Icons.swap_vert_rounded,
-            title: 'Sin movimientos',
-            description: 'Las entradas, salidas y traslados aparecerán aquí.',
+        final all = _kardexEntries(history, variants);
+        final entradas = all.where((e) => e.qty > 0).length;
+        final salidas = all.where((e) => e.qty < 0).length;
+        final shown = switch (_kardexFilter) {
+          1 => all.where((e) => e.qty > 0).toList(),
+          2 => all.where((e) => e.qty < 0).toList(),
+          _ => all,
+        };
+        final children = <Widget>[
+          if (product != null)
+            _ProductSummaryCard(
+              product: product,
+              variants: _groupVariantRows(_applyEditedValues(variants)),
+            ),
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                DsFilterChip(
+                  key: const Key('kx_todos'),
+                  label: 'Todos · ${all.length}',
+                  selected: _kardexFilter == 0,
+                  onTap: () => setState(() => _kardexFilter = 0),
+                ),
+                const SizedBox(width: 8),
+                DsFilterChip(
+                  key: const Key('kx_entradas'),
+                  label: 'Entradas · $entradas',
+                  selected: _kardexFilter == 1,
+                  onTap: () => setState(() => _kardexFilter = 1),
+                ),
+                const SizedBox(width: 8),
+                DsFilterChip(
+                  key: const Key('kx_salidas'),
+                  label: 'Salidas · $salidas',
+                  selected: _kardexFilter == 2,
+                  onTap: () => setState(() => _kardexFilter = 2),
+                ),
+              ],
+            ),
+          ),
+        ];
+        if (shown.isEmpty) {
+          children.add(
+            const Padding(
+              padding: EdgeInsets.only(top: 24),
+              child: DsEmptyState(
+                icon: Icons.swap_vert_rounded,
+                title: 'Sin movimientos',
+                description:
+                    'Las entradas, salidas y traslados aparecerán aquí.',
+              ),
+            ),
           );
+        } else {
+          DateTime? day;
+          for (var i = 0; i < shown.length; i++) {
+            final e = shown[i];
+            final d = DateTime(e.fecha.year, e.fecha.month, e.fecha.day);
+            if (day == null || d != day) {
+              day = d;
+              final net = shown
+                  .where(
+                    (x) =>
+                        x.fecha.year == d.year &&
+                        x.fecha.month == d.month &&
+                        x.fecha.day == d.day,
+                  )
+                  .fold<double>(0, (s, x) => s + x.qty);
+              children.add(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+                  child: Text(
+                    '${EsDate.completa(d).toUpperCase()} · ${net >= 0 ? '+' : '−'}${_formatQuantity(net.abs())} UND',
+                    style: AppTypography.overline.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              );
+            }
+            children.add(
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _KardexRow(entry: e),
+              ),
+            );
+          }
         }
-        return ListView.separated(
+        return ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          itemCount: history.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 8),
-          itemBuilder: (context, index) =>
-              _MovementCard(movement: history[index]),
+          children: children,
         );
       },
     );
+  }
+
+  /// Aplana el historial a una línea por talla, de la más reciente a la más
+  /// antigua, con el saldo resultante calculado hacia atrás desde el stock
+  /// actual de cada talla.
+  List<_KardexEntry> _kardexEntries(
+    List<Map<String, dynamic>> history,
+    List<Map<String, dynamic>> variants,
+  ) {
+    final saldo = <String, double>{};
+    for (final v in variants) {
+      final t = _displaySize(v['talla']);
+      saldo[t] = (saldo[t] ?? 0) + (_asDouble(v['stock']) ?? 0);
+    }
+    final out = <_KardexEntry>[];
+    for (final mov in history) {
+      final fecha = mov['fecha'];
+      if (fecha is! DateTime) continue;
+      final signo = (mov['signo'] as num?)?.toInt() ?? 1;
+      final kind = _movementKind(mov['tipo']);
+      final desc = mov['descripcion']?.toString().trim() ?? '';
+      final rows = _groupMovementVariantRows(
+        (mov['variantes'] as List?) ?? const [],
+      );
+      final lines = rows.isEmpty
+          ? [
+              {
+                'talla': 'Sin talla especifica',
+                'cantidad': _asDouble(mov['cantidad']) ?? 0,
+                'precio': _asDouble(mov['costo']) ?? 0,
+              },
+            ]
+          : rows;
+      for (final r in lines) {
+        final talla = _displaySize(r['talla']);
+        final qty = (_asDouble(r['cantidad']) ?? 0) * signo;
+        final after = saldo[talla];
+        if (after != null) saldo[talla] = after - qty;
+        out.add(
+          _KardexEntry(
+            route: mov['ventaId'] != null
+                ? '/sales-detail/${mov['ventaId']}'
+                : (mov['id'] == null ? null : '/movement-detail/${mov['id']}'),
+            fecha: fecha,
+            label: kind.label,
+            icon: kind.icon,
+            talla: talla,
+            qty: qty,
+            precio: _asDouble(r['precio']) ?? 0,
+            desc: desc,
+            saldo: after,
+          ),
+        );
+      }
+    }
+    return out;
   }
 
   Future<void> _showEditPriceSheet(Map<String, dynamic> variant) async {
@@ -983,124 +1131,6 @@ class _PriceHistoryCard extends StatelessWidget {
   return (label: pretty, icon: Icons.swap_vert_rounded, tone: DsTone.neutral);
 }
 
-class _MovementCard extends StatelessWidget {
-  const _MovementCard({required this.movement});
-
-  final Map<String, dynamic> movement;
-
-  @override
-  Widget build(BuildContext context) {
-    final mov = movement;
-    final kind = _movementKind(mov['tipo']);
-    final movementId = mov['id']?.toString();
-    final canOpen = movementId != null && movementId.isNotEmpty;
-    final variants = _groupMovementVariantRows(
-      (mov['variantes'] as List?) ?? const [],
-    );
-    final desc = mov['descripcion']?.toString().trim() ?? '';
-    final fecha = mov['fecha'];
-    return DsCard(
-      padding: const EdgeInsets.all(12),
-      onTap: canOpen
-          ? () => context.push('/movement-detail/$movementId')
-          : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              DsIconTile(kind.icon, tone: kind.tone),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(kind.label, style: AppTypography.titleSmall),
-                    if (fecha is DateTime)
-                      Text(
-                        EsDate.cortaHora(fecha),
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              DsBadge('${mov['cantidad']} uds', tone: kind.tone),
-              if (canOpen)
-                const Padding(
-                  padding: EdgeInsets.only(left: 4),
-                  child: Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.iconMuted,
-                  ),
-                ),
-            ],
-          ),
-          if (desc.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              desc,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
-          if (variants.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            for (final v in variants.take(3)) _KardexVariantLine(variant: v),
-            if (variants.length > 3)
-              Text(
-                '+${variants.length - 3} variantes más',
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textBrand,
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _KardexVariantLine extends StatelessWidget {
-  final Map<String, dynamic> variant;
-
-  const _KardexVariantLine({required this.variant});
-
-  @override
-  Widget build(BuildContext context) {
-    final qty = _asDouble(variant['cantidad']) ?? 1;
-    final price = _asDouble(variant['precio'] ?? variant['price']) ?? 0;
-    final color = variant['color']?.toString().trim();
-    final title = <String>[
-      _displaySize(variant['talla'] ?? variant['size']),
-      if (color != null && color.isNotEmpty) color,
-    ].join(' · ');
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              '${_formatQuantity(qty)} × $title',
-              style: AppTypography.bodySmall,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            price > 0 ? _money(price) : 'Sin precio',
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 String _money(double value) => Money.format(value);
 
 String _formatPriceInput(double value) {
@@ -1283,4 +1313,98 @@ String _priceLabelFromPrices(List<double> prices) {
   final max = prices.last;
   if (min == max) return _money(min);
   return '${_money(min)} - ${_money(max)}';
+}
+
+class _KardexEntry {
+  const _KardexEntry({
+    required this.route,
+    required this.fecha,
+    required this.label,
+    required this.icon,
+    required this.talla,
+    required this.qty,
+    required this.precio,
+    required this.desc,
+    required this.saldo,
+  });
+
+  final String? route;
+  final DateTime fecha;
+  final String label;
+  final IconData icon;
+  final String talla;
+  final double qty;
+  final double precio;
+  final String desc;
+  final double? saldo;
+}
+
+class _KardexRow extends StatelessWidget {
+  const _KardexRow({required this.entry});
+
+  final _KardexEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = entry;
+    final entra = e.qty >= 0;
+    final tone = entra ? DsTone.success : DsTone.danger;
+    final talla = e.talla == 'Sin talla especifica' ? null : 'Talla ${e.talla}';
+    final canOpen = e.route != null;
+    return DsCard(
+      padding: const EdgeInsets.all(12),
+      onTap: canOpen ? () => context.push(e.route!) : null,
+      child: Row(
+        children: [
+          DsIconTile(
+            entra ? Icons.south_rounded : Icons.north_east_rounded,
+            tone: tone,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  [e.label, ?talla].join(' · '),
+                  style: AppTypography.titleSmall,
+                ),
+                Text(
+                  [
+                    EsDate.hora(e.fecha),
+                    if (e.desc.isNotEmpty) e.desc,
+                    if (e.precio > 0) _money(e.precio),
+                  ].join(' · '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${entra ? '+' : '−'}${_formatQuantity(e.qty.abs())}',
+                style: AppTypography.titleMedium.copyWith(
+                  color: entra ? AppColors.textSuccess : AppColors.textDanger,
+                ),
+              ),
+              if (e.saldo != null) ...[
+                const SizedBox(height: 4),
+                DsBadge(
+                  'Saldo ${_formatQuantity(e.saldo!)}',
+                  tone: DsTone.neutral,
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

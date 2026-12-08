@@ -398,7 +398,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
   }
 
   void _openFullScreenImage(ProductCatalogItemDrift product) {
-    Navigator.of(context).push(
+    Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
         builder: (context) => Scaffold(
           backgroundColor: AppColors.textPrimary,
@@ -454,8 +454,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen>
   }
 
   void _navigateToAddEditProduct({ProductCatalogItemDrift? existingProduct}) {
-    Navigator.push(
-      context,
+    Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
         builder: (context) =>
             ProductCreateScreen(productToEdit: existingProduct?.producto),

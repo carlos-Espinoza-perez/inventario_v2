@@ -706,13 +706,31 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
               ..orderBy([OrderingTerm.desc(movimientos.createdAt)]))
             .get();
 
-    return rows.map((row) {
+    final movs = rows.map((row) {
       final detalle = row.readTable(detalleMovimientos);
       final variante = row.readTableOrNull(productoVariantes);
       final variantes = detalle.variantesJson == null
           ? <Map<String, dynamic>>[]
           : _decodeVariantes(detalle.variantesJson!);
+      final mov = row.readTable(movimientos);
+      final tipo = mov.tipoMovimiento.toLowerCase();
+      // +1 si la mercadería entra a la bodega consultada, −1 si sale.
+      final int signo;
+      if (bodegaId != null &&
+          mov.bodegaDestinoId == bodegaId &&
+          mov.bodegaOrigenId != bodegaId) {
+        signo = 1;
+      } else if (bodegaId != null && mov.bodegaOrigenId == bodegaId) {
+        signo = -1;
+      } else if (tipo.contains('venta') ||
+          tipo.contains('salida') ||
+          tipo.contains('baja')) {
+        signo = -1;
+      } else {
+        signo = 1;
+      }
       return {
+        'signo': signo,
         'id': row.readTable(movimientos).id,
         'fecha': row.readTable(movimientos).createdAt,
         'tipo': row.readTable(movimientos).tipoMovimiento,
@@ -726,6 +744,61 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
         ),
       };
     }).toList();
+
+    // Las ventas bajan el stock sin generar movimiento: se agregan como
+    // salidas para que el kardex cuadre con el stock real.
+    final db = attachedDatabase;
+    final ventasRows = await customSelect(
+      '''
+SELECT v.id AS venta_id, v.fecha_venta AS fecha, dv.cantidad AS cantidad,
+       dv.precio_unitario AS precio, pv.talla AS talla, pv.color AS color,
+       pv.sku AS sku
+FROM detalle_ventas dv
+JOIN ventas v ON v.id = dv.venta_id
+LEFT JOIN producto_variantes pv ON pv.id = dv.producto_variante_id
+LEFT JOIN caja_sesiones cs ON cs.id = v.caja_sesion_id
+LEFT JOIN cajas c ON c.id = cs.caja_id
+WHERE dv.producto_id = ? AND v.estado = 1 AND dv.fecha_eliminacion IS NULL
+${bodegaId == null ? '' : 'AND c.bodega_id = ?'}
+''',
+      variables: [
+        Variable.withString(productoId),
+        if (bodegaId != null) Variable.withString(bodegaId),
+      ],
+      readsFrom: {
+        db.detalleVentas,
+        db.ventas,
+        productoVariantes,
+        db.cajaSesiones,
+        db.cajas,
+      },
+    ).get();
+    final ventas = ventasRows.map((r) {
+      final cantidad = r.read<double>('cantidad');
+      return <String, dynamic>{
+        'signo': -1,
+        'id': null,
+        'ventaId': r.read<String>('venta_id'),
+        'fecha': r.read<DateTime>('fecha'),
+        'tipo': 'venta',
+        'descripcion':
+            'Venta #${r.read<String>('venta_id').substring(0, 8).toUpperCase()}',
+        'cantidad': cantidad,
+        'costo': r.read<double>('precio'),
+        'variantes': [
+          {
+            'talla': r.readNullable<String>('talla'),
+            'color': r.readNullable<String>('color'),
+            'sku': r.readNullable<String>('sku'),
+            'cantidad': cantidad,
+            'precio': r.read<double>('precio'),
+          },
+        ],
+      };
+    });
+    return [...movs, ...ventas]..sort(
+      (a, b) => (b['fecha'] as DateTime).compareTo(a['fecha'] as DateTime),
+    );
   }
 
   Future<List<Map<String, dynamic>>> getPreciosProductoPorBodega(
@@ -1917,6 +1990,43 @@ class InventoryDao extends BaseDao with _$InventoryDaoMixin {
     return (select(
       categorias,
     )..where((tbl) => tbl.id.equals(resolvedId))).getSingle();
+  }
+
+  /// Mueve los productos de una categoría a otra (o los deja sin categoría
+  /// con [destinoId] nulo). Devuelve cuántos se movieron.
+  Future<int> moverProductosDeCategoria(
+    String origenId,
+    String? destinoId,
+  ) async {
+    final now = DateTime.now();
+    return transaction(() async {
+      final nuevos =
+          await (update(productos)..where(
+                (t) =>
+                    t.categoriaId.equals(origenId) &
+                    t.syncStatus.equals('pending_insert'),
+              ))
+              .write(
+                ProductosCompanion(
+                  categoriaId: Value(destinoId),
+                  updatedAt: Value(now),
+                ),
+              );
+      final otros =
+          await (update(productos)..where(
+                (t) =>
+                    t.categoriaId.equals(origenId) &
+                    t.syncStatus.equals('pending_insert').not(),
+              ))
+              .write(
+                ProductosCompanion(
+                  categoriaId: Value(destinoId),
+                  updatedAt: Value(now),
+                  syncStatus: const Value('pending_update'),
+                ),
+              );
+      return nuevos + otros;
+    });
   }
 
   Future<void> deactivateCategoria(String categoriaId) async {

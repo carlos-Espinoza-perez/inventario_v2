@@ -442,8 +442,7 @@ class _WarehouseTransferScreenState
       return;
     }
 
-    final scannedCode = await Navigator.push(
-      context,
+    final scannedCode = await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(builder: (context) => const BarcodeCaptureScreen()),
     );
 
@@ -486,8 +485,7 @@ class _WarehouseTransferScreenState
       return;
     }
 
-    final result = await Navigator.push(
-      context,
+    final result = await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
         builder: (context) => ProductSelectionScreen(
           mode: ProductSelectionMode.transfer,

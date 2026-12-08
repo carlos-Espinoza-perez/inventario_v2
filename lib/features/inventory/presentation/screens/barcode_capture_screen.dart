@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
+import 'package:inventario_v2/core/theme/app_typography.dart';
 
 class BarcodeCaptureScreen extends StatefulWidget {
   const BarcodeCaptureScreen({super.key});
@@ -17,6 +18,7 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
   );
 
   bool _isScanned = false;
+  final _manualCtrl = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +26,7 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
       backgroundColor: AppColors.bgInverse,
       appBar: AppBar(
         title: const Text(
-          "Escanear código",
+          "Escanear producto",
           style: TextStyle(color: Colors.white),
         ),
         backgroundColor: Colors.transparent,
@@ -109,88 +111,134 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
               }
             },
           ),
-          // AQUÍ ESTÁ EL CAMBIO DEL RECUADRO
-          _buildScanOverlay(),
-          Positioned(
-            bottom: 50,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                child: const Text(
-                  "Apunta el código dentro del cuadro",
-                  style: TextStyle(color: Colors.white),
-                ),
-              ),
-            ),
+          LayoutBuilder(
+            builder: (context, box) {
+              final width = (box.maxWidth - 96).clamp(200.0, 320.0);
+              final rect = Rect.fromLTWH(
+                (box.maxWidth - width) / 2,
+                box.maxHeight * 0.18,
+                width,
+                width * 0.62,
+              );
+              return Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(painter: _ScanMaskPainter(rect)),
+                  ),
+                  Positioned.fromRect(
+                    rect: rect,
+                    child: Container(
+                      key: const Key('bc_marco'),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.white, width: 2),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      alignment: Alignment.center,
+                      child: Container(
+                        height: 2,
+                        margin: const EdgeInsets.symmetric(horizontal: 20),
+                        color: AppColors.bgBrand,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: rect.bottom + 20,
+                    left: 24,
+                    right: 24,
+                    child: Column(
+                      children: [
+                        Text(
+                          'Apunta al código de barras o QR',
+                          textAlign: TextAlign.center,
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: Colors.white70,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          key: const Key('bc_escribir'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppColors.textPrimary,
+                            minimumSize: const Size(0, 40),
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: _typeCode,
+                          child: const Text('Escribir código'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
     );
   }
 
-  // --- WIDGET DEL RECUADRO MODIFICADO ---
-  Widget _buildScanOverlay() {
-    // Definimos las nuevas dimensiones aquí para usarlas en ambos contenedores
-    const double scanWidth = 320.0; // Más ancho
-    const double scanHeight = 150.0; // Menos alto
-
-    return Stack(
-      children: [
-        // 1. La máscara oscura con el recorte
-        ColorFiltered(
-          colorFilter: ColorFilter.mode(
-            AppColors.bgInverse.withValues(alpha: 0.6),
-            BlendMode.srcOut,
-          ),
-          child: Stack(
-            children: [
-              Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.bgInverse,
-                  backgroundBlendMode: BlendMode.dstOut,
-                ),
-              ),
-              Center(
-                // El recorte transparente
-                child: Container(
-                  height: scanHeight,
-                  width: scanWidth,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-              ),
-            ],
-          ),
+  /// Entrada manual cuando la etiqueta está dañada o no se lee.
+  Future<void> _typeCode() async {
+    final ctrl = _manualCtrl..clear();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Escribir código'),
+        content: TextField(
+          key: const Key('bc_codigo'),
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'SKU o código de barras'),
+          onSubmitted: (v) => Navigator.pop(context, v),
         ),
-        // 2. El borde visual (Cyan)
-        Center(
-          child: Container(
-            height: scanHeight,
-            width: scanWidth,
-            decoration: BoxDecoration(
-              border: Border.all(color: AppColors.bgBrand, width: 2),
-              borderRadius: BorderRadius.circular(16),
-            ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
           ),
-        ),
-      ],
+          FilledButton(
+            onPressed: () => Navigator.pop(context, ctrl.text),
+            child: const Text('Buscar'),
+          ),
+        ],
+      ),
     );
+    final normalized = code?.trim().replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '');
+    if (!mounted || normalized == null || normalized.isEmpty) return;
+    _isScanned = true;
+    Navigator.pop(context, normalized);
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _manualCtrl.dispose();
     super.dispose();
   }
+}
+
+/// Oscurece todo menos el recuadro de escaneo.
+class _ScanMaskPainter extends CustomPainter {
+  _ScanMaskPainter(this.hole);
+
+  final Rect hole;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addRRect(RRect.fromRectAndRadius(hole, const Radius.circular(16)));
+    canvas.drawPath(
+      path,
+      Paint()..color = AppColors.bgInverse.withValues(alpha: 0.6),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ScanMaskPainter old) => old.hole != hole;
 }
