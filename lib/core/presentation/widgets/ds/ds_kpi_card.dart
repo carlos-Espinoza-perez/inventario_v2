@@ -16,6 +16,7 @@ class DsKpiCard extends StatelessWidget {
     this.caption,
     this.tone = DsTone.brand,
     this.highlighted = false,
+    this.valueColor,
     this.onTap,
   });
 
@@ -25,6 +26,9 @@ class DsKpiCard extends StatelessWidget {
   final String? caption;
   final DsTone tone;
   final bool highlighted;
+
+  /// Color del valor (p. ej. rojo para montos negativos). Solo sin resaltar.
+  final Color? valueColor;
   final VoidCallback? onTap;
 
   @override
@@ -66,7 +70,12 @@ class DsKpiCard extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(value, style: AppTypography.h3.copyWith(color: fg)),
+              child: Text(
+                value,
+                style: AppTypography.h3.copyWith(
+                  color: highlighted ? fg : (valueColor ?? fg),
+                ),
+              ),
             ),
             if (caption != null) ...[
               const SizedBox(height: 4),

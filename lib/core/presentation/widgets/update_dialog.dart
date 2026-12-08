@@ -42,7 +42,10 @@ class UpdateDialog extends ConsumerWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('• ', style: TextStyle(color: AppColors.textSecondary)),
+                        const Text(
+                          '• ',
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
                         Expanded(
                           child: Text(
                             note,
@@ -86,7 +89,9 @@ class UpdateDialog extends ConsumerWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Text(
-            isRequired ? 'Actualización requerida' : 'Nueva actualización disponible',
+            isRequired
+                ? 'Actualización requerida'
+                : 'Nueva actualización disponible',
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
@@ -106,7 +111,10 @@ class UpdateDialog extends ConsumerWidget {
         children: [
           Text(
             'Descargando... $percent%',
-            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 8),
           LinearProgressIndicator(

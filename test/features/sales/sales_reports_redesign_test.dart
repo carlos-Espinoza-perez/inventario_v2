@@ -7,6 +7,7 @@ import 'package:inventario_v2/core/theme/app_theme.dart';
 import 'package:inventario_v2/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:inventario_v2/features/report/presentation/reports_dashboard_screen.dart';
 import 'package:inventario_v2/features/sales/presentation/sales_dashboard_screen.dart';
+import 'package:inventario_v2/features/inventory/data/providers/bodega_provider.dart';
 
 final _now = DateTime.now();
 
@@ -47,6 +48,7 @@ void main() {
       overrides: [
         salesListProvider.overrideWith((_) async => sales ?? _sales),
         dashboardProvider.overrideWith((_) async => _emptyDashboard),
+        currentBodegaProvider.overrideWith((_) async => null),
         todayStatsProvider.overrideWith((_) async =>
             const ReportDashboardStatsDrift(ventasHoy: 200, utilidadHoy: 64.5)),
       ],
@@ -64,7 +66,11 @@ void main() {
       expect(find.text('Abrir caja para vender'), findsOneWidget);
       expect(find.text('HOY'), findsOneWidget);
       expect(find.text('AYER'), findsOneWidget);
-      expect(find.text('2 ventas'), findsOneWidget); // la anulada no cuenta
+      // Vendido este mes: la anulada no cuenta (120 + 80).
+      expect(
+        (tester.widget(find.byKey(const Key('sales_mes'))) as Text).data,
+        'C\$ 200.00',
+      );
       await tester.tap(find.byKey(const Key('sales_nueva_venta')));
       await tester.pumpAndSettle();
       expect(find.text('ruta /cash-register'), findsOneWidget);
@@ -72,10 +78,14 @@ void main() {
 
     testWidgets('filtra por estado y por búsqueda', (tester) async {
       await pump(tester, const SalesDashboardScreen(), '/sales');
+      await tester.ensureVisible(find.byKey(const Key('sales_filter_Pendiente')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('sales_filter_Pendiente')));
       await tester.pumpAndSettle();
       expect(find.text('María López'), findsOneWidget);
       expect(find.text('Consumidor final'), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('sales_filter_Todos')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('sales_filter_Todos')));
       await tester.enterText(find.byKey(const Key('sales_search')), 'pedro');
       await tester.pumpAndSettle();

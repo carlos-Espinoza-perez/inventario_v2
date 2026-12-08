@@ -44,7 +44,9 @@ class CustomEmptyState extends StatelessWidget {
               AppSpacing.gap8,
               Text(
                 message!,
-                style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
+                ),
                 textAlign: TextAlign.center,
               ),
             ],

@@ -31,7 +31,9 @@ class CustomTextField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: AppTypography.labelLarge.copyWith(color: AppColors.textPrimary),
+          style: AppTypography.labelLarge.copyWith(
+            color: AppColors.textPrimary,
+          ),
         ),
         AppSpacing.gap8,
         TextField(
@@ -42,8 +44,12 @@ class CustomTextField extends StatelessWidget {
           style: AppTypography.bodyLarge,
           decoration: InputDecoration(
             hintText: hint,
-            prefixIcon: icon != null ? Icon(icon, color: AppColors.textMuted, size: 20) : null,
-            fillColor: isReadOnly ? AppColors.borderLight : AppColors.surfaceVariant,
+            prefixIcon: icon != null
+                ? Icon(icon, color: AppColors.textMuted, size: 20)
+                : null,
+            fillColor: isReadOnly
+                ? AppColors.borderLight
+                : AppColors.surfaceVariant,
           ),
         ),
       ],

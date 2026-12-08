@@ -16,7 +16,9 @@ class SyncStatusBanner extends ConsumerWidget {
       loading: () => const SizedBox.shrink(),
       error: (e, st) => const SizedBox.shrink(),
       data: (syncState) {
-        if (syncState.isOnline && !syncState.hasPendingData && !syncState.hasError) {
+        if (syncState.isOnline &&
+            !syncState.hasPendingData &&
+            !syncState.hasError) {
           return const SizedBox.shrink();
         }
         final n = syncState.pendingCount;
@@ -48,7 +50,10 @@ class SyncStatusBanner extends ConsumerWidget {
         } else {
           return const SizedBox.shrink();
         }
-        return Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: banner);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: banner,
+        );
       },
     );
   }

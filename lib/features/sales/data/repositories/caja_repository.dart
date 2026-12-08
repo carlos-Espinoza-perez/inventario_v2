@@ -20,7 +20,9 @@ class CajaRepository {
 
   Future<CajaSesione> abrirCaja({double montoInicial = 0}) async {
     try {
-      final sesion = await _db.salesDao.abrirCajaActual(montoInicial: montoInicial);
+      final sesion = await _db.salesDao.abrirCajaActual(
+        montoInicial: montoInicial,
+      );
       RemoteLogger.info(
         'Caja abierta',
         module: 'caja',

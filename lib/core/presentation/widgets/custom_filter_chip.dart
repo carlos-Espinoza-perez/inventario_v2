@@ -20,7 +20,9 @@ class CustomFilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = activeColor ?? AppColors.primary;
-    final bgColor = isSelected ? color.withValues(alpha: 0.1) : AppColors.surface;
+    final bgColor = isSelected
+        ? color.withValues(alpha: 0.1)
+        : AppColors.surface;
     final borderColor = isSelected ? color : AppColors.border;
     final textColor = isSelected ? color : AppColors.textSecondary;
 

@@ -32,7 +32,10 @@ class CustomStatusBadge extends StatelessWidget {
       } else if (s == 'pendiente' || s == 'en proceso' || s == 'espera') {
         statusColor = AppColors.warningDark;
         statusBg = AppColors.warningLight;
-      } else if (s == 'anulado' || s == 'cancelado' || s == 'inactivo' || s == 'error') {
+      } else if (s == 'anulado' ||
+          s == 'cancelado' ||
+          s == 'inactivo' ||
+          s == 'error') {
         statusColor = AppColors.errorDark;
         statusBg = AppColors.errorLight;
       } else {
@@ -46,10 +49,7 @@ class CustomStatusBadge extends StatelessWidget {
         horizontal: AppSpacing.s12,
         vertical: AppSpacing.s4,
       ),
-      decoration: BoxDecoration(
-        color: statusBg,
-        borderRadius: AppBorders.r8,
-      ),
+      decoration: BoxDecoration(color: statusBg, borderRadius: AppBorders.r8),
       child: Text(
         status,
         style: AppTypography.labelSmall.copyWith(color: statusColor),

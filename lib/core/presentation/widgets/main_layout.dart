@@ -60,14 +60,18 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
             // Progreso de sincronización discreto (no tapa contenido).
             SizedBox(
               height: 2,
-              child: syncState.isLoading ? const LinearProgressIndicator(minHeight: 2) : null,
+              child: syncState.isLoading
+                  ? const LinearProgressIndicator(minHeight: 2)
+                  : null,
             ),
             const SyncStatusBanner(),
             Expanded(child: widget.child),
           ],
         ),
       ),
-      bottomNavigationBar: isKeyboardOpen ? null : BottomAppBarDashboard(location: widget.location),
+      bottomNavigationBar: isKeyboardOpen
+          ? null
+          : BottomAppBarDashboard(location: widget.location),
     );
   }
 }

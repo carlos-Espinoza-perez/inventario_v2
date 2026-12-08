@@ -31,7 +31,9 @@ class CustomCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: AppBorders.r16,
-        border: isOutlined ? Border.all(color: AppColors.border) : Border.all(color: AppColors.border.withValues(alpha: 0.5)),
+        border: isOutlined
+            ? Border.all(color: AppColors.border)
+            : Border.all(color: AppColors.border.withValues(alpha: 0.5)),
         boxShadow: isOutlined ? null : AppShadows.subtle,
       ),
       child: Material(
@@ -39,10 +41,7 @@ class CustomCard extends StatelessWidget {
         child: InkWell(
           borderRadius: AppBorders.r16,
           onTap: onTap,
-          child: Padding(
-            padding: padding,
-            child: child,
-          ),
+          child: Padding(padding: padding, child: child),
         ),
       ),
     );

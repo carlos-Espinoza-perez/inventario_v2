@@ -37,14 +37,18 @@ class CustomButton extends StatelessWidget {
       if (forceTextColor != null) {
         textColor = forceTextColor!;
       } else {
-        textColor = color.computeLuminance() > 0.5 ? AppColors.textPrimary : AppColors.textInverse;
+        textColor = color.computeLuminance() > 0.5
+            ? AppColors.textPrimary
+            : AppColors.textInverse;
       }
     }
 
     final Color borderColor = color;
     final OutlinedBorder shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(borderRadius),
-      side: isOutlined ? BorderSide(color: borderColor, width: 1.5) : BorderSide.none,
+      side: isOutlined
+          ? BorderSide(color: borderColor, width: 1.5)
+          : BorderSide.none,
     );
 
     Widget content = isLoading
@@ -80,20 +84,21 @@ class CustomButton extends StatelessWidget {
     if (isOutlined) {
       buttonWidget = OutlinedButton(
         onPressed: isLoading ? null : onPressed,
-        style: OutlinedButton.styleFrom(
-          splashFactory: InkRipple.splashFactory,
-          foregroundColor: color,
-          side: BorderSide(color: borderColor, width: 1.5),
-          shape: shape,
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 24),
-        ).copyWith(
-          overlayColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.pressed)) {
-              return color.withValues(alpha: 0.1);
-            }
-            return null;
-          }),
-        ),
+        style:
+            OutlinedButton.styleFrom(
+              splashFactory: InkRipple.splashFactory,
+              foregroundColor: color,
+              side: BorderSide(color: borderColor, width: 1.5),
+              shape: shape,
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 24),
+            ).copyWith(
+              overlayColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.pressed)) {
+                  return color.withValues(alpha: 0.1);
+                }
+                return null;
+              }),
+            ),
         child: content,
       );
     } else {
