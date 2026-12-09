@@ -80,7 +80,14 @@ flutter_launcher_icons:
   android: true
   ios: true
   remove_alpha_ios: true
-  image_path: "assets/images/Logo-512.png"
+  image_path: "assets/images/logo_full_1024.png"
+  adaptive_icon_background: "#F0FDFA"
+  adaptive_icon_foreground: "assets/images/logo_foreground.png"
+  web:
+    generate: true
+    image_path: "assets/images/logo_full_1024.png"
+    background_color: "#F0FDFA"
+    theme_color: "#0F766E"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
