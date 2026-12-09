@@ -72,6 +72,32 @@ class AppLogger {
     );
   }
 
+  static final _emailRe = RegExp(
+    r'([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})',
+  );
+  static final _jwtRe = RegExp(
+    r'eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}',
+  );
+  static final _bearerRe = RegExp(
+    r'(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}',
+    caseSensitive: false,
+  );
+  static final _secretKvRe = RegExp(
+    r'''(["']?(?:password|contrase(?:ñ|n)a|token|access_token|refresh_token|apikey|api_key|authorization)["']?\s*[:=]\s*)(["']?)[^\s,"'}]+["']?''',
+    caseSensitive: false,
+  );
+
+  /// Quita de un texto de log lo que no debe quedar escrito: correos
+  /// (se deja la inicial y el dominio), tokens JWT, `Bearer ...` y valores
+  /// de campos como password o token.
+  static String redactSecrets(String text) {
+    return text
+        .replaceAllMapped(_jwtRe, (_) => '[jwt]')
+        .replaceAllMapped(_bearerRe, (m) => '${m[1]}[oculto]')
+        .replaceAllMapped(_secretKvRe, (m) => '${m[1]}[oculto]')
+        .replaceAllMapped(_emailRe, (m) => '${m[1]}***@${m[2]}');
+  }
+
   static void debug(String message, [Object? error, StackTrace? stackTrace]) {
     _instance._log(LogLevel.debug, message, error, stackTrace);
   }
@@ -105,8 +131,9 @@ class AppLogger {
       logLine.write('\n$stackTrace');
     }
 
-    final formattedLine = logLine.toString();
-    debugPrint(formattedLine);
+    final formattedLine = redactSecrets(logLine.toString());
+    // En release no se imprime en logcat (cualquiera con adb lo lee).
+    if (!kReleaseMode) debugPrint(formattedLine);
     _appendMemory('$formattedLine\n');
     _writeToFile('$formattedLine\n');
   }

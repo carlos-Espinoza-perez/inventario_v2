@@ -136,7 +136,8 @@ class VoiceSessionController extends StateNotifier<VoiceSessionState> {
     if (!ok) {
       state = state.copyWith(
         phase: VoicePhase.idle,
-        error: 'No se pudo acceder al micrófono. Revisá los permisos.',
+        error:
+            'No se pudo usar el micrófono. Actívalo en Ajustes > Aplicaciones > Permisos.',
       );
       return;
     }

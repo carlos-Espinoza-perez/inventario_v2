@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:inventario_v2/core/db/app_database.dart';
 import 'package:inventario_v2/core/db/daos/auth_dao.dart';
+import 'package:inventario_v2/core/utils/offline_login_throttle.dart';
 import 'package:inventario_v2/core/utils/password_hasher.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -11,6 +12,10 @@ class AuthRepository {
   final AuthDao _authDao;
 
   AuthRepository(this._supabase, this._db) : _authDao = _db.authDao;
+
+  /// Compartido por todas las instancias: el límite no se reinicia al
+  /// reconstruir el repositorio.
+  static final OfflineLoginThrottle offlineThrottle = OfflineLoginThrottle();
 
   Future<void> createCompanyAndUser({
     required String nombre,
@@ -92,9 +97,23 @@ class AuthRepository {
   }
 
   Future<void> signInOffline(String email, String password) async {
+    final wait = offlineThrottle.secondsToWait(email);
+    if (wait > 0) {
+      throw Exception(
+        'Demasiados intentos. Espera $wait segundos para volver a intentar.',
+      );
+    }
+
+    // Solo usuarios activos: un empleado desactivado o eliminado no puede
+    // entrar sin conexión con la contraseña que dejó guardada.
     final user =
         await (_db.select(_db.usuarios)
-              ..where((tbl) => tbl.correo.equals(email))
+              ..where(
+                (tbl) =>
+                    tbl.correo.equals(email) &
+                    tbl.estado.equals(true) &
+                    tbl.fechaEliminacion.isNull(),
+              )
               ..limit(1))
             .getSingleOrNull();
 
@@ -114,8 +133,10 @@ class AuthRepository {
     );
 
     if (!isPasswordValid) {
+      offlineThrottle.recordFailure(email);
       throw Exception('Contraseña incorrecta.');
     }
+    offlineThrottle.recordSuccess(email);
 
     const storage = FlutterSecureStorage();
     await storage.write(key: 'active_user_id', value: user.id);

@@ -10,6 +10,7 @@ import 'package:inventario_v2/core/providers/supabase_provider.dart';
 import 'package:inventario_v2/core/utils/error_handler.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/auth_provider.dart';
 import 'package:inventario_v2/features/auth/presentation/providers/authorization_provider.dart';
+import 'package:inventario_v2/features/auth/presentation/widgets/privacy_actions.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:inventario_v2/core/providers/auto_sync_provider.dart';
@@ -211,6 +212,26 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const SizedBox(height: 12),
+                    const DsSectionHeader('Privacidad'),
+                    const SizedBox(height: 8),
+                    _ProfileRow(
+                      key: const ValueKey('up_privacy'),
+                      icon: Icons.privacy_tip_outlined,
+                      title: 'Política de privacidad',
+                      subtitle: 'Qué datos usamos y para qué',
+                      onTap: () => openPrivacyPolicy(context),
+                    ),
+                    _ProfileRow(
+                      key: const ValueKey('up_delete_account'),
+                      icon: Icons.person_remove_outlined,
+                      title: 'Eliminar mi cuenta',
+                      subtitle: 'Solicita borrar tu cuenta y tus datos',
+                      onTap: () => requestAccountDeletion(
+                        context,
+                        ref.read(supabaseClientProvider),
+                      ),
+                    ),
                     const SizedBox(height: 32),
                     Center(
                       child: TextButton.icon(

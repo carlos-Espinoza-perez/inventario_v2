@@ -1,3 +1,4 @@
+import 'package:inventario_v2/core/presentation/widgets/hardware_permission_view.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_image_labeling/google_mlkit_image_labeling.dart';
@@ -139,7 +140,24 @@ class _MagicCameraScreenState extends State<MagicCameraScreen> {
     _initializeCamera();
   }
 
+  bool _cameraDenied = false;
+  bool _cameraFailed = false;
+
   Future<void> _initializeCamera() async {
+    try {
+      await _openCamera();
+    } on CameraException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _cameraDenied = e.code.toLowerCase().contains('accessdenied');
+        _cameraFailed = !_cameraDenied;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _cameraFailed = true);
+    }
+  }
+
+  Future<void> _openCamera() async {
     final cameras = await availableCameras();
     final camera = cameras.firstWhere(
       (c) => c.lensDirection == CameraLensDirection.back,
@@ -266,6 +284,20 @@ class _MagicCameraScreenState extends State<MagicCameraScreen> {
   @override
   Widget build(BuildContext context) {
     // 1. Si no está lista, mostramos carga
+    if (_cameraDenied || _cameraFailed) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: HardwarePermissionView(
+          title: _cameraDenied
+              ? 'Falta el permiso de cámara'
+              : 'No se pudo usar la cámara',
+          message: _cameraDenied
+              ? 'La cámara se usa solo para tomar fotos de productos. '
+                    'Actívala en los ajustes de la app.'
+              : 'Cierra otras apps que usen la cámara e inténtalo de nuevo.',
+        ),
+      );
+    }
     if (_controller == null || !_controller!.value.isInitialized) {
       return const Scaffold(
         backgroundColor: AppColors.bgInverse,

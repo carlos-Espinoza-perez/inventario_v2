@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:inventario_v2/core/presentation/widgets/hardware_permission_view.dart';
 import 'package:inventario_v2/core/theme/app_colors.dart';
 import 'package:inventario_v2/core/theme/app_typography.dart';
 
@@ -91,6 +92,7 @@ class _BarcodeCaptureScreenState extends State<BarcodeCaptureScreen> {
         children: [
           MobileScanner(
             controller: _controller,
+            errorBuilder: (context, error) => cameraErrorView(context, error),
             onDetect: (capture) {
               if (_isScanned) return;
               final List<Barcode> barcodes = capture.barcodes;
