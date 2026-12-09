@@ -632,7 +632,7 @@ void main() {
       // Catálogo como el de la tienda: varios pantalones y camisas.
       await producto('p-levi', 'Pantalón Levi', 520);
       await producto('p-jingo', 'Pantalón Jingo', 600);
-      await producto('p-jingo-rojo', 'Pantalón Jingo rojo', 0);
+      await producto('p-jingo-rojo', 'Pantalón Jingo rojo', 650);
       await producto('c-apolo', 'Camisa Apolo', 380);
       await producto('c-polo', 'camisa polo', 0);
       final session = await env.db.secretaryDao.createSession(
@@ -796,6 +796,90 @@ void main() {
       });
       final lineas = await items();
       expect(lineas.single.status, 'needs_review');
+    });
+
+    test('"Jingo" y luego "el rojo": gana el más específico', () async {
+      await dice('vendí tres pantalones Jingo');
+      await handler.handle('draft.create', {'tipo': 'venta'});
+      await handler.handle('draft.addItems', {
+        'items': [
+          {'nombre': 'Pantalón Jingo', 'cantidad': 3},
+        ],
+      });
+      // Solo "Jingo": hay Jingo y Jingo rojo, se pregunta.
+      expect((await items()).single.status, 'needs_review');
+
+      await dice('el rojo');
+      await handler.handle('draft.addItems', {
+        'items': [
+          {'nombre': 'Pantalón Jingo rojo', 'cantidad': 3},
+        ],
+      });
+      final lineas = await items();
+      expect(lineas, hasLength(1));
+      expect(lineas.single.productId, 'p-jingo-rojo');
+      expect(lineas.single.unitPrice, 650);
+    });
+
+    test('un itemId inventado se rechaza con error y no cambia nada', () async {
+      await dice('vendí dos pantalones Levi');
+      await handler.handle('draft.create', {'tipo': 'venta'});
+      await handler.handle('draft.addItems', {
+        'items': [
+          {'nombre': 'Pantalón Levi', 'cantidad': 2},
+        ],
+      });
+      final malo = await handler.handle('draft.updateItem', {
+        'itemId': 'id-inventado',
+        'cantidad': 3,
+      });
+      expect(malo!['status'], 'error');
+      expect((await items()).single.quantity, 2);
+
+      // Por nombre sí se puede, y devuelve la tabla real.
+      final bueno = await handler.handle('draft.updateItem', {
+        'nombre': 'Levi',
+        'cantidad': 3,
+      });
+      expect(bueno!['status'], 'success');
+      expect((await items()).single.quantity, 3);
+
+      final quitado = await handler.handle('draft.removeItem', {
+        'nombre': 'Levi',
+      });
+      expect(((quitado!['data'] as Map)['items'] as List), isEmpty);
+    });
+
+    test('cliente mal dicho se guarda con el nombre real', () async {
+      await env.db
+          .into(env.db.clientes)
+          .insert(
+            ClientesCompanion.insert(
+              id: 'cli-carlos',
+              empresaId: SecretaryTestEnv.empresaId,
+              nombre: 'Carlos Espinoza',
+            ),
+          );
+      await dice('venta a crédito para Carlos Espinosa');
+      final res = await handler.handle('draft.create', {
+        'tipo': 'venta',
+        'clienteNombre': 'Carlos Espinosa',
+        'saleType': 'Fiado',
+      });
+      final draft = await env.db.secretaryDao.getActiveDraftForSession(
+        sessionId,
+      );
+      expect(draft!.metaJson, contains('Carlos Espinoza'));
+      expect((res!['data'] as Map).containsKey('avisos'), isFalse);
+
+      // Cliente que no existe: se avisa que sería nuevo.
+      final nuevo = await handler.handle('draft.setHeader', {
+        'clienteNombre': 'Zacarías Inventado',
+      });
+      expect(
+        ((nuevo!['data'] as Map)['avisos'] as List).single,
+        contains('nuevo'),
+      );
     });
   });
 }

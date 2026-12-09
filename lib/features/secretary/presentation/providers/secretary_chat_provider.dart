@@ -136,19 +136,6 @@ class SecretaryChatNotifier extends StateNotifier<SecretaryChatState> {
         unawaited(repo.touchMemoriesUsed([for (final m in memories) m.id]));
       }
 
-      final systemPrompt = SystemPromptBuilder().build(
-        context: context,
-        prefs: prefs,
-        sessionSummary: session?.summary,
-        memories: memories,
-        voiceMode: voiceMode,
-      );
-      final messages = <SecMessage>[
-        SecMessage.system(systemPrompt),
-        for (final m in history) SecMessage(role: m.role, content: m.content),
-      ];
-
-      final engine = _ref.read(secretaryEngineProvider);
       final draftHandler = DraftToolHandler(
         engine: _ref.read(draftEngineProvider),
         db: _ref.read(driftDatabaseProvider),
@@ -156,6 +143,22 @@ class SecretaryChatNotifier extends StateNotifier<SecretaryChatState> {
         context: context,
         defaultBodegaId: prefs.defaultBodegaId,
       );
+      final systemPrompt = SystemPromptBuilder().build(
+        context: context,
+        prefs: prefs,
+        sessionSummary: session?.summary,
+        memories: memories,
+        voiceMode: voiceMode,
+        // El modelo no recuerda las herramientas de turnos anteriores: se le
+        // da la tabla real del borrador abierto, con sus itemId.
+        activeDraftSummary: await draftHandler.activeDraftSummary(),
+      );
+      final messages = <SecMessage>[
+        SecMessage.system(systemPrompt),
+        for (final m in history) SecMessage(role: m.role, content: m.content),
+      ];
+
+      final engine = _ref.read(secretaryEngineProvider);
       final buffer = StringBuffer();
       TurnCompleted? completed;
 

@@ -136,23 +136,20 @@ class DraftEngine {
             selected?.nombre ??
             (candidates.isNotEmpty ? candidates.first.nombre : raw.nombre);
         final head = ProductMention.head(reference);
-        final named =
-            selected != null &&
-            ProductMention.isNamedIn(selected.nombre, userText);
-        if (!named && head.isNotEmpty) {
+        if (head.isNotEmpty) {
           final siblings = (await loadCatalog())
               .where((p) => ProductMention.head(p.nombre) == head)
               .toList();
           final pool = siblings.length > 1 ? siblings : candidates;
-          final mentioned = pool
-              .where((p) => ProductMention.isNamedIn(p.nombre, userText))
-              .toList();
-          if (mentioned.length == 1) {
-            selected = mentioned.first;
+          final pick = ProductMention.pick([
+            for (final p in pool) p.nombre,
+          ], userText);
+          if (pick.chosen != null) {
+            selected = pool[pick.chosen!];
             candidates = const [];
-          } else if (mentioned.length > 1) {
+          } else if (pick.options.isNotEmpty) {
             selected = null;
-            candidates = mentioned;
+            candidates = [for (final i in pick.options) pool[i]];
           } else if (pool.length > 1) {
             // Solo dijo el tipo: una línea por revisar con todas las
             // opciones, sin precio ni producto inventados.
@@ -380,6 +377,29 @@ class DraftEngine {
         metaJson: Value(meta.isEmpty ? null : jsonEncode(meta)),
       ),
     );
+  }
+
+  /// Busca el cliente por nombre (tolera errores de dictado: "Espinosa" ↔
+  /// "Espinoza"). Si hay uno solo devuelve su nombre real; si hay varios,
+  /// las opciones; si no hay, nada (sería un cliente nuevo).
+  Future<({String? name, List<String> options})> resolveClientName(
+    String query,
+    AssistantOperationalContext context,
+  ) async {
+    final r = await _resolver.resolveClient(
+      query,
+      empresaId: context.empresaId,
+    );
+    if (r.isResolved) {
+      return (name: r.selected!.nombre, options: const <String>[]);
+    }
+    if (r.isAmbiguous) {
+      return (
+        name: null,
+        options: <String>[for (final c in r.candidates) c.nombre],
+      );
+    }
+    return (name: null, options: const <String>[]);
   }
 
   Future<void> discard(String draftId) {

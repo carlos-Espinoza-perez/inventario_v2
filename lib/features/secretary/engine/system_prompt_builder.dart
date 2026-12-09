@@ -10,6 +10,9 @@ class SystemPromptBuilder {
     String? sessionSummary,
     List<AiMemory> memories = const [],
     bool voiceMode = false,
+
+    /// Borrador abierto de la conversación (con itemId), si lo hay.
+    String? activeDraftSummary,
   }) {
     final buffer = StringBuffer();
 
@@ -92,6 +95,16 @@ class SystemPromptBuilder {
     );
     buffer.writeln();
     buffer.writeln('REGISTRO DE ENTRADAS Y VENTAS (borradores):');
+    buffer.writeln(
+      '- REGLA DE ORO: cuando el usuario quiera registrar una venta o '
+      'entrada (aunque falten datos), tu PRIMERA acción es llamar a '
+      'draft__create (si no hay BORRADOR ACTIVO) y luego draft__addItems con '
+      'lo que dijo. NUNCA preguntes ni listes productos antes: la tabla ya '
+      'marca lo ambiguo y la herramienta te devuelve las preguntas. Si el '
+      'usuario contesta una aclaración y no hay borrador, créalo ahora. '
+      'NUNCA digas "registré", "agregué" o "voy a registrar" si en este '
+      'turno no llamaste a una herramienta de borrador.',
+    );
     buffer.writeln(
       '- Para registrar una entrada de productos o una venta: crea un '
       'borrador con draft__create y agrega los ítems con draft__addItems '
@@ -243,6 +256,19 @@ class SystemPromptBuilder {
       buffer.writeln();
       buffer.writeln('RESUMEN DE LA CONVERSACIÓN PREVIA:');
       buffer.writeln(sessionSummary.trim());
+    }
+
+    if (activeDraftSummary != null && activeDraftSummary.trim().isNotEmpty) {
+      buffer.writeln();
+      buffer.writeln(activeDraftSummary.trim());
+      buffer.writeln(
+        'Esta es la tabla real que ve el usuario. Para cambiar o quitar un '
+        'ítem usa su itemId con draft__updateItem / draft__removeItem; para '
+        '"otro más" usa draft__updateItem con la cantidad actual + 1; para '
+        'resolver un ítem POR REVISAR usa el productoId de la opción '
+        'elegida. No crees otro borrador. Cuenta lo que quedó leyendo el '
+        'resultado de la herramienta, nunca lo supongas.',
+      );
     }
 
     return buffer.toString();
