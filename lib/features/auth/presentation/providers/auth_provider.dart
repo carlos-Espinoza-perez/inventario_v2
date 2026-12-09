@@ -222,7 +222,7 @@ class AuthController extends _$AuthController {
       final db = ref.read(driftDatabaseProvider);
       final repo = AuthRepository(supabase, db);
 
-      AppLogger.info('[Auth] Iniciando registro: $correo');
+      AppLogger.info('[Auth] Iniciando registro');
 
       final authResponse = await supabase.auth.signUp(
         email: correo,
@@ -354,12 +354,35 @@ class AuthController extends _$AuthController {
     final userId = _sesionActiva?.usuario.id;
     final empresaId = _sesionActiva?.empresa.id;
     try {
-      await supabase.auth.signOut();
+      // supabase_flutter borra la sesión local antes de avisar al servidor.
+      // Sin conexión ese aviso falla, pero eso no debe impedir cerrar la
+      // sesión en el teléfono (antes dejaba al usuario "atrapado").
+      try {
+        await supabase.auth.signOut().timeout(const Duration(seconds: 6));
+      } catch (e, st) {
+        AppLogger.warn(
+          '[Auth] El servidor no confirmó el cierre; la sesión local se cerró',
+          e,
+          st,
+        );
+      }
 
       const storage = FlutterSecureStorage();
       await storage.delete(key: 'active_user_id');
 
       await db.authDao.clearSesion();
+
+      // El historial del asistente (conversaciones, borradores y trazas con
+      // datos del negocio) no debe quedar para el siguiente usuario.
+      try {
+        await db.secretaryDao.clearAllChatData();
+      } catch (e, st) {
+        AppLogger.warn(
+          '[Auth] No se pudo limpiar el historial del asistente',
+          e,
+          st,
+        );
+      }
 
       RemoteLogger.info(
         'Logout exitoso',

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:inventario_v2/core/presentation/widgets/hardware_permission_view.dart';
 
 import 'package:inventario_v2/core/db/models/product_catalog_models.dart';
 import 'package:inventario_v2/features/inventory/data/providers/codigo_producto_provider.dart';
@@ -85,7 +86,10 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
       body: Stack(
         children: [
           if (_isScanning)
-            MobileScanner(onDetect: _onDetect)
+            MobileScanner(
+              onDetect: _onDetect,
+              errorBuilder: (context, error) => cameraErrorView(context, error),
+            )
           else
             Container(
               decoration: const BoxDecoration(

@@ -39,14 +39,29 @@ jobs:
           echo "storeFile=keystore.jks" >> android/key.properties
           echo "--- Verificando keystore ---"
           ls -lh android/app/keystore.jks
-          cat android/key.properties
 
-      - name: Crear .env
-        # SOLO valores publicables: el .env se empaqueta como asset dentro del
-        # APK. Nunca incluir service_role ni la key de OpenAI (viven como
-        # secretos del servidor / Edge Functions).
+      - name: Preparar configuración pública
+        # SOLO valores publicables (URL y anon key de Supabase, parámetros del
+        # asistente). Se pasan con --dart-define-from-file y NO se empaquetan
+        # como asset: el .env del APK queda vacío. Nunca incluir service_role
+        # ni la key de OpenAI (viven como secretos del servidor).
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
+          OPENAI_TEMPERATURE: ${{ secrets.OPENAI_TEMPERATURE }}
+          OPENAI_MAX_TOKENS: ${{ secrets.OPENAI_MAX_TOKENS }}
+          ASSISTANT_MAX_REACT_ITERATIONS: ${{ secrets.ASSISTANT_MAX_REACT_ITERATIONS }}
+          ASSISTANT_HISTORY_TURNS: ${{ secrets.ASSISTANT_HISTORY_TURNS }}
         run: |
-          printf "SUPABASE_URL=${{ secrets.SUPABASE_URL }}\nSUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}\nOPENAI_MODEL=${{ secrets.OPENAI_MODEL }}\nOPENAI_TEMPERATURE=${{ secrets.OPENAI_TEMPERATURE }}\nOPENAI_MAX_TOKENS=${{ secrets.OPENAI_MAX_TOKENS }}\nASSISTANT_MAX_REACT_ITERATIONS=${{ secrets.ASSISTANT_MAX_REACT_ITERATIONS }}\nASSISTANT_HISTORY_TURNS=${{ secrets.ASSISTANT_HISTORY_TURNS }}\n" > .env
+          : > .env
+          python3 - <<'PYEOF'
+          import json, os
+          keys = ["SUPABASE_URL", "SUPABASE_ANON_KEY", "OPENAI_MODEL", "OPENAI_TEMPERATURE",
+                  "OPENAI_MAX_TOKENS", "ASSISTANT_MAX_REACT_ITERATIONS", "ASSISTANT_HISTORY_TURNS"]
+          data = {k: os.environ.get(k, "") for k in keys if os.environ.get(k)}
+          json.dump(data, open("env.json", "w"))
+          PYEOF
 
       - name: Instalar dependencias Flutter
         run: flutter pub get
@@ -66,7 +81,18 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
           KEYSTORE_PATH: ${{ github.workspace }}/android/app/keystore.jks
-        run: flutter build apk --release --split-per-abi
+        run: >
+          flutter build apk --release --split-per-abi
+          --obfuscate --split-debug-info=build/symbols
+          --dart-define-from-file=env.json
+
+      - name: Guardar símbolos de depuración
+        # Permiten leer stack traces de un APK ofuscado. Artefacto privado.
+        uses: actions/upload-artifact@v4
+        with:
+          name: simbolos-${{ steps.version.outputs.version_name }}
+          path: build/symbols
+          retention-days: 90
 
       - name: Renombrar APK (arm64-v8a)
         run: |
@@ -96,6 +122,7 @@ jobs:
           APK_NAME=${{ steps.version.outputs.apk_name }}
           REPO=${{ github.repository }}
           APK_URL="https://github.com/${REPO}/releases/download/${TAG}/${APK_NAME}"
+          APK_SHA256=$(sha256sum "build/app/outputs/flutter-apk/${APK_NAME}" | cut -d' ' -f1)
           PUBLISHED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
           python3 - <<PYEOF
@@ -126,6 +153,7 @@ jobs:
               "versionCode": int("${VERSION_CODE}"),
               "minRequiredVersionCode": min_required,
               "apkUrl": "${APK_URL}",
+              "sha256": "${APK_SHA256}",
               "releaseNotes": release_notes,
               "forceUpdate": force_update,
               "publishedAt": "${PUBLISHED_AT}"

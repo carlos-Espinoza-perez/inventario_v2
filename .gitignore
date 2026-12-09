@@ -72,3 +72,6 @@ supabase/.temp/
 *.keystore
 key.properties
 android/key.properties
+
+# Config pública para --dart-define-from-file (generada en CI)
+env.json

@@ -7,20 +7,28 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/services/app_logger.dart';
+import 'core/services/secure_session_storage.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLogger().init();
   AppLogger.info('=== Aplicación Iniciada en main() ===');
 
-  // Cargar variables de entorno
-  await dotenv.load(fileName: ".env");
+  // Configuración: --dart-define-from-file (builds de release) o .env
+  // (desarrollo local). El .env es opcional: en release viaja vacío.
+  await dotenv.load(fileName: ".env", isOptional: true);
 
   await Supabase.initialize(
     url: AppConstants.supabaseUrl,
     anonKey: AppConstants.supabaseAnonKey,
-    authOptions: const FlutterAuthClientOptions(
+    authOptions: FlutterAuthClientOptions(
       authFlowType: AuthFlowType.pkce,
+      // Tokens en el Keystore de Android, no en SharedPreferences.
+      localStorage: SecureSessionStorage(
+        persistSessionKey: SecureSessionStorage.keyForUrl(
+          AppConstants.supabaseUrl,
+        ),
+      ),
     ),
   );
 

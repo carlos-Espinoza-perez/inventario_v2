@@ -348,6 +348,20 @@ class SecretaryDao extends BaseDao with _$SecretaryDaoMixin {
         .getSingleOrNull();
   }
 
+  /// Borra todo lo del asistente guardado en el teléfono (conversaciones,
+  /// mensajes, trazas, borradores y memorias). Nada de esto se sincroniza.
+  /// Se llama al cerrar sesión. Las preferencias de voz se conservan.
+  Future<void> clearAllChatData() async {
+    await transaction(() async {
+      await delete(chatTurnTraces).go();
+      await delete(chatMessages).go();
+      await delete(secretaryDraftItems).go();
+      await delete(secretaryDrafts).go();
+      await delete(aiMemories).go();
+      await delete(chatSessions).go();
+    });
+  }
+
   Stream<SecretaryDraft?> watchDraft(String draftId) {
     return (select(
       secretaryDrafts,

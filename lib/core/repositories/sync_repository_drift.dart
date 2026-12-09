@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:inventario_v2/core/db/app_database.dart';
 import 'package:inventario_v2/core/services/app_logger.dart';
@@ -291,8 +292,11 @@ class SyncRepository {
       _subscribe(
         'usuarios',
         'usuario',
-        (j) =>
-            _db.into(_db.usuarios).insertOnConflictUpdate(_usuarioFromJson(j)),
+        (j) async => _db
+            .into(_db.usuarios)
+            .insertOnConflictUpdate(
+              _usuarioFromJson(j, activeUserId: await _activeUserId()),
+            ),
       ),
       _subscribe(
         'bodegas',
@@ -420,7 +424,11 @@ class SyncRepository {
     await _pull(
       'usuarios',
       'usuario',
-      (j) => _db.into(_db.usuarios).insertOnConflictUpdate(_usuarioFromJson(j)),
+      (j) async => _db
+          .into(_db.usuarios)
+          .insertOnConflictUpdate(
+            _usuarioFromJson(j, activeUserId: await _activeUserId()),
+          ),
       forceFull: forceFull,
     );
     await _pull(
@@ -1541,7 +1549,9 @@ class SyncRepository {
     'nombre_completo': r.nombreCompleto,
     'correo': r.correo,
     // password_hash no se sincroniza: Supabase Auth maneja la autenticación principal
-    'pin_offline': r.pinOffline,
+    // El PIN solo viaja si este teléfono lo tiene (el de otros usuarios no se
+    // descarga, y mandarlo vacío borraría el del servidor).
+    if (r.pinOffline != null) 'pin_offline': r.pinOffline,
     'bodega_default_id': r.bodegaDefaultId,
     'usuario_registro_id': r.usuarioRegistroId,
     'estado': r.estado,
@@ -1854,15 +1864,44 @@ class SyncRepository {
         ),
         syncStatus: const Value('synced'),
       );
-  UsuariosCompanion _usuarioFromJson(Map<String, dynamic> j) =>
+  /// Usuario con sesión en este teléfono. Solo su credencial offline se
+  /// guarda aquí.
+  Future<String?> _activeUserId() async {
+    try {
+      return await const FlutterSecureStorage().read(key: 'active_user_id');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// El hash de contraseña y el PIN de los demás usuarios de la empresa no
+  /// se guardan en este teléfono: solo los del usuario activo, que son los
+  /// que necesita para entrar sin conexión. Así un teléfono robado o un
+  /// empleado curioso no se lleva las credenciales de los demás.
+  UsuariosCompanion _usuarioFromJson(
+    Map<String, dynamic> j, {
+    String? activeUserId,
+  }) {
+    final isActive = activeUserId != null && _text(j['id']) == activeUserId;
+    return _usuarioCompanion(j, keepCredentials: isActive);
+  }
+
+  UsuariosCompanion _usuarioCompanion(
+    Map<String, dynamic> j, {
+    required bool keepCredentials,
+  }) =>
       UsuariosCompanion.insert(
         id: _text(j['id']) ?? '',
         empresaId: _text(j['empresa_id']) ?? '',
         rolId: _text(j['rol_id']) ?? '',
         nombreCompleto: _text(j['nombre_completo']) ?? 'Sin nombre',
         correo: Value(_text(j['correo'])),
-        passwordHash: Value(_text(j['password_hash'])),
-        pinOffline: Value(_text(j['pin_offline'])),
+        passwordHash: keepCredentials
+            ? Value(_text(j['password_hash']))
+            : const Value.absent(),
+        pinOffline: keepCredentials
+            ? Value(_text(j['pin_offline']))
+            : const Value.absent(),
         usuarioRegistroId: const Value(null),
         bodegaDefaultId: Value(_text(j['bodega_default_id'])),
         estado: Value(_bool(j['estado'])),

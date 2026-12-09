@@ -89,6 +89,7 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
 
     await for (final progress in _service.downloadApk(
       info.apkUrl,
+      expectedSha256: info.sha256,
       onComplete: (file) async {
         state = state.copyWith(
           status: UpdateStatus.readyToInstall,

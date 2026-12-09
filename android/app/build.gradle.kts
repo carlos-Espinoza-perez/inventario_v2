@@ -50,7 +50,7 @@ android {
     defaultConfig {
         applicationId = "com.inventario.pos"
         minSdk = flutter.minSdkVersion
-        targetSdk = 35
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -75,6 +75,14 @@ android {
         }
 
         release {
+            // En CI nunca se firma con la llave de debug: un APK así no
+            // actualizaría a los instalados y no sirve para Play Store.
+            // En local sin llaves se permite para poder probar el release.
+            if (!hasReleaseKeys && System.getenv("CI") != null) {
+                throw GradleException(
+                    "Faltan las llaves de firma de release (key.properties o KEY_* en el entorno)."
+                )
+            }
             signingConfig = if (hasReleaseKeys) {
                 signingConfigs.getByName("release")
             } else {
