@@ -67,6 +67,21 @@ void main() {
             nombre: 'Carlos Espinoza',
           ),
         );
+    // Como en el teléfono real: varios clientes llamados Carlos.
+    for (final (id, nombre) in [
+      ('cli-c1', 'Carlos'),
+      ('cli-c2', 'Carlos Iván'),
+    ]) {
+      await env.db
+          .into(env.db.clientes)
+          .insert(
+            ClientesCompanion.insert(
+              id: id,
+              empresaId: SecretaryTestEnv.empresaId,
+              nombre: nombre,
+            ),
+          );
+    }
   });
 
   tearDown(() => env.tearDown());
@@ -213,6 +228,17 @@ void main() {
       'Vendí un pantalón Levi y dos camisas Apolo',
       'quita las camisas',
       '¿cuánto va el total?',
+    ]),
+    skip: skip,
+    timeout: t,
+  );
+
+  test(
+    'H. Conversación real: varios Carlos, dos pantalones, fiado',
+    () => escenario('H. Carlos ambiguo + fiado', [
+      'registro 90 para Carlos le vendí dos pantalones Jingle',
+      'fue a Carlos y le vendí un pantalón Levi, bueno fueron dos y fueron fiados',
+      'Carlos Espinoza',
     ]),
     skip: skip,
     timeout: t,

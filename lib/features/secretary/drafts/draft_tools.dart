@@ -215,29 +215,76 @@ class DraftToolHandler {
   /// Nombre de cliente listo para guardar + avisos para el asistente. Un
   /// nombre mal dicho ("Carlos Espinosa") se cambia por el real ("Carlos
   /// Espinoza") para no crear un cliente duplicado al confirmar la venta.
-  Future<({String? name, List<String> avisos})> _canonicalClient(
-    String? raw,
-  ) async {
+  Future<
+    ({String? name, String? pending, List<String> options, List<String> avisos})
+  >
+  _canonicalClient(String? raw) async {
     final name = raw?.trim() ?? '';
-    if (name.isEmpty) return (name: null, avisos: const <String>[]);
+    if (name.isEmpty) {
+      return (
+        name: null,
+        pending: null,
+        options: const <String>[],
+        avisos: const <String>[],
+      );
+    }
     final r = await _engine.resolveClientName(name, context);
-    if (r.name != null) return (name: r.name, avisos: const <String>[]);
+    if (r.name != null) {
+      return (
+        name: r.name,
+        pending: null,
+        options: const <String>[],
+        avisos: const <String>[],
+      );
+    }
     if (r.options.isNotEmpty) {
       return (
         name: null,
+        pending: name,
+        options: r.options,
         avisos: [
           '¿Cuál cliente es "$name"? Opciones: ${r.options.join(', ')}. '
-              'Pregunta al usuario; no se guardó cliente todavía.',
+              'El borrador queda SIN cliente hasta que el usuario elija: '
+              'pregúntale y luego usa draft__setHeader con el nombre elegido. '
+              'NO digas que ya quedó a nombre de nadie.',
         ],
       );
     }
     return (
       name: name,
+      pending: null,
+      options: const <String>[],
       avisos: [
         'No hay ningún cliente llamado "$name"; al confirmar se crearía '
             'como cliente nuevo. Avísale al usuario y confirma el nombre.',
       ],
     );
+  }
+
+  /// Aplica cliente y tipo de venta a un borrador (nuevo o ya abierto) y
+  /// devuelve la tabla real con avisos, para que el asistente cuente lo que
+  /// de verdad quedó guardado.
+  Future<Map<String, dynamic>> _applyHeader(
+    String draftId,
+    Map<String, dynamic> params, {
+    String? bodegaId,
+  }) async {
+    final cliente = await _canonicalClient(params['clienteNombre'] as String?);
+    await _engine.setHeader(
+      draftId,
+      bodegaId: bodegaId,
+      clienteNombre: cliente.name,
+      clientePendiente: cliente.pending,
+      clienteOpciones: cliente.options,
+      saleType: params['saleType'] as String?,
+      descripcion: params['descripcion'] as String?,
+    );
+    lastDraftId = draftId;
+    final state = await _getState({'draftId': draftId});
+    if (cliente.avisos.isEmpty) return state;
+    final data = Map<String, dynamic>.from(state['data'] as Map);
+    data['avisos'] = cliente.avisos;
+    return {...state, 'data': data};
   }
 
   Future<Map<String, dynamic>> _create(Map<String, dynamic> params) async {
@@ -257,7 +304,7 @@ class DraftToolHandler {
     // tipo en esta conversación, se sigue con ese.
     final open = await _db.secretaryDao.getActiveDraftForSession(sessionId);
     if (open != null && open.draftType == tipo) {
-      final state = await _getState({'draftId': open.id});
+      final state = await _applyHeader(open.id, params);
       return {
         ...state,
         'reutilizado': true,
@@ -268,27 +315,19 @@ class DraftToolHandler {
             'draft__addItems solo productos nuevos.',
       };
     }
-    final cliente = await _canonicalClient(params['clienteNombre'] as String?);
     final draft = await _engine.createDraft(
       draftType: tipo,
       sessionId: sessionId,
       bodegaId: bodegaId,
-      clienteNombre: cliente.name,
       saleType: params['saleType'] as String?,
       descripcion: params['descripcion'] as String?,
     );
-    lastDraftId = draft.id;
+    final state = await _applyHeader(draft.id, params);
     return {
-      'status': 'success',
-      'data': {
-        'draftId': draft.id,
-        'tipo': tipo,
-        'bodegaId': bodegaId,
-        if (cliente.avisos.isNotEmpty) 'avisos': cliente.avisos,
-        'nota':
-            'Borrador creado. El usuario ve la tabla en pantalla y debe '
-            'confirmar manualmente para ejecutar.',
-      },
+      ...state,
+      'nota':
+          'Borrador creado. El usuario ve la tabla en pantalla y debe '
+          'confirmar manualmente para ejecutar.',
     };
   }
 
@@ -451,21 +490,7 @@ class DraftToolHandler {
     if (bodegaId != null && !context.canAccessWarehouse(bodegaId)) {
       return {'status': 'error', 'error': 'No tenés acceso a esa bodega.'};
     }
-    final cliente = await _canonicalClient(params['clienteNombre'] as String?);
-    await _engine.setHeader(
-      draftId,
-      bodegaId: bodegaId,
-      clienteNombre: cliente.name,
-      saleType: params['saleType'] as String?,
-      descripcion: params['descripcion'] as String?,
-    );
-    return {
-      'status': 'success',
-      'data': {
-        'draftId': draftId,
-        if (cliente.avisos.isNotEmpty) 'avisos': cliente.avisos,
-      },
-    };
+    return _applyHeader(draftId, params, bodegaId: bodegaId);
   }
 
   /// Texto para el prompt con el borrador abierto de la conversación. Las
@@ -481,7 +506,9 @@ class DraftToolHandler {
     final b = StringBuffer(
       'BORRADOR ACTIVO (${draft.draftType}, draftId ${draft.id}'
       '${meta['clienteNombre'] != null ? ', cliente ${meta['clienteNombre']}' : ''}'
-      '${meta['saleType'] != null ? ', ${meta['saleType']}' : ''}):\n',
+      '${meta['saleType'] != null ? ', ${meta['saleType']}' : ''}'
+      '${meta['clientePendiente'] != null ? ', CLIENTE SIN ELEGIR: "${meta['clientePendiente']}" es ambiguo (${(meta['clienteOpciones'] as List?)?.join(', ')})' : ''}'
+      '${meta['clienteNombre'] == null && meta['clientePendiente'] == null ? ', SIN CLIENTE' : ''}):\n',
     );
     if (items.isEmpty) b.writeln('  (tabla vacía)');
     for (final i in items) {

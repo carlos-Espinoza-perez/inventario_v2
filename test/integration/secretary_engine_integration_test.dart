@@ -329,7 +329,9 @@ void main() {
         rawItems: const [RawDraftItem(nombre: 'Camisa Blanca', cantidad: 4)],
         context: env.context,
       );
-      final errores = await engine().validate(draft.id);
+      final errores = await env.container
+          .read(draftEngineProvider)
+          .validate(draft.id);
       expect(errores.join(' '), contains('bodega'));
     });
 
@@ -414,7 +416,9 @@ void main() {
         rawItems: const [RawDraftItem(nombre: 'Gorra Roja', cantidad: 1)],
         context: env.context,
       );
-      final errores = await engine().validate(draft.id);
+      final errores = await env.container
+          .read(draftEngineProvider)
+          .validate(draft.id);
       expect(errores.join(' '), contains('cliente'));
     });
 
@@ -881,5 +885,58 @@ void main() {
         contains('nuevo'),
       );
     });
+
+    test(
+      'varios "Carlos" + reenvío con fiado: no queda al contado sin cliente',
+      () async {
+        for (final (id, nombre) in [
+          ('c1', 'Carlos'),
+          ('c2', 'Carlos Iván'),
+          ('c3', 'Carlos Espinoza'),
+        ]) {
+          await env.db
+              .into(env.db.clientes)
+              .insert(
+                ClientesCompanion.insert(
+                  id: id,
+                  empresaId: SecretaryTestEnv.empresaId,
+                  nombre: nombre,
+                ),
+              );
+        }
+        await dice('para Carlos le vendí dos pantalones');
+        final r1 = await handler.handle('draft.create', {
+          'tipo': 'venta',
+          'clienteNombre': 'Carlos',
+          'saleType': 'Contado',
+        });
+        expect(r1.toString(), contains('avisos'));
+
+        // Segundo mensaje: reutiliza el borrador pero DEBE aplicar "fiado".
+        await dice('fue a Carlos, fiado');
+        await handler.handle('draft.create', {
+          'tipo': 'venta',
+          'clienteNombre': 'Carlos',
+          'saleType': 'Fiado',
+        });
+        final draft = await env.db.secretaryDao.getActiveDraftForSession(
+          sessionId,
+        );
+        expect(draft!.metaJson, contains('Fiado'));
+        expect(draft.metaJson, contains('clientePendiente'));
+        final errores = await env.container
+            .read(draftEngineProvider)
+            .validate(draft.id);
+        expect(errores.join(' '), contains('elegir el cliente'));
+
+        // El usuario elige: se completa y el pendiente desaparece.
+        await handler.handle('draft.setHeader', {
+          'clienteNombre': 'Carlos Espinoza',
+        });
+        final listo = await env.db.secretaryDao.getDraftById(draft.id);
+        expect(listo!.metaJson, contains('"clienteNombre":"Carlos Espinoza"'));
+        expect(listo.metaJson, isNot(contains('clientePendiente')));
+      },
+    );
   });
 }

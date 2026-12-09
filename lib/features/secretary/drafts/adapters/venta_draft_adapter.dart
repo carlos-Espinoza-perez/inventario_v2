@@ -42,6 +42,11 @@ class VentaDraftAdapter implements DraftTypeAdapter {
     if (saleType == 'Fiado' && clienteNombre.isEmpty) {
       errors.add('Para venta al fiado falta el nombre del cliente.');
     }
+    final pendiente = (meta['clientePendiente'] as String?)?.trim() ?? '';
+    if (pendiente.isNotEmpty && clienteNombre.isEmpty) {
+      final opts = (meta['clienteOpciones'] as List?)?.join(', ') ?? '';
+      errors.add('Falta elegir el cliente "$pendiente" ($opts).');
+    }
     if (items.any((i) => (i.unitPrice ?? 0) <= 0)) {
       errors.add('Hay ítems sin precio de venta.');
     }

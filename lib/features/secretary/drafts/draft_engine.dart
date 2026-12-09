@@ -359,6 +359,8 @@ class DraftEngine {
     String? clienteNombre,
     String? saleType,
     String? descripcion,
+    String? clientePendiente,
+    List<String>? clienteOpciones,
   }) async {
     final draft = await _db.secretaryDao.getDraftById(draftId);
     if (draft == null) throw StateError('Borrador $draftId no existe.');
@@ -366,7 +368,16 @@ class DraftEngine {
     final meta = draft.metaJson != null
         ? Map<String, dynamic>.from(jsonDecode(draft.metaJson!))
         : <String, dynamic>{};
-    if (clienteNombre != null) meta['clienteNombre'] = clienteNombre;
+    if (clienteNombre != null) {
+      meta['clienteNombre'] = clienteNombre;
+      meta.remove('clientePendiente');
+      meta.remove('clienteOpciones');
+    }
+    if (clientePendiente != null) {
+      // El nombre dicho calza con varios clientes: no se adivina.
+      meta['clientePendiente'] = clientePendiente;
+      meta['clienteOpciones'] = clienteOpciones ?? const <String>[];
+    }
     if (saleType != null) meta['saleType'] = saleType;
     if (descripcion != null) meta['descripcion'] = descripcion;
 
