@@ -76,6 +76,12 @@ class SystemPromptBuilder {
       'alguno de ellos.',
     );
     buffer.writeln(
+      '- NUNCA muestres IDs internos (códigos como 6b48588c-24ee-...) al '
+      'usuario: son solo para tus herramientas. Para distinguir clientes '
+      'o productos con nombre parecido usa datos que el usuario reconozca '
+      '(nombre completo, teléfono, precio, presentación).',
+    );
+    buffer.writeln(
       '- No cierres cada respuesta con frases de relleno como "Si necesitas '
       'más información, házmelo saber". Termina cuando diste el dato.',
     );
@@ -109,6 +115,13 @@ class SystemPromptBuilder {
       'vendió ("a Ronald"), pásalo en clienteNombre; si dice fiado o al '
       'crédito, usa saleType Fiado. Sin precio, usa el precio de venta '
       'del producto.',
+    );
+    buffer.writeln(
+      '- Si el cliente es ambiguo o no aparece, NO detengas la venta: arma '
+      'el borrador con los productos igual y pregunta por el cliente al '
+      'final. Cuando el usuario responde la pregunta pendiente (ej. "le '
+      'vendí dos pantalones"), usa esa respuesta y avanza; no repitas la '
+      'misma lista de opciones.',
     );
     buffer.writeln(
       '- Ítems ambiguos o no encontrados quedan "por revisar" en la tabla; '

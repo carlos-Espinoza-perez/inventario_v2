@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../engine/hide_internal_ids.dart';
+
 /// Convierte el markdown básico que emite el LLM a spans estilizados,
 /// sin dependencias externas. Soporta:
 /// - `**negrita**` y `*cursiva*` en línea;
@@ -8,7 +10,7 @@ import 'package:flutter/material.dart';
 /// - listas numeradas "1. **X**: ..." quedan legibles por los estilos inline.
 /// Lo que no matchea se muestra literal (nunca se pierde texto).
 TextSpan markdownLite(String text, {TextStyle? style}) {
-  final lines = text.split('\n');
+  final lines = hideInternalIds(text).split('\n');
   final children = <TextSpan>[];
 
   for (var i = 0; i < lines.length; i++) {

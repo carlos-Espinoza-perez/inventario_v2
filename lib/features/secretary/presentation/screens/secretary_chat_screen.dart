@@ -166,175 +166,181 @@ class _SecretaryChatScreenState extends ConsumerState<SecretaryChatScreen>
       );
     }
 
-    if (voiceActive) {
-      // Modo voz: el HUD reemplaza la vista; PopScope cierra la sesión de
-      // voz con el gesto de volver en lugar de salir de la pantalla.
-      return PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) ref.read(voiceSessionProvider.notifier).stop();
-        },
-        child: const Scaffold(body: VoiceHud()),
-      );
-    }
+    // Modo voz: la barra de voz reemplaza al campo de texto y el chat sigue
+    // visible. PopScope cierra la voz con el gesto de volver en lugar de
+    // salir de la pantalla.
+    return PopScope(
+      canPop: !voiceActive,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) ref.read(voiceSessionProvider.notifier).stop();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.bgCanvas,
+        body: Column(
+          children: [
+            Expanded(
+              child: messagesAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: DsBanner(
+                    title: 'No se pudieron cargar los mensajes',
+                    message: '$e',
+                    tone: DsTone.danger,
+                    icon: Icons.error_outline,
+                  ),
+                ),
+                data: (messages) {
+                  _scrollToBottom();
+                  final showStreaming = chatState.streamingText.isNotEmpty;
+                  final showThinking = chatState.isSending && !showStreaming;
+                  final itemCount =
+                      messages.length +
+                      (showStreaming ? 1 : 0) +
+                      (showThinking ? 1 : 0);
 
-    return Scaffold(
-      backgroundColor: AppColors.bgCanvas,
-      body: Column(
-        children: [
-          Expanded(
-            child: messagesAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Padding(
-                padding: const EdgeInsets.all(16),
+                  if (itemCount == 0) {
+                    return _EmptyChatHint(
+                      onSuggestion: chatState.isSending ? null : _send,
+                    );
+                  }
+
+                  return ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    itemCount: itemCount,
+                    itemBuilder: (context, index) {
+                      if (index < messages.length) {
+                        final m = messages[index];
+                        if (m.contentType == 'draft_card' &&
+                            m.draftId != null) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (m.content.trim().isNotEmpty)
+                                _MessageBubble(
+                                  content: m.content,
+                                  isUser: false,
+                                ),
+                              DraftTableCard(draftId: m.draftId!),
+                            ],
+                          );
+                        }
+                        return _MessageBubble(
+                          content: m.content,
+                          isUser: m.role == 'user',
+                        );
+                      }
+                      if (showStreaming) {
+                        return _MessageBubble(
+                          content: chatState.streamingText,
+                          isUser: false,
+                        );
+                      }
+                      return _ThinkingIndicator(tool: chatState.runningTool);
+                    },
+                  );
+                },
+              ),
+            ),
+            if (chatState.error != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: DsBanner(
-                  title: 'No se pudieron cargar los mensajes',
-                  message: '$e',
+                  title: 'No se pudo enviar',
+                  message: chatState.error!,
                   tone: DsTone.danger,
                   icon: Icons.error_outline,
                 ),
               ),
-              data: (messages) {
-                _scrollToBottom();
-                final showStreaming = chatState.streamingText.isNotEmpty;
-                final showThinking = chatState.isSending && !showStreaming;
-                final itemCount =
-                    messages.length +
-                    (showStreaming ? 1 : 0) +
-                    (showThinking ? 1 : 0);
-
-                if (itemCount == 0) {
-                  return _EmptyChatHint(
-                    onSuggestion: chatState.isSending ? null : _send,
-                  );
-                }
-
-                return ListView.builder(
-                  controller: _scrollController,
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  itemCount: itemCount,
-                  itemBuilder: (context, index) {
-                    if (index < messages.length) {
-                      final m = messages[index];
-                      if (m.contentType == 'draft_card' && m.draftId != null) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (m.content.trim().isNotEmpty)
-                              _MessageBubble(content: m.content, isUser: false),
-                            DraftTableCard(draftId: m.draftId!),
-                          ],
-                        );
-                      }
-                      return _MessageBubble(
-                        content: m.content,
-                        isUser: m.role == 'user',
-                      );
-                    }
-                    if (showStreaming) {
-                      return _MessageBubble(
-                        content: chatState.streamingText,
-                        isUser: false,
-                      );
-                    }
-                    return _ThinkingIndicator(tool: chatState.runningTool);
-                  },
-                );
-              },
-            ),
-          ),
-          if (chatState.error != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: DsBanner(
-                title: 'No se pudo enviar',
-                message: chatState.error!,
-                tone: DsTone.danger,
-                icon: Icons.error_outline,
-              ),
-            ),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.bgSurface,
-              border: Border(top: BorderSide(color: AppColors.borderDefault)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const ValueKey('sc_input'),
-                        controller: _inputController,
-                        minLines: 1,
-                        maxLines: 4,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => _send(),
-                        decoration: InputDecoration(
-                          hintText: 'Escribe o toca el micrófono…',
-                          filled: true,
-                          fillColor: AppColors.bgSurfaceMuted,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 12,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(28),
-                            borderSide: BorderSide.none,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(28),
-                            borderSide: BorderSide.none,
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(28),
-                            borderSide: BorderSide(
-                              color: AppColors.bgBrand,
-                              width: 1.5,
+            if (voiceActive)
+              const VoiceBar()
+            else
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.bgSurface,
+                  border: Border(
+                    top: BorderSide(color: AppColors.borderDefault),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: const ValueKey('sc_input'),
+                            controller: _inputController,
+                            minLines: 1,
+                            maxLines: 4,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => _send(),
+                            decoration: InputDecoration(
+                              hintText: 'Escribe o toca el micrófono…',
+                              filled: true,
+                              fillColor: AppColors.bgSurfaceMuted,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 12,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(28),
+                                borderSide: BorderSide.none,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(28),
+                                borderSide: BorderSide.none,
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(28),
+                                borderSide: BorderSide(
+                                  color: AppColors.bgBrand,
+                                  width: 1.5,
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: IconButton.filledTonal(
-                        key: const ValueKey('sc_voz'),
-                        tooltip: 'Hablar con el asistente',
-                        style: IconButton.styleFrom(
-                          backgroundColor: AppColors.bgBrandSubtle,
-                          foregroundColor: AppColors.iconBrand,
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: IconButton.filledTonal(
+                            key: const ValueKey('sc_voz'),
+                            tooltip: 'Hablar con el asistente',
+                            style: IconButton.styleFrom(
+                              backgroundColor: AppColors.bgBrandSubtle,
+                              foregroundColor: AppColors.iconBrand,
+                            ),
+                            onPressed: chatState.isSending
+                                ? null
+                                : () => ref
+                                      .read(voiceSessionProvider.notifier)
+                                      .start(handsFree: true),
+                            icon: const Icon(Icons.mic_none),
+                          ),
                         ),
-                        onPressed: chatState.isSending
-                            ? null
-                            : () => ref
-                                  .read(voiceSessionProvider.notifier)
-                                  .start(handsFree: true),
-                        icon: const Icon(Icons.mic_none),
-                      ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: IconButton.filled(
+                            key: const ValueKey('sc_enviar'),
+                            tooltip: 'Enviar',
+                            onPressed: chatState.isSending ? null : _send,
+                            icon: const Icon(Icons.send_outlined),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: IconButton.filled(
-                        key: const ValueKey('sc_enviar'),
-                        tooltip: 'Enviar',
-                        onPressed: chatState.isSending ? null : _send,
-                        icon: const Icon(Icons.send_outlined),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

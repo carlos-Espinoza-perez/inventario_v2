@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inventario_v2/features/secretary/engine/hide_internal_ids.dart';
 import 'package:inventario_v2/features/secretary/voice/secretary_transcriber.dart';
 import 'package:inventario_v2/features/secretary/voice/secretary_tts.dart';
 
@@ -31,5 +32,31 @@ void main() {
       'quiero ver el stock',
     );
     expect(SecretaryTranscriber.joinSegments('hola', ''), 'hola');
+  });
+
+  group('hideInternalIds', () {
+    test('quita IDs entre paréntesis de la lista de clientes', () {
+      const txt =
+          '- **Carlos** (ID: 7ba0ecb0-37cb-4a7e-9632-1a3865d466e8)\n'
+          '- **Carlos Espinoza** (ID:\n6b48588c-24ee-422e-8d7c-2d1210a932e7)';
+      expect(hideInternalIds(txt), '- **Carlos**\n- **Carlos Espinoza**');
+    });
+
+    test('quita IDs sueltos y deja el resto igual', () {
+      expect(
+        hideInternalIds(
+          'Producto id: 6b48588c-24ee-422e-8d7c-2d1210a932e7, precio C\$ 520.00.',
+        ),
+        'Producto, precio C\$ 520.00.',
+      );
+      expect(hideInternalIds('Sin códigos aquí.'), 'Sin códigos aquí.');
+    });
+
+    test('toSpeakable no lee IDs', () {
+      expect(
+        toSpeakable('Carlos (ID: 7ba0ecb0-37cb-4a7e-9632-1a3865d466e8)'),
+        isNot(contains('7ba0')),
+      );
+    });
   });
 }

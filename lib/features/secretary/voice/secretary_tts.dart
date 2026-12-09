@@ -1,5 +1,7 @@
 import 'package:flutter_tts/flutter_tts.dart';
 
+import '../engine/hide_internal_ids.dart';
+
 /// TTS del secretario. Igual al del assistant viejo pero con velocidad
 /// configurable desde las preferencias (AiPreferences.ttsRate).
 class SecretaryTts {
@@ -59,7 +61,7 @@ class SecretaryTts {
 /// Convierte el markdown del chat en texto para leer en voz alta: sin
 /// asteriscos, viñetas ni encabezados, y con montos en córdobas legibles.
 String toSpeakable(String text) {
-  var out = text;
+  var out = hideInternalIds(text);
   // Enlaces [texto](url) → texto.
   out = out.replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^)]*\)'), (m) => m[1]!);
   // Código, negritas, cursivas y tachados.
