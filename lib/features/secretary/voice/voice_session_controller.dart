@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventario_v2/core/db/app_database.dart';
 import 'package:inventario_v2/core/services/app_logger.dart';
@@ -40,7 +42,13 @@ class VoiceSessionState {
   final bool handsFree;
   final String? error;
 
+  /// El micrófono ya está grabando de verdad. Entre el fin de la respuesta
+  /// y este momento lo que se dice se pierde, así que la barra muestra
+  /// "Un momento…" hasta entonces.
+  final bool micReady;
+
   const VoiceSessionState({
+    this.micReady = false,
     this.active = false,
     this.phase = VoicePhase.idle,
     this.partialText = '',
@@ -57,8 +65,10 @@ class VoiceSessionState {
     bool? handsFree,
     String? error,
     bool clearError = false,
+    bool? micReady,
   }) {
     return VoiceSessionState(
+      micReady: micReady ?? this.micReady,
       active: active ?? this.active,
       phase: phase ?? this.phase,
       partialText: partialText ?? this.partialText,
@@ -93,12 +103,21 @@ class VoiceSessionController extends StateNotifier<VoiceSessionState> {
   VoiceSessionController(this._ref) : super(const VoiceSessionState()) {
     _transcriber.onPartialResult = (partial) {
       if (state.active && state.phase == VoicePhase.listening) {
-        state = state.copyWith(partialText: partial);
+        state = state.copyWith(partialText: partial, micReady: true);
+      }
+    };
+    _transcriber.onReady = () {
+      if (state.active && state.phase == VoicePhase.listening) {
+        state = state.copyWith(micReady: true);
+        // Vibración corta: "ya puedes hablar", sin mirar la pantalla.
+        HapticFeedback.mediumImpact();
       }
     };
     _transcriber.onSoundLevel = (level) {
       if (state.active && state.phase == VoicePhase.listening) {
-        state = state.copyWith(soundLevel: level);
+        // Si llega audio, el micrófono ya graba aunque el aviso de estado
+        // del motor no haya llegado.
+        state = state.copyWith(soundLevel: level, micReady: true);
       }
     };
   }
@@ -183,6 +202,7 @@ class VoiceSessionController extends StateNotifier<VoiceSessionState> {
         partialText: '',
         soundLevel: 0,
         clearError: true,
+        micReady: false,
       );
 
       final text = await _transcriber.listen(pauseFor: _pauseFor);
@@ -226,7 +246,7 @@ class VoiceSessionController extends StateNotifier<VoiceSessionState> {
       }
       // Pausa corta antes de volver a abrir el micrófono: evita que el
       // final del TTS se cuele como entrada.
-      await Future.delayed(const Duration(milliseconds: 350));
+      await Future.delayed(const Duration(milliseconds: 150));
     }
   }
 

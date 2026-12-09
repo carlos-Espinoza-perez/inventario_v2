@@ -38,6 +38,11 @@ class SecretaryTranscriber {
   /// Parciales en vivo para el HUD.
   void Function(String partial)? onPartialResult;
 
+  /// El motor nativo ya está grabando (la primera vez en cada [listen]):
+  /// recién desde aquí se captan las palabras.
+  void Function()? onReady;
+  bool _readyNotified = false;
+
   /// Nivel de sonido (0-1 aprox) para animar el micrófono.
   void Function(double level)? onSoundLevel;
 
@@ -75,10 +80,15 @@ class SecretaryTranscriber {
     _committed = '';
     _current = '';
     _forceStop = false;
+    _readyNotified = false;
     _deadline = DateTime.now().add(listenFor);
 
     // SpeechToText es compartido: reasignamos los listeners en cada escucha.
     _stt.statusListener = (status) {
+      if (status == 'listening' && !_readyNotified && !_isDone) {
+        _readyNotified = true;
+        onReady?.call();
+      }
       if (status == 'done' || status == 'notListening') _onNativeEnd();
     };
     _stt.errorListener = (_) => _onNativeEnd();

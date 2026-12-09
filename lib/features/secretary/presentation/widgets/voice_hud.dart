@@ -25,7 +25,8 @@ class VoiceBar extends ConsumerWidget {
     final notifier = ref.read(voiceSessionProvider.notifier);
 
     final status = switch (voice.phase) {
-      VoicePhase.listening => 'Escuchando… toca el círculo para enviar',
+      VoicePhase.listening when !voice.micReady => 'Un momento…',
+      VoicePhase.listening => 'Te escucho · toca el círculo para enviar',
       VoicePhase.thinking =>
         runningTool != null ? 'Consultando datos…' : 'Pensando…',
       VoicePhase.speaking => 'Respondiendo · toca para interrumpir',
@@ -90,7 +91,11 @@ class VoiceBar extends ConsumerWidget {
                         key: const ValueKey('vb_orbe'),
                         onTap: notifier.tapMic,
                         child: _VoiceOrb(
-                          phase: voice.phase,
+                          phase:
+                              voice.phase == VoicePhase.listening &&
+                                  !voice.micReady
+                              ? VoicePhase.thinking
+                              : voice.phase,
                           level: voice.soundLevel,
                         ),
                       ),

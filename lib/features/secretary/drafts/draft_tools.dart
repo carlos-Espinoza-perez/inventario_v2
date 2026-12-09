@@ -210,6 +210,22 @@ class DraftToolHandler {
     if (bodegaId != null && !context.canAccessWarehouse(bodegaId)) {
       return {'status': 'error', 'error': 'No tenés acceso a esa bodega.'};
     }
+    // Una corrección ("los pantalones fueron tres") no debe abrir un
+    // borrador nuevo con todo repetido: si ya hay uno abierto del mismo
+    // tipo en esta conversación, se sigue con ese.
+    final open = await _db.secretaryDao.getActiveDraftForSession(sessionId);
+    if (open != null && open.draftType == tipo) {
+      final state = await _getState({'draftId': open.id});
+      return {
+        ...state,
+        'reutilizado': true,
+        'nota':
+            'Ya hay un borrador abierto de este tipo y se sigue con ese. '
+            'NO vuelvas a agregar lo que ya está en items: para cambiar '
+            'cantidad o precio usa draft__updateItem; agrega con '
+            'draft__addItems solo productos nuevos.',
+      };
+    }
     final draft = await _engine.createDraft(
       draftType: tipo,
       sessionId: sessionId,

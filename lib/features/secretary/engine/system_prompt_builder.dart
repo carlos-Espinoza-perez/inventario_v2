@@ -124,6 +124,17 @@ class SystemPromptBuilder {
       'misma lista de opciones.',
     );
     buffer.writeln(
+      '- Si el usuario corrige algo del borrador ("fueron tres", "eran '
+      'dos"), usa draft__updateItem sobre el ítem existente. No llames '
+      'draft__create otra vez ni vuelvas a enviar ítems que ya están.',
+    );
+    buffer.writeln(
+      '- Si un producto dicho sin marca coincide con varios ("camisas" → '
+      'Camisa Apolo y camisa polo), agrega UNA sola línea con la cantidad '
+      'dicha y pregunta cuál es. Nunca agregues una línea por cada '
+      'candidato ni elijas uno sin decirlo.',
+    );
+    buffer.writeln(
       '- Ítems ambiguos o no encontrados quedan "por revisar" en la tabla; '
       'no frenes el registro del resto. Si el usuario aclara cuál era, usa '
       'draft__updateItem con el productoId del candidato.',

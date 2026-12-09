@@ -508,6 +508,22 @@ void main() {
       expect((data['items'] as List), hasLength(1));
     });
 
+    test('una corrección no abre un segundo borrador', () async {
+      final primero = await handler.handle('draft.create', {'tipo': 'entrada'});
+      await handler.handle('draft.addItems', {
+        'items': [
+          {'nombre': 'Camisa Blanca', 'cantidad': 1, 'costoUnitario': 5},
+        ],
+      });
+      final segundo = await handler.handle('draft.create', {'tipo': 'entrada'});
+      expect(segundo!['reutilizado'], isTrue);
+      expect(
+        (segundo['data'] as Map)['draftId'],
+        (primero!['data'] as Map)['draftId'],
+      );
+      expect(((segundo['data'] as Map)['items'] as List), hasLength(1));
+    });
+
     test('bodega no permitida se rechaza desde la tool', () async {
       final res = await handler.handle('draft.create', {
         'tipo': 'entrada',
