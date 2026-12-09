@@ -7,6 +7,7 @@ import 'package:inventario_v2/features/secretary/domain/models/assistant_operati
 import 'package:uuid/uuid.dart';
 
 import 'adapters/draft_type_adapter.dart';
+import 'product_mention.dart';
 
 /// Ítem crudo tal como llega del dictado o del LLM.
 class RawDraftItem {
@@ -90,13 +91,30 @@ class DraftEngine {
     /// [duplicatesOut].
     bool skipDuplicates = false,
     List<String>? duplicatesOut,
+
+    /// Lo que el usuario dijo para armar este borrador. Si viene, un
+    /// producto solo se elige cuando el usuario lo nombró ("pantalones
+    /// Levi"); si solo dijo el tipo ("tres pantalones") la línea queda por
+    /// revisar con todos los de ese tipo, en vez de que el modelo adivine o
+    /// agregue uno por cada parecido.
+    String? userText,
+
+    /// Líneas existentes que se corrigieron en lugar de duplicarse.
+    List<String>? updatedOut,
   }) async {
     final draft = await _db.secretaryDao.getDraftById(draftId);
     if (draft == null) throw StateError('Borrador $draftId no existe.');
     final adapter = _adapterFor(draft.draftType);
     final existing = skipDuplicates
-        ? await _db.secretaryDao.getDraftItems(draftId)
-        : const <SecretaryDraftItem>[];
+        ? [...await _db.secretaryDao.getDraftItems(draftId)]
+        : <SecretaryDraftItem>[];
+    List<Producto>? catalog;
+    Future<List<Producto>> loadCatalog() async => catalog ??= [
+      for (final c in await _db.inventoryDao.getCatalogItems(
+        empresaId: context.empresaId,
+      ))
+        c.producto,
+    ];
 
     final inserted = <SecretaryDraftItem>[];
     for (final raw in rawItems) {
@@ -107,6 +125,44 @@ class DraftEngine {
         empresaId: context.empresaId,
       );
 
+      Producto? selected = resolution.isResolved ? resolution.selected : null;
+      List<Producto> candidates = resolution.isAmbiguous
+          ? resolution.candidates
+          : const [];
+      String proposedName = raw.nombre;
+
+      if (userText != null && userText.trim().isNotEmpty) {
+        final reference =
+            selected?.nombre ??
+            (candidates.isNotEmpty ? candidates.first.nombre : raw.nombre);
+        final head = ProductMention.head(reference);
+        final named =
+            selected != null &&
+            ProductMention.isNamedIn(selected.nombre, userText);
+        if (!named && head.isNotEmpty) {
+          final siblings = (await loadCatalog())
+              .where((p) => ProductMention.head(p.nombre) == head)
+              .toList();
+          final pool = siblings.length > 1 ? siblings : candidates;
+          final mentioned = pool
+              .where((p) => ProductMention.isNamedIn(p.nombre, userText))
+              .toList();
+          if (mentioned.length == 1) {
+            selected = mentioned.first;
+            candidates = const [];
+          } else if (mentioned.length > 1) {
+            selected = null;
+            candidates = mentioned;
+          } else if (pool.length > 1) {
+            // Solo dijo el tipo: una línea por revisar con todas las
+            // opciones, sin precio ni producto inventados.
+            selected = null;
+            candidates = pool;
+            proposedName = reference.split(' ').first;
+          }
+        }
+      }
+
       String status;
       String? productId;
       String? resolvedName;
@@ -114,38 +170,102 @@ class DraftEngine {
       double? unitCost = raw.costoUnitario;
       double? unitPrice = raw.precioUnitario;
 
-      if (resolution.isResolved) {
-        final producto = resolution.selected!;
+      if (selected != null) {
+        final producto = selected;
         status = 'ready';
         productId = producto.id;
         resolvedName = producto.nombre;
+        if (unitPrice != null && unitPrice <= 0) unitPrice = null;
         unitCost ??= adapter.defaultUnitCost(producto);
         unitPrice ??= adapter.defaultUnitPrice(producto);
-        final repetido = existing.any(
-          (e) =>
-              e.productId == producto.id &&
-              e.quantity == raw.cantidad &&
-              (raw.precioUnitario == null || e.unitPrice == unitPrice) &&
-              (raw.costoUnitario == null || e.unitCost == unitCost),
-        );
-        if (repetido) {
-          duplicatesOut?.add(producto.nombre);
-          continue;
+
+        if (skipDuplicates) {
+          final same = existing
+              .where((e) => e.productId == producto.id)
+              .firstOrNull;
+          // Una línea por revisar del mismo tipo que tenía este producto
+          // entre sus opciones: el usuario aclaró cuál era.
+          final pending = same == null
+              ? existing.where((e) {
+                  if (e.status == 'ready' || e.candidatesJson == null) {
+                    return false;
+                  }
+                  final ids = (jsonDecode(e.candidatesJson!) as List).map(
+                    (c) => (c as Map)['id'],
+                  );
+                  return ids.contains(producto.id);
+                }).firstOrNull
+              : null;
+          final target = same ?? pending;
+          if (target != null) {
+            final unchanged =
+                same != null &&
+                same.quantity == raw.cantidad &&
+                (raw.precioUnitario == null || same.unitPrice == unitPrice) &&
+                (raw.costoUnitario == null || same.unitCost == unitCost);
+            if (unchanged) {
+              duplicatesOut?.add(producto.nombre);
+              continue;
+            }
+            // Reenviar un producto que ya está = corregirlo, no duplicarlo.
+            await updateItem(
+              target.id,
+              cantidad: raw.cantidad,
+              precioUnitario: raw.precioUnitario != null ? unitPrice : null,
+              costoUnitario: raw.costoUnitario != null ? unitCost : null,
+              productoId: same == null ? producto.id : null,
+            );
+            updatedOut?.add(producto.nombre);
+            final refreshed = await _db.secretaryDao.getDraftItems(draftId);
+            existing
+              ..clear()
+              ..addAll(refreshed);
+            continue;
+          }
         }
-      } else if (resolution.isAmbiguous) {
-        status = 'needs_review';
-        candidatesJson = jsonEncode([
-          for (final c in resolution.candidates.take(5))
-            {
-              'id': c.id,
-              'nombre': c.nombre,
-              'precioBase': c.precioBase,
-              'ultimoCosto': c.ultimoCosto,
-              'ultimoPrecioVenta': c.ultimoPrecioVenta,
-            },
-        ]);
       } else {
         status = 'needs_review';
+        unitPrice = null;
+        unitCost = raw.costoUnitario;
+        if (candidates.isNotEmpty) {
+          candidatesJson = jsonEncode([
+            for (final c in candidates.take(6))
+              {
+                'id': c.id,
+                'nombre': c.nombre,
+                'precioBase': c.precioBase,
+                'ultimoCosto': c.ultimoCosto,
+                'ultimoPrecioVenta': c.ultimoPrecioVenta,
+              },
+          ]);
+        }
+        if (skipDuplicates && candidates.isNotEmpty) {
+          // Ya hay una línea por revisar del mismo tipo (el modelo mandó
+          // "Pantalón Jingo" y luego "Pantalón Levi" por la misma frase):
+          // se usa esa en vez de abrir otra.
+          final head = ProductMention.head(candidates.first.nombre);
+          final pending = existing
+              .where(
+                (e) =>
+                    e.status != 'ready' &&
+                    e.candidatesJson != null &&
+                    ProductMention.head(e.proposedName) == head,
+              )
+              .firstOrNull;
+          if (pending != null) {
+            if (pending.quantity == raw.cantidad) {
+              duplicatesOut?.add(pending.proposedName);
+            } else {
+              await updateItem(pending.id, cantidad: raw.cantidad);
+              updatedOut?.add(pending.proposedName);
+              final refreshed = await _db.secretaryDao.getDraftItems(draftId);
+              existing
+                ..clear()
+                ..addAll(refreshed);
+            }
+            continue;
+          }
+        }
       }
 
       final item = await _db.secretaryDao.insertDraftItem(
@@ -153,7 +273,7 @@ class DraftEngine {
           id: const Uuid().v4(),
           draftId: draftId,
           productId: Value(productId),
-          proposedName: raw.nombre,
+          proposedName: proposedName,
           resolvedName: Value(resolvedName),
           quantity: raw.cantidad,
           unitCost: Value(unitCost),
@@ -163,6 +283,7 @@ class DraftEngine {
         ),
       );
       inserted.add(item);
+      existing.add(item);
     }
     return inserted;
   }

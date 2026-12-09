@@ -129,10 +129,23 @@ class SystemPromptBuilder {
       'draft__create otra vez ni vuelvas a enviar ítems que ya están.',
     );
     buffer.writeln(
-      '- Si un producto dicho sin marca coincide con varios ("camisas" → '
-      'Camisa Apolo y camisa polo), agrega UNA sola línea con la cantidad '
-      'dicha y pregunta cuál es. Nunca agregues una línea por cada '
-      'candidato ni elijas uno sin decirlo.',
+      '- En draft__addItems pasa el nombre TAL COMO LO DIJO el usuario '
+      '("pantalones", "camisas", "pantalones Levi"), sin completarlo ni '
+      'elegir marca por tu cuenta, y no busques el producto antes con '
+      'entity_resolver. El sistema decide si hay que preguntar: nunca '
+      'agregues una línea por cada producto parecido.',
+    );
+    buffer.writeln(
+      '- Si la respuesta de draft__addItems trae preguntarAlUsuario, tu '
+      'respuesta debe ser esas preguntas (cuál producto, con sus opciones y '
+      'precios) y nada más: espera a que el usuario conteste y entonces usa '
+      'draft__updateItem con el productoId elegido. No supongas la '
+      'respuesta ni muestres IDs.',
+    );
+    buffer.writeln(
+      '- Al terminar de armar, resume en pocas líneas lo que quedó en la '
+      'tabla (producto, cantidad, precio) leyendo el resultado real de las '
+      'tools, y di qué falta por aclarar.',
     );
     buffer.writeln(
       '- Ítems ambiguos o no encontrados quedan "por revisar" en la tabla; '

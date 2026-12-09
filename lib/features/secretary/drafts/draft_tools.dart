@@ -65,7 +65,12 @@ const List<SecToolDef> secretaryDraftTools = [
           'items': {
             'type': 'object',
             'properties': {
-              'nombre': {'type': 'string'},
+              'nombre': {
+                'type': 'string',
+                'description':
+                    'El producto tal como lo dijo el usuario ("pantalones", '
+                    '"pantalones Levi"). No lo completes ni elijas marca.',
+              },
               'cantidad': {'type': 'number'},
               'costoUnitario': {
                 'type': 'number',
@@ -267,25 +272,68 @@ class DraftToolHandler {
     }
 
     final duplicados = <String>[];
-    final inserted = await _engine.addItems(
+    final corregidos = <String>[];
+    await _engine.addItems(
       draftId: draftId,
       rawItems: rawList,
       context: context,
       skipDuplicates: true,
       duplicatesOut: duplicados,
+      userText: await _userTextForDraft(draftId),
+      updatedOut: corregidos,
     );
+
+    // Se devuelve el borrador completo: el modelo ve el resultado real
+    // (incluido lo que se unió o corrigió) y no lo vuelve a mandar.
+    final items = await _db.secretaryDao.getDraftItems(draftId);
+    final porRevisar = items.where((i) => i.status != 'ready').toList();
     return {
       'status': 'success',
       'data': {
         'draftId': draftId,
-        'items': [for (final i in inserted) _itemToMap(i)],
+        'items': [for (final i in items) _itemToMap(i)],
         if (duplicados.isNotEmpty) 'omitidosYaEstaban': duplicados,
-        if (duplicados.isNotEmpty)
-          'nota':
-              'Esos ítems ya estaban en el borrador y no se duplicaron. Para '
-              'cambiar la cantidad de uno usa draft__updateItem.',
+        if (corregidos.isNotEmpty) 'corregidos': corregidos,
+        if (porRevisar.isNotEmpty)
+          'preguntarAlUsuario': [
+            for (final i in porRevisar)
+              i.candidatesJson != null
+                  ? '¿Cuál ${i.proposedName.toLowerCase()} fue? Opciones: '
+                        '${(jsonDecode(i.candidatesJson!) as List).map((c) => (c as Map)['nombre']).join(', ')}.'
+                  : 'No encontré "${i.proposedName}" en el catálogo: '
+                        'pregunta cómo se llama.',
+          ],
+        'nota':
+            'Esta es la tabla completa. No reenvíes lo que ya está. Si hay '
+            'preguntarAlUsuario, haz esas preguntas tal cual y espera la '
+            'respuesta; luego usa draft__updateItem con el productoId '
+            'elegido.',
       },
     };
+  }
+
+  /// Lo que el usuario dijo para este borrador: sus mensajes desde que se
+  /// cerró la tarjeta de otro borrador (descartado o ejecutado). Así un
+  /// "Levi" de una venta anterior no elige producto en la nueva. Se usa el
+  /// orden de la conversación, no las horas, que no distinguen mensajes
+  /// pegados.
+  Future<String> _userTextForDraft(String draftId) async {
+    final messages = await _db.secretaryDao.getLastMessages(
+      sessionId,
+      limit: 60,
+    );
+    var start = 0;
+    for (var i = messages.length - 1; i >= 0; i--) {
+      final m = messages[i];
+      if (m.role != 'user' && m.draftId != null && m.draftId != draftId) {
+        start = i + 1;
+        break;
+      }
+    }
+    return [
+      for (final m in messages.skip(start))
+        if (m.role == 'user') m.content,
+    ].join('\n');
   }
 
   Future<Map<String, dynamic>> _updateItem(Map<String, dynamic> params) async {

@@ -595,4 +595,207 @@ void main() {
       expect(memorias, isEmpty);
     });
   });
+
+  group('G. Simulación de ventas reales (llamadas que hizo el modelo)', () {
+    late String sessionId;
+    late DraftToolHandler handler;
+
+    Future<void> producto(String id, String nombre, double precio) => env.db
+        .into(env.db.productos)
+        .insert(
+          ProductosCompanion.insert(
+            id: id,
+            empresaId: SecretaryTestEnv.empresaId,
+            categoriaId: const Value(SecretaryTestEnv.catRopaId),
+            nombre: nombre,
+            precioBase: Value(precio),
+            ultimoPrecioVenta: Value(precio),
+          ),
+        );
+
+    // El usuario habla: el mensaje queda guardado antes de las tools,
+    // igual que en la app.
+    Future<void> dice(String texto) => env.db.secretaryDao.appendMessage(
+      sessionId: sessionId,
+      role: 'user',
+      content: texto,
+    );
+
+    Future<List<SecretaryDraftItem>> items() async {
+      final draft = await env.db.secretaryDao.getActiveDraftForSession(
+        sessionId,
+      );
+      return env.db.secretaryDao.getDraftItems(draft!.id);
+    }
+
+    setUp(() async {
+      // Catálogo como el de la tienda: varios pantalones y camisas.
+      await producto('p-levi', 'Pantalón Levi', 520);
+      await producto('p-jingo', 'Pantalón Jingo', 600);
+      await producto('p-jingo-rojo', 'Pantalón Jingo rojo', 0);
+      await producto('c-apolo', 'Camisa Apolo', 380);
+      await producto('c-polo', 'camisa polo', 0);
+      final session = await env.db.secretaryDao.createSession(
+        title: 'Venta simulada',
+      );
+      sessionId = session.id;
+      handler = DraftToolHandler(
+        engine: env.container.read(draftEngineProvider),
+        db: env.db,
+        sessionId: sessionId,
+        context: env.context,
+      );
+    });
+
+    test('"tres pantalones y dos camisas" sin marca: 2 líneas que '
+        'preguntan, no una por cada parecido', () async {
+      await dice(
+        'quiero registrar una venta para Carlos le vendí tres pantalones '
+        'y dos camisas',
+      );
+      await handler.handle('draft.create', {
+        'tipo': 'venta',
+        'clienteNombre': 'Carlos',
+      });
+      // Exactamente lo que mandó el modelo en el teléfono.
+      await handler.handle('draft.addItems', {
+        'items': [
+          {'nombre': 'Pantalón Jingo', 'cantidad': 3, 'precioUnitario': 600},
+          {'nombre': 'Pantalón Levi', 'cantidad': 3, 'precioUnitario': 520},
+        ],
+      });
+      await handler.handle('draft.addItems', {
+        'items': [
+          {'nombre': 'Camisa Apolo', 'cantidad': 2, 'precioUnitario': 380},
+        ],
+      });
+      final res = await handler.handle('draft.addItems', {
+        'items': [
+          {'nombre': 'camisa polo', 'cantidad': 2, 'precioUnitario': 0},
+        ],
+      });
+
+      final lineas = await items();
+      expect(lineas, hasLength(2));
+      expect(lineas.every((i) => i.status == 'needs_review'), isTrue);
+      expect(lineas.map((i) => i.quantity), [3, 2]);
+      expect(lineas.every((i) => i.unitPrice == null), isTrue);
+      final preguntas = ((res!['data'] as Map)['preguntarAlUsuario'] as List)
+          .join(' ');
+      expect(preguntas, contains('Pantalón Levi'));
+      expect(preguntas, contains('Camisa Apolo'));
+      expect(preguntas, contains('camisa polo'));
+    });
+
+    test('el usuario aclara "los Levi": la línea se resuelve, no se '
+        'agrega otra', () async {
+      await dice('le vendí tres pantalones');
+      await handler.handle('draft.create', {'tipo': 'venta'});
+      await handler.handle('draft.addItems', {
+        'items': [
+          {'nombre': 'pantalones', 'cantidad': 3},
+        ],
+      });
+      await dice('fueron los Levi');
+      await handler.handle('draft.addItems', {
+        'items': [
+          {'nombre': 'Pantalón Levi', 'cantidad': 3},
+        ],
+      });
+      final lineas = await items();
+      expect(lineas, hasLength(1));
+      expect(lineas.single.productId, 'p-levi');
+      expect(lineas.single.status, 'ready');
+      expect(lineas.single.unitPrice, 520);
+    });
+
+    test('"pantalones Levy" (error de dictado) elige Levi directo', () async {
+      await dice('vendí dos pantalones Levy a Ronald');
+      await handler.handle('draft.create', {'tipo': 'venta'});
+      await handler.handle('draft.addItems', {
+        'items': [
+          {'nombre': 'pantalones Levi', 'cantidad': 2},
+        ],
+      });
+      final lineas = await items();
+      expect(lineas.single.productId, 'p-levi');
+      expect(lineas.single.quantity, 2);
+    });
+
+    test('"camisa polo" no se confunde con "Camisa Apolo"', () async {
+      await dice('vendí una camisa polo');
+      await handler.handle('draft.create', {'tipo': 'venta'});
+      await handler.handle('draft.addItems', {
+        'items': [
+          {'nombre': 'Camisa Apolo', 'cantidad': 1},
+          {'nombre': 'camisa polo', 'cantidad': 1},
+        ],
+      });
+      final lineas = await items();
+      expect(lineas, hasLength(1));
+      expect(lineas.single.productId, 'c-polo');
+    });
+
+    test('corrección "fueron tres" con todo reenviado: corrige, no '
+        'duplica', () async {
+      await dice('vendí un pantalón Levi y dos camisas Apolo');
+      await handler.handle('draft.create', {'tipo': 'venta'});
+      await handler.handle('draft.addItems', {
+        'items': [
+          {'nombre': 'Pantalón Levi', 'cantidad': 1, 'precioUnitario': 520},
+          {'nombre': 'Camisa Apolo', 'cantidad': 2, 'precioUnitario': 380},
+        ],
+      });
+      await dice('pantalones Levi fueron tres');
+      // El modelo vuelve a crear y reenvía todo (caso del teléfono).
+      await handler.handle('draft.create', {'tipo': 'venta'});
+      await handler.handle('draft.addItems', {
+        'items': [
+          {'nombre': 'Pantalón Levi', 'cantidad': 3, 'precioUnitario': 520},
+          {'nombre': 'Camisa Apolo', 'cantidad': 2, 'precioUnitario': 380},
+        ],
+      });
+      final lineas = await items();
+      expect(lineas, hasLength(2));
+      final levi = lineas.firstWhere((i) => i.productId == 'p-levi');
+      expect(levi.quantity, 3);
+      final apolo = lineas.firstWhere((i) => i.productId == 'c-apolo');
+      expect(apolo.quantity, 2);
+    });
+
+    test('un "Levi" de una venta anterior no elige producto en la '
+        'nueva', () async {
+      await dice('vendí un pantalón Levi');
+      await handler.handle('draft.create', {'tipo': 'venta'});
+      await handler.handle('draft.addItems', {
+        'items': [
+          {'nombre': 'Pantalón Levi', 'cantidad': 1},
+        ],
+      });
+      final primera = await env.db.secretaryDao.getActiveDraftForSession(
+        sessionId,
+      );
+      await env.container.read(draftEngineProvider).discard(primera!.id);
+      // Como en la app: la tarjeta del primer borrador quedó en el chat.
+      await env.db.secretaryDao.appendMessage(
+        sessionId: sessionId,
+        role: 'assistant',
+        content: 'Borrador listo.',
+        contentType: 'draft_card',
+        draftId: primera.id,
+      );
+      handler.lastDraftId = null;
+
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await dice('otra venta: dos pantalones');
+      await handler.handle('draft.create', {'tipo': 'venta'});
+      await handler.handle('draft.addItems', {
+        'items': [
+          {'nombre': 'Pantalón Levi', 'cantidad': 2},
+        ],
+      });
+      final lineas = await items();
+      expect(lineas.single.status, 'needs_review');
+    });
+  });
 }
