@@ -86,6 +86,10 @@ class VoiceSessionController extends StateNotifier<VoiceSessionState> {
   /// para que los loops pendientes no sigan corriendo.
   int _generation = 0;
 
+  /// El usuario tocó el círculo mientras hablaba: el loop vigente vuelve a
+  /// escuchar aunque manos libres esté apagado.
+  bool _bargeIn = false;
+
   VoiceSessionController(this._ref) : super(const VoiceSessionState()) {
     _transcriber.onPartialResult = (partial) {
       if (state.active && state.phase == VoicePhase.listening) {
@@ -158,8 +162,12 @@ class VoiceSessionController extends StateNotifier<VoiceSessionState> {
       case VoicePhase.listening:
         await _transcriber.stopListening();
       case VoicePhase.speaking:
+        // No abrir otro loop: el que está esperando el fin de la lectura
+        // sigue solo y vuelve a escuchar. Dos loops a la vez peleaban por
+        // el micrófono.
+        _bargeIn = true;
+        state = state.copyWith(phase: VoicePhase.listening);
         await _tts.stop();
-        await _listenLoop(_generation);
       case VoicePhase.idle:
         state = state.copyWith(clearError: true);
         await _listenLoop(_generation);
@@ -207,11 +215,12 @@ class VoiceSessionController extends StateNotifier<VoiceSessionState> {
         return;
       }
 
+      _bargeIn = false;
       state = state.copyWith(phase: VoicePhase.speaking);
       await _speakAndWait(reply);
       if (!mounted || gen != _generation || !state.active) return;
 
-      if (!state.handsFree) {
+      if (!state.handsFree && !_bargeIn) {
         state = state.copyWith(phase: VoicePhase.idle);
         return;
       }
@@ -226,9 +235,21 @@ class VoiceSessionController extends StateNotifier<VoiceSessionState> {
     final gen = _generation;
     var done = false;
     _tts.onSpeakComplete = () => done = true;
-    await _tts.speak(text);
+    // Red de seguridad: si el aviso de fin nunca llega, no quedarse pegado
+    // en "Respondiendo". La lectura se corta a ~320 caracteres, que a
+    // velocidad normal son unos 25 s.
+    final deadline = DateTime.now().add(
+      Duration(seconds: 8 + (text.length.clamp(0, 400) * 0.1).round()),
+    );
+    try {
+      await _tts.speak(text);
+    } catch (e, st) {
+      AppLogger.error('[Secretary][Voz] Error al leer la respuesta', e, st);
+      return;
+    }
     // Espera activa liviana: el plugin solo ofrece callback global.
     while (!done &&
+        DateTime.now().isBefore(deadline) &&
         mounted &&
         gen == _generation &&
         state.active &&

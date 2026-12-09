@@ -4,20 +4,36 @@ import '../engine/hide_internal_ids.dart';
 
 /// TTS del secretario. Igual al del assistant viejo pero con velocidad
 /// configurable desde las preferencias (AiPreferences.ttsRate).
+///
+/// Todas las instancias comparten un único motor: flutter_tts usa un solo
+/// canal y cada `FlutterTts()` nuevo le roba los avisos al anterior. Con dos
+/// instancias (pantalla de chat + modo voz) el modo voz se quedaba sin el
+/// aviso de fin y quedaba pegado en "Respondiendo".
 class SecretaryTts {
-  final FlutterTts _tts = FlutterTts();
+  static final FlutterTts _engine = FlutterTts();
+  static bool _engineReady = false;
+
+  /// Instancia que habló por última vez: recibe el aviso de fin.
+  static SecretaryTts? _speaker;
+
   bool _initialized = false;
   double _rate = 1.0;
 
+  /// Se llama cuando la lectura termina, se cancela o falla.
   void Function()? onSpeakComplete;
 
+  static void _notifyDone() => _speaker?.onSpeakComplete?.call();
+
   Future<void> initialize() async {
-    if (_initialized) return;
-    await _tts.setLanguage('es-ES');
-    await _applyRate();
-    await _tts.setVolume(1.0);
-    await _tts.setPitch(1.0);
-    _tts.setCompletionHandler(() => onSpeakComplete?.call());
+    if (!_engineReady) {
+      _engineReady = true;
+      await _engine.setLanguage('es-ES');
+      await _engine.setVolume(1.0);
+      await _engine.setPitch(1.0);
+      _engine.setCompletionHandler(_notifyDone);
+      _engine.setCancelHandler(_notifyDone);
+      _engine.setErrorHandler((_) => _notifyDone());
+    }
     _initialized = true;
   }
 
@@ -28,18 +44,28 @@ class SecretaryTts {
     if (_initialized) await _applyRate();
   }
 
-  Future<void> _applyRate() => _tts.setSpeechRate(0.5 * _rate);
+  Future<void> _applyRate() => _engine.setSpeechRate(0.5 * _rate);
 
   Future<void> speak(String text) async {
     await initialize();
-    await _tts.stop();
-    await _tts.speak(_speakShort(toSpeakable(text)));
+    await _engine.stop();
+    // El motor es compartido: cada instancia aplica su propia velocidad.
+    await _applyRate();
+    _speaker = this;
+    await _engine.speak(_speakShort(toSpeakable(text)));
   }
 
-  Future<void> stop() => _tts.stop();
+  Future<void> stop() async {
+    if (_speaker == this) await _engine.stop();
+  }
 
+  /// Solo corta la lectura propia: cerrar la pantalla de chat no debe
+  /// callar al modo voz.
   void dispose() {
-    _tts.stop();
+    if (_speaker == this) {
+      _engine.stop();
+      _speaker = null;
+    }
   }
 
   // Las respuestas largas se cortan en la última oración completa que
