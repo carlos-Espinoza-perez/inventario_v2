@@ -18,9 +18,23 @@ class RegistrarVentaUseCase {
 
   RegistrarVentaUseCase(this._ref);
 
+  Future<List<ExistingClientMatch>> buscarClientesSimilares(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return const [];
+    final db = _ref.read(driftDatabaseProvider);
+    final sesion = await db.authDao.getSesionActiva();
+    if (sesion == null) return const [];
+    final salesRepository = SalesRepository(db);
+    return salesRepository.buscarClientesExistentes(
+      empresaId: sesion.userView.empresaId,
+      query: trimmed,
+    );
+  }
+
   Future<void> ejecutar({
     required List<Map<String, dynamic>> cartItems,
     required String nombreCliente,
+    String? clienteId,
     required String saleType,
     required double total,
     required double depositAmount,
@@ -100,6 +114,7 @@ class RegistrarVentaUseCase {
       await salesRepository.registrarVentaDesdeCheckout(
         cajaSesionId: effectiveCajaSesionId,
         nombreCliente: nombreCliente,
+        clienteId: clienteId,
         saleType: normalizedSaleType,
         total: total,
         depositAmount: depositAmount,

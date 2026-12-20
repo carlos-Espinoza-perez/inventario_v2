@@ -6,6 +6,7 @@ import 'package:inventario_v2/core/db/exceptions/dao_exceptions.dart';
 import 'package:inventario_v2/core/presentation/mixins/app_bar_config_mixin.dart';
 import 'package:inventario_v2/core/providers/app_bar_provider.dart';
 import 'package:inventario_v2/core/services/app_logger.dart';
+import 'package:inventario_v2/features/sales/data/repositories/sales_repository.dart';
 import 'package:inventario_v2/features/sales/domain/use_cases/registrar_venta_use_case.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
@@ -30,7 +31,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
     with AppBarConfigMixin {
   String _saleType = "Contado";
   final TextEditingController _clientCtrl = TextEditingController();
+  final FocusNode _clientFocusNode = FocusNode();
   final TextEditingController _depositCtrl = TextEditingController();
+  String? _selectedClienteId;
+  List<ExistingClientMatch> _clientSuggestions = const [];
+  bool _isCheckingClient = false;
 
   @override
   void configureAppBar() {
@@ -57,8 +62,96 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
   @override
   void dispose() {
     _clientCtrl.dispose();
+    _clientFocusNode.dispose();
     _depositCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _onClientTextChanged(String value) async {
+    if (_selectedClienteId != null) {
+      setState(() => _selectedClienteId = null);
+    }
+    final query = value.trim();
+    if (query.length < 2) {
+      if (_clientSuggestions.isNotEmpty) {
+        setState(() => _clientSuggestions = const []);
+      }
+      return;
+    }
+    final matches = await ref.read(registrarVentaUseCaseProvider).buscarClientesSimilares(query);
+    if (!mounted || _clientCtrl.text.trim() != query) return;
+    setState(() => _clientSuggestions = matches);
+  }
+
+  String _formatClientSubtitle(ExistingClientMatch m) {
+    final parts = <String>[];
+    if (m.deudaPendiente > 0) {
+      final factLabel = m.facturasPendientes == 1 ? '1 factura' : '${m.facturasPendientes} facturas';
+      parts.add('Debe ${NumberFormat.simpleCurrency().format(m.deudaPendiente)} · $factLabel');
+    } else {
+      parts.add('Sin deuda pendiente');
+    }
+    if (m.ultimaFechaVenta != null) {
+      parts.add('Últ. ${DateFormat('dd/MM/yy').format(m.ultimaFechaVenta!)}');
+    }
+    if (m.celular != null) {
+      parts.add('Tel ${m.celular}');
+    }
+    return parts.join(' · ');
+  }
+
+  static const String _createNewClientSentinel = '__CREATE_NEW_CLIENT__';
+
+  Future<String?> _askExistingClientDialog(List<ExistingClientMatch> matches) {
+    final hasExactMatch = matches.any((m) => m.esCoincidenciaExacta);
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(hasExactMatch ? 'Cliente ya existente' : 'Clientes parecidos encontrados'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                hasExactMatch
+                    ? '¿Es alguno de estos clientes? Si es otra persona, agrega un apellido o '
+                        'descripción distinta para no duplicarlo.'
+                    : 'Encontramos clientes con un nombre parecido. Puedes usar uno existente o '
+                        'crear uno nuevo con el nombre que escribiste.',
+              ),
+              const SizedBox(height: 12),
+              for (final match in matches) ...[
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.person_outline),
+                  title: Text(match.nombre, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text(_formatClientSubtitle(match)),
+                  trailing: TextButton(
+                    onPressed: () => Navigator.pop(ctx, match.id),
+                    child: const Text('Sí, usar'),
+                  ),
+                ),
+                const Divider(height: 1),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          if (!hasExactMatch)
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, _createNewClientSentinel),
+              child: const Text('Crear nuevo'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, null),
+            child: const Text('No, poner otro nombre'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -112,9 +205,17 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
             const SizedBox(height: 8),
             TextField(
               controller: _clientCtrl,
+              focusNode: _clientFocusNode,
+              onChanged: _onClientTextChanged,
               decoration: InputDecoration(
                 hintText: "Nombre del cliente...",
                 prefixIcon: const Icon(Icons.person_outline),
+                suffixIcon: _selectedClienteId != null
+                    ? const Icon(Icons.check_circle, color: Colors.green)
+                    : null,
+                helperText: _selectedClienteId != null
+                    ? "Cliente existente seleccionado (no se duplicará)"
+                    : null,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -124,6 +225,33 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
                 ),
               ),
             ),
+            if (_clientSuggestions.isNotEmpty && _selectedClienteId == null) ...[
+              const SizedBox(height: 6),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.grey.shade300),
+                ),
+                child: Column(
+                  children: _clientSuggestions.map((m) {
+                    return ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.person_search_outlined, size: 20),
+                      title: Text(m.nombre, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: Text(_formatClientSubtitle(m), style: const TextStyle(fontSize: 12)),
+                      onTap: () {
+                        setState(() {
+                          _selectedClienteId = m.id;
+                          _clientCtrl.text = m.nombre;
+                          _clientSuggestions = const [];
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
             const SizedBox(height: 30),
             const Text(
               "Tipo de Venta",
@@ -301,12 +429,42 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
   }
 
   Future<void> _processSale() async {
+    if (_isCheckingClient) return;
     try {
       final registrarVenta = ref.read(registrarVentaUseCaseProvider);
+      final rawName = _clientCtrl.text.trim();
+      String? resolvedClienteId = _selectedClienteId;
+
+      if (rawName.isNotEmpty && resolvedClienteId == null) {
+        _isCheckingClient = true;
+        final List<ExistingClientMatch> matches;
+        try {
+          matches = await registrarVenta.buscarClientesSimilares(rawName);
+        } finally {
+          _isCheckingClient = false;
+        }
+        if (!mounted) return;
+        if (matches.isNotEmpty) {
+          final pickedId = await _askExistingClientDialog(matches);
+          if (!mounted) return;
+          if (pickedId == null) {
+            _clientFocusNode.requestFocus();
+            return;
+          }
+          if (pickedId != _createNewClientSentinel) {
+            setState(() {
+              _selectedClienteId = pickedId;
+              _clientSuggestions = const [];
+            });
+            resolvedClienteId = pickedId;
+          }
+        }
+      }
 
       await registrarVenta.ejecutar(
         cartItems: widget.cartItems,
-        nombreCliente: _clientCtrl.text,
+        nombreCliente: rawName,
+        clienteId: resolvedClienteId,
         saleType: _saleType,
         total: widget.total,
         depositAmount: _depositAmount,
