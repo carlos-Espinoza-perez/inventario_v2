@@ -33,6 +33,7 @@ class TransactionItemModel {
   final String subtitle;
   final double amount;
   final bool isIncome;
+  final bool isCredit;
   final DateTime date;
 
   const TransactionItemModel({
@@ -40,6 +41,7 @@ class TransactionItemModel {
     required this.subtitle,
     required this.amount,
     required this.isIncome,
+    this.isCredit = false,
     required this.date,
   });
 }
@@ -122,6 +124,7 @@ final dashboardProvider = FutureProvider.autoDispose<DashboardState>((ref) async
             subtitle: tx.subtitle,
             amount: tx.amount,
             isIncome: tx.isIncome,
+            isCredit: tx.isCredit,
             date: tx.date,
           ),
         )

@@ -25,13 +25,16 @@ class SectionTransactionDashboard extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         ...transactions.map((tx) {
-          final subtitleDate = "${tx.subtitle} - ${dateFormat.format(tx.date)}";
+          final subtitleDate = "${tx.subtitle} - ${dateFormat.format(tx.date.toLocal())}";
           return TransactionItem(
             title: tx.title,
             subtitle: subtitleDate,
             amount: currencyFormat.format(tx.amount),
             isIncome: tx.isIncome,
-            icon: tx.isIncome ? Icons.trending_up : Icons.trending_down,
+            isCredit: tx.isCredit,
+            icon: tx.isCredit
+                ? Icons.receipt_long_outlined
+                : (tx.isIncome ? Icons.trending_up : Icons.trending_down),
           );
         }),
       ],

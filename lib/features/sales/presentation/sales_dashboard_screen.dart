@@ -232,6 +232,10 @@ class _SaleHistoryCard extends StatelessWidget {
         statusBg = Colors.grey.shade100;
     }
 
+    final statusLabel = sale.status == 'Pendiente' && sale.pendingAmount > 0
+        ? 'Pendiente ${NumberFormat.simpleCurrency().format(sale.pendingAmount)}'
+        : sale.status;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -269,7 +273,7 @@ class _SaleHistoryCard extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          DateFormat('dd MMM - hh:mm a').format(sale.date),
+                          DateFormat('dd MMM - hh:mm a').format(sale.date.toLocal()),
                           style: TextStyle(
                             color: Colors.grey[500],
                             fontSize: 11,
@@ -287,7 +291,7 @@ class _SaleHistoryCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        sale.status,
+                        statusLabel,
                         style: TextStyle(
                           color: statusColor,
                           fontWeight: FontWeight.bold,

@@ -169,7 +169,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                       Text(
                         DateFormat(
                           'dd MMMM yyyy, hh:mm a',
-                        ).format(sale.venta.fechaVenta),
+                        ).format(sale.venta.fechaVenta.toLocal()),
                         style: TextStyle(color: Colors.grey[400], fontSize: 12),
                       ),
                     ],
@@ -383,7 +383,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen>
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           subtitle: Text(
-                            DateFormat('dd/MM/yyyy').format(payment.fecha),
+                            DateFormat('dd/MM/yyyy').format(payment.fecha.toLocal()),
                           ),
                           trailing: Text(
                             payment.metodoPago,

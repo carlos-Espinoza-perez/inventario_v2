@@ -66,6 +66,7 @@ class AutoSync extends _$AutoSync {
   final List<StreamSubscription> _tableSubscriptions = [];
   Timer? _debounceTimer;
   Timer? _retryTimer;
+  Timer? _realtimeRefreshTimer;
 
   bool _isSyncing = false;
   int _syncRetryCount = 0;
@@ -115,7 +116,7 @@ class AutoSync extends _$AutoSync {
       }
     });
 
-    repo.subscribeToRealtimeChanges();
+    repo.subscribeToRealtimeChanges(onRemoteChange: _handleRealtimeChange);
     _initConnectivity();
     _initDriftWatchers(db);
 
@@ -123,6 +124,8 @@ class AutoSync extends _$AutoSync {
       _connectivitySub.cancel();
       _debounceTimer?.cancel();
       _retryTimer?.cancel();
+      _realtimeRefreshTimer?.cancel();
+      repo.unsubscribeFromRealtimeChanges();
       for (final sub in _tableSubscriptions) {
         sub.cancel();
       }
@@ -278,6 +281,15 @@ class AutoSync extends _$AutoSync {
   void _initDriftWatchers(AppDatabase db) {
     final stream = db.customSelect('SELECT 1', readsFrom: db.allTables.cast<ResultSetImplementation>().toSet()).watch().skip(1);
     _tableSubscriptions.add(stream.listen((_) => _onLocalChange()));
+  }
+
+  void _handleRealtimeChange(String localTableName) {
+    _realtimeRefreshTimer?.cancel();
+    _realtimeRefreshTimer = Timer(const Duration(milliseconds: 350), () {
+      final current = state.value;
+      if (current == null) return;
+      state = AsyncData(current.copyWith(lastSync: DateTime.now()));
+    });
   }
 
   void _onLocalChange() {

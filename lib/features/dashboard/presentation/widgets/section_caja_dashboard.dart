@@ -18,7 +18,7 @@ class SectionCajaDashboard extends StatelessWidget {
     final dateCaja = isCajaAbierta
         ? DateFormat(
             'dd/MM/yyyy HH:mm a',
-          ).format(state.cajaAbierta!.fechaApertura)
+          ).format(state.cajaAbierta!.fechaApertura.toLocal())
         : "";
 
     return Column(
