@@ -1,13 +1,16 @@
 {
-  "versionName": "1.0.3",
-  "versionCode": 5,
+  "versionName": "1.0.6",
+  "versionCode": 8,
   "minRequiredVersionCode": 1,
-  "apkUrl": "https://github.com/carlos-Espinoza-perez/inventario_v2/releases/download/v1.0.3/inventario-v1.0.3.apk",
+  "apkUrl": "https://github.com/carlos-Espinoza-perez/inventario_v2/releases/download/v1.0.6/inventario-v1.0.6.apk",
+  "sha256": "783074461cd87dda080f4506ee84428c59907a15af63035cee1a53cae8193909",
   "releaseNotes": [
-    "Persistencia de productos al salir y volver de la vista de entrada.",
-    "Se agregó un botón para limpiar el borrador de entrada.",
-    "Botón rápido para agregar nuevos productos en la vista de entrada."
+    "Rediseño completo de la interfaz (Inicio, Inventario, Ventas, Reportes y Asistente).",
+    "Corrección de zona horaria (muestra siempre la hora local).",
+    "Sincronización Realtime automática y unificada con Supabase.",
+    "Ventas a crédito diferenciadas en ámbar y saldo pendiente real en la lista de Ventas.",
+    "Mejoras de estabilidad del asistente de voz y borradores."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-06-30T03:15:47Z"
+  "publishedAt": "2026-12-23T01:00:54Z"
 }
