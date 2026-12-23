@@ -186,9 +186,15 @@ class DraftToolHandler {
 
   Future<Map<String, dynamic>?> handle(
     String toolId,
-    Map<String, dynamic> params,
+    Map<String, dynamic> rawParams,
   ) async {
     if (!toolId.startsWith('draft.')) return null;
+    // El modelo a veces escribe mal una clave ("itemId:" en vez de
+    // "itemId"): se limpian signos y espacios para no perder el dato.
+    final params = <String, dynamic>{
+      for (final e in rawParams.entries)
+        e.key.replaceAll(RegExp(r'[^A-Za-z0-9_]'), ''): e.value,
+    };
     try {
       return switch (toolId) {
         'draft.create' => await _create(params),
@@ -517,7 +523,11 @@ class DraftToolHandler {
         '  - itemId ${i.id}: ${i.quantity.toStringAsFixed(0)} × '
         '${i.resolvedName ?? i.proposedName}'
         '${precio != null ? ' a C\$ ${precio.toStringAsFixed(2)}' : ''}'
-        ' [${i.status == 'ready' ? 'listo' : 'POR REVISAR'}]',
+        ' [${i.status != 'ready'
+            ? 'POR REVISAR'
+            : (precio == null || precio <= 0)
+            ? 'FALTA PRECIO'
+            : 'listo'}]',
       );
       if (i.candidatesJson != null) {
         final c = (jsonDecode(i.candidatesJson!) as List)

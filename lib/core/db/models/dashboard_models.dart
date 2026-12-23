@@ -35,6 +35,7 @@ class RecentTransactionDrift {
   final String subtitle;
   final double amount;
   final bool isIncome;
+  final bool isCredit;
   final DateTime date;
 
   const RecentTransactionDrift({
@@ -42,6 +43,7 @@ class RecentTransactionDrift {
     required this.subtitle,
     required this.amount,
     required this.isIncome,
+    this.isCredit = false,
     required this.date,
   });
 }

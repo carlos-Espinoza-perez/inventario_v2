@@ -71,6 +71,7 @@ class SalesListItemDrift {
   final double total;
   final String status;
   final int itemsCount;
+  final double pendingAmount;
 
   const SalesListItemDrift({
     required this.id,
@@ -80,6 +81,7 @@ class SalesListItemDrift {
     required this.total,
     required this.status,
     required this.itemsCount,
+    this.pendingAmount = 0,
   });
 }
 

@@ -933,15 +933,15 @@ INNER JOIN cajas c ON c.id = cs.caja_id''';
     for (final row in ventasJoin) {
       final venta = row.readTable(ventas);
       final cliente = row.readTableOrNull(clientes);
+      final isCredit = venta.tipoVenta == 'credito';
       items.add(
         RecentTransactionDrift(
-          title: venta.tipoVenta == 'credito'
-              ? 'Venta a credito'
-              : 'Venta de productos',
+          title: isCredit ? 'Venta a crédito' : 'Venta de productos',
           subtitle: cliente?.nombre ?? 'Cliente',
           amount: venta.totalVenta,
-          isIncome: true,
-          date: venta.fechaVenta,
+          isIncome: !isCredit,
+          isCredit: isCredit,
+          date: venta.fechaVenta.toLocal(),
         ),
       );
     }
@@ -955,7 +955,7 @@ INNER JOIN cajas c ON c.id = cs.caja_id''';
           subtitle: cliente?.nombre ?? 'Cliente',
           amount: pago.montoPagado,
           isIncome: true,
-          date: pago.fechaRegistro,
+          date: pago.fechaRegistro.toLocal(),
         ),
       );
     }
@@ -1179,6 +1179,7 @@ SELECT v.id              AS id,
        v.estado_pago     AS estado_pago,
        v.estado          AS estado,
        v.total_venta     AS total_venta,
+       v.saldo_pendiente AS saldo_pendiente,
        v.fecha_venta     AS fecha_venta,
        COALESCE(c.nombre, 'Cliente Desconocido') AS cliente_nombre,
        COUNT(dv.id)      AS items_count
@@ -1189,7 +1190,7 @@ LEFT  JOIN clientes c ON c.id = v.cliente_id
 LEFT  JOIN detalle_ventas dv ON dv.venta_id = v.id
 WHERE 1=1 $whereClause
 GROUP BY v.id, v.caja_sesion_id, v.tipo_venta, v.estado_pago,
-         v.estado, v.total_venta, v.fecha_venta, c.nombre
+         v.estado, v.total_venta, v.saldo_pendiente, v.fecha_venta, c.nombre
 ORDER BY v.fecha_venta DESC
 ''',
       variables: variables,
@@ -1208,10 +1209,11 @@ ORDER BY v.fecha_venta DESC
         id: id.substring(0, 8).toUpperCase(),
         fullId: id,
         client: row.read<String>('cliente_nombre'),
-        date: row.read<DateTime>('fecha_venta'),
+        date: row.read<DateTime>('fecha_venta').toLocal(),
         total: row.read<double>('total_venta'),
         status: status,
         itemsCount: row.read<int>('items_count'),
+        pendingAmount: row.read<double>('saldo_pendiente'),
       );
     }).toList();
   }

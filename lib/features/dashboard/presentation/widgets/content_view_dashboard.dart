@@ -121,16 +121,27 @@ class ContentViewDashboard extends ConsumerWidget {
             for (final tx in state.ultimasTransacciones) ...[
               DsListRow(
                 leading: DsIconTile(
-                  tx.isIncome ? Icons.trending_up : Icons.trending_down,
-                  tone: tx.isIncome ? DsTone.success : DsTone.danger,
+                  tx.isCredit
+                      ? Icons.receipt_long_outlined
+                      : (tx.isIncome ? Icons.trending_up : Icons.trending_down),
+                  tone: tx.isCredit
+                      ? DsTone.warning
+                      : (tx.isIncome ? DsTone.success : DsTone.danger),
                 ),
                 title: tx.title,
                 subtitle: '${tx.subtitle} · ${EsDate.cortaHora(tx.date)}',
                 trailing: DsAmount(
-                  '${tx.isIncome ? '+' : '−'}${money.format(tx.amount)}',
-                  color: tx.isIncome
-                      ? AppColors.textSuccess
-                      : AppColors.textDanger,
+                  tx.isCredit
+                      ? money.format(tx.amount)
+                      : '${tx.isIncome ? '+' : '−'}${money.format(tx.amount)}',
+                  color: tx.isCredit
+                      ? AppColors.textWarning
+                      : (tx.isIncome
+                            ? AppColors.textSuccess
+                            : AppColors.textDanger),
+                  badge: tx.isCredit
+                      ? const DsBadge('Crédito', tone: DsTone.warning)
+                      : null,
                 ),
               ),
               const SizedBox(height: 8),

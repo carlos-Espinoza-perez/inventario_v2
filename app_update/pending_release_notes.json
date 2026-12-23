@@ -1,5 +1,9 @@
 {
   "releaseNotes": [
-    "Corrección: el aviso de nueva versión ahora aparece correctamente al abrir la app."
+    "Rediseño completo de la interfaz (Inicio, Inventario, Ventas, Reportes y Asistente).",
+    "Corrección de zona horaria (muestra siempre la hora local).",
+    "Sincronización Realtime automática y unificada con Supabase.",
+    "Ventas a crédito diferenciadas en ámbar y saldo pendiente real en la lista de Ventas.",
+    "Mejoras de estabilidad del asistente de voz y borradores."
   ]
 }

@@ -268,136 +268,178 @@ class SyncRepository {
     }
   }
 
-  void subscribeToRealtimeChanges() {
+  void subscribeToRealtimeChanges({
+    void Function(String localTableName)? onRemoteChange,
+  }) {
     if (_channels.isNotEmpty) return;
-    _channels.addAll([
-      _subscribe(
-        'empresas',
-        'empresa',
-        (j) =>
-            _db.into(_db.empresas).insertOnConflictUpdate(_empresaFromJson(j)),
-      ),
-      _subscribe(
-        'roles',
-        'rol',
-        (j) => _db.into(_db.roles).insertOnConflictUpdate(_rolFromJson(j)),
-      ),
-      _subscribe(
-        'accesos_rol',
-        'acceso_rol',
-        (j) => _db
-            .into(_db.accesosRol)
-            .insertOnConflictUpdate(_accesoRolFromJson(j)),
-      ),
-      _subscribe(
-        'usuarios',
-        'usuario',
-        (j) async => _db
-            .into(_db.usuarios)
-            .insertOnConflictUpdate(
-              _usuarioFromJson(j, activeUserId: await _activeUserId()),
-            ),
-      ),
-      _subscribe(
-        'bodegas',
-        'bodega',
-        (j) => _db.into(_db.bodegas).insertOnConflictUpdate(_bodegaFromJson(j)),
-      ),
-      _subscribe(
-        'bodegas_usuarios',
-        'bodega_usuario',
-        (j) => _db
-            .into(_db.bodegasUsuarios)
-            .insertOnConflictUpdate(_bodegaUsuarioFromJson(j)),
-      ),
-      _subscribe(
-        'cajas',
-        'caja',
-        (j) => _db.into(_db.cajas).insertOnConflictUpdate(_cajaFromJson(j)),
-      ),
-      _subscribe(
-        'caja_sesiones',
-        'caja_sesion',
-        (j) => _db
-            .into(_db.cajaSesiones)
-            .insertOnConflictUpdate(_cajaSesionFromJson(j)),
-      ),
-      _subscribe(
-        'caja_movimientos_extras',
-        'caja_movimiento_extra',
-        (j) => _db
-            .into(_db.cajaMovimientosExtras)
-            .insertOnConflictUpdate(_cajaMovimientoExtraFromJson(j)),
-      ),
-      _subscribe(
-        'categorias',
-        'categoria',
-        (j) => _db
-            .into(_db.categorias)
-            .insertOnConflictUpdate(_categoriaFromJson(j)),
-      ),
-      _subscribe('productos', 'producto', (j) async {
-        final companion = _productoFromJson(j);
-        await _db.into(_db.productos).insertOnConflictUpdate(companion);
-        final producto = await (_db.select(
-          _db.productos,
-        )..where((t) => t.id.equals(companion.id.value))).getSingleOrNull();
-        if (producto != null) {
-          await ImageSyncService().preCacheImages([producto]);
+
+    final channel = _supabase.channel('public:inventario_sync');
+
+    void register(
+      String localTableName,
+      String remoteTableName,
+      Future<void> Function(Map<String, dynamic>) onUpsert,
+    ) {
+      channel.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: remoteTableName,
+        callback: (payload) => _handleRealtimePayload(
+          payload,
+          localTableName,
+          remoteTableName,
+          onUpsert,
+          onRemoteChange,
+        ),
+      );
+    }
+
+    register(
+      'empresas',
+      'empresa',
+      (j) => _db.into(_db.empresas).insertOnConflictUpdate(_empresaFromJson(j)),
+    );
+    register(
+      'roles',
+      'rol',
+      (j) => _db.into(_db.roles).insertOnConflictUpdate(_rolFromJson(j)),
+    );
+    register(
+      'accesos_rol',
+      'acceso_rol',
+      (j) => _db
+          .into(_db.accesosRol)
+          .insertOnConflictUpdate(_accesoRolFromJson(j)),
+    );
+    register(
+      'usuarios',
+      'usuario',
+      (j) async => _db
+          .into(_db.usuarios)
+          .insertOnConflictUpdate(
+            _usuarioFromJson(j, activeUserId: await _activeUserId()),
+          ),
+    );
+    register(
+      'bodegas',
+      'bodega',
+      (j) => _db.into(_db.bodegas).insertOnConflictUpdate(_bodegaFromJson(j)),
+    );
+    register(
+      'bodegas_usuarios',
+      'bodega_usuario',
+      (j) => _db
+          .into(_db.bodegasUsuarios)
+          .insertOnConflictUpdate(_bodegaUsuarioFromJson(j)),
+    );
+    register(
+      'cajas',
+      'caja',
+      (j) => _db.into(_db.cajas).insertOnConflictUpdate(_cajaFromJson(j)),
+    );
+    register(
+      'caja_sesiones',
+      'caja_sesion',
+      (j) => _db
+          .into(_db.cajaSesiones)
+          .insertOnConflictUpdate(_cajaSesionFromJson(j)),
+    );
+    register(
+      'caja_movimientos_extras',
+      'caja_movimiento_extra',
+      (j) => _db
+          .into(_db.cajaMovimientosExtras)
+          .insertOnConflictUpdate(_cajaMovimientoExtraFromJson(j)),
+    );
+    register(
+      'categorias',
+      'categoria',
+      (j) => _db
+          .into(_db.categorias)
+          .insertOnConflictUpdate(_categoriaFromJson(j)),
+    );
+    register('productos', 'producto', (j) async {
+      final companion = _productoFromJson(j);
+      await _db.into(_db.productos).insertOnConflictUpdate(companion);
+      final producto = await (_db.select(
+        _db.productos,
+      )..where((t) => t.id.equals(companion.id.value))).getSingleOrNull();
+      if (producto != null) {
+        await ImageSyncService().preCacheImages([producto]);
+      }
+    });
+    register(
+      'producto_variantes',
+      'codigo_producto',
+      (j) => _db
+          .into(_db.productoVariantes)
+          .insertOnConflictUpdate(_productoVarianteFromJson(j)),
+    );
+    register(
+      'inventarios',
+      'inventario_producto',
+      _upsertInventarioFromJson,
+    );
+    register(
+      'clientes',
+      'cliente',
+      (j) => _db.into(_db.clientes).insertOnConflictUpdate(_clienteFromJson(j)),
+    );
+    register(
+      'movimientos',
+      'movimiento_producto',
+      (j) => _db
+          .into(_db.movimientos)
+          .insertOnConflictUpdate(_movimientoFromJson(j)),
+    );
+    register(
+      'detalle_movimientos',
+      'detalle_movimiento_producto',
+      (j) => _db
+          .into(_db.detalleMovimientos)
+          .insertOnConflictUpdate(_detalleMovimientoFromJson(j)),
+    );
+    register(
+      'ventas',
+      'venta_producto',
+      (j) => _db.into(_db.ventas).insertOnConflictUpdate(_ventaFromJson(j)),
+    );
+    register(
+      'detalle_ventas',
+      'detalle_venta',
+      (j) => _db
+          .into(_db.detalleVentas)
+          .insertOnConflictUpdate(_detalleVentaFromJson(j)),
+    );
+    register(
+      'pagos_ventas',
+      'historial_pago',
+      (j) => _db
+          .into(_db.pagosVentas)
+          .insertOnConflictUpdate(_pagoVentaFromJson(j)),
+    );
+
+    _channels.add(
+      channel.subscribe((status, [error]) {
+        AppLogger.info('[Sync][Realtime] Estado del canal: $status');
+        if (error != null) {
+          AppLogger.error('[Sync][Realtime] Error en canal', error);
         }
       }),
-      _subscribe(
-        'producto_variantes',
-        'codigo_producto',
-        (j) => _db
-            .into(_db.productoVariantes)
-            .insertOnConflictUpdate(_productoVarianteFromJson(j)),
-      ),
-      _subscribe(
-        'inventarios',
-        'inventario_producto',
-        _upsertInventarioFromJson,
-      ),
-      _subscribe(
-        'clientes',
-        'cliente',
-        (j) =>
-            _db.into(_db.clientes).insertOnConflictUpdate(_clienteFromJson(j)),
-      ),
-      _subscribe(
-        'movimientos',
-        'movimiento_producto',
-        (j) => _db
-            .into(_db.movimientos)
-            .insertOnConflictUpdate(_movimientoFromJson(j)),
-      ),
-      _subscribe(
-        'detalle_movimientos',
-        'detalle_movimiento_producto',
-        (j) => _db
-            .into(_db.detalleMovimientos)
-            .insertOnConflictUpdate(_detalleMovimientoFromJson(j)),
-      ),
-      _subscribe(
-        'ventas',
-        'venta_producto',
-        (j) => _db.into(_db.ventas).insertOnConflictUpdate(_ventaFromJson(j)),
-      ),
-      _subscribe(
-        'detalle_ventas',
-        'detalle_venta',
-        (j) => _db
-            .into(_db.detalleVentas)
-            .insertOnConflictUpdate(_detalleVentaFromJson(j)),
-      ),
-      _subscribe(
-        'pagos_ventas',
-        'historial_pago',
-        (j) => _db
-            .into(_db.pagosVentas)
-            .insertOnConflictUpdate(_pagoVentaFromJson(j)),
-      ),
-    ]);
+    );
+  }
+
+  Future<void> unsubscribeFromRealtimeChanges() async {
+    if (_channels.isEmpty) return;
+    final existing = List<RealtimeChannel>.from(_channels);
+    _channels.clear();
+    for (final channel in existing) {
+      try {
+        await _supabase.removeChannel(channel);
+      } catch (e) {
+        AppLogger.warn('[Sync][Realtime] Error al remover canal: $e');
+      }
+    }
   }
 
   Future<void> pullRemoteChanges({bool forceFull = false}) async {
@@ -982,56 +1024,50 @@ class SyncRepository {
     }
   }
 
-  RealtimeChannel _subscribe(
+  Future<void> _handleRealtimePayload(
+    PostgresChangePayload payload,
     String localTableName,
     String remoteTableName,
     Future<void> Function(Map<String, dynamic>) onUpsert,
-  ) {
-    return _supabase
-        .channel('public:$remoteTableName')
-        .onPostgresChanges(
-          event: PostgresChangeEvent.all,
-          schema: 'public',
-          table: remoteTableName,
-          callback: (payload) async {
-            if (payload.eventType == PostgresChangeEvent.insert ||
-                payload.eventType == PostgresChangeEvent.update) {
-              try {
-                final map = payload.newRecord;
-                if (await _shouldUpdateLocal(localTableName, map)) {
-                  await onUpsert(map);
-                  AppLogger.debug(
-                    '[Sync][Realtime] Registro actualizado en $localTableName desde web',
-                  );
-                }
-              } catch (e) {
-                final errorStr = e.toString();
-                if (errorStr.contains('FOREIGN KEY constraint failed') ||
-                    errorStr.contains('code 787')) {
-                  final map = payload.newRecord;
-                  await _createGhostEntitiesIfMissing(map);
-                  try {
-                    await onUpsert(map);
-                    AppLogger.debug(
-                      '[Sync][Realtime] Registro actualizado tras crear fantasma',
-                    );
-                    return;
-                  } catch (retryErr) {
-                    AppLogger.error(
-                      '[Sync][Realtime] Error retry en $remoteTableName',
-                      retryErr,
-                    );
-                  }
-                }
-                AppLogger.error(
-                  '[Sync][Realtime] Error en $remoteTableName',
-                  e,
-                );
-              }
-            }
-          },
-        )
-        .subscribe();
+    void Function(String localTableName)? onRemoteChange,
+  ) async {
+    if (payload.eventType == PostgresChangeEvent.insert ||
+        payload.eventType == PostgresChangeEvent.update) {
+      try {
+        final map = payload.newRecord;
+        if (await _shouldUpdateLocal(localTableName, map)) {
+          await onUpsert(map);
+          onRemoteChange?.call(localTableName);
+          AppLogger.debug(
+            '[Sync][Realtime] Registro actualizado en $localTableName desde servidor',
+          );
+        }
+      } catch (e) {
+        final errorStr = e.toString();
+        if (errorStr.contains('FOREIGN KEY constraint failed') ||
+            errorStr.contains('code 787')) {
+          final map = payload.newRecord;
+          await _createGhostEntitiesIfMissing(map);
+          try {
+            await onUpsert(map);
+            onRemoteChange?.call(localTableName);
+            AppLogger.debug(
+              '[Sync][Realtime] Registro actualizado tras crear fantasma',
+            );
+            return;
+          } catch (retryErr) {
+            AppLogger.error(
+              '[Sync][Realtime] Error retry en $remoteTableName',
+              retryErr,
+            );
+          }
+        }
+        AppLogger.error(
+          '[Sync][Realtime] Error en $remoteTableName',
+          e,
+        );
+      }
+    }
   }
 
   Future<void> _pull(
@@ -1492,13 +1528,13 @@ class SyncRepository {
     String status,
   ) => {
     'id': id,
-    'fecha_registro': createdAt.toIso8601String(),
-    'ultima_actualizacion': updatedAt.toIso8601String(),
+    'fecha_registro': createdAt.toUtc().toIso8601String(),
+    'ultima_actualizacion': updatedAt.toUtc().toIso8601String(),
   };
 
   DateTime _date(dynamic value) => value == null
       ? DateTime.now()
-      : DateTime.tryParse(value.toString()) ?? DateTime.now();
+      : (DateTime.tryParse(value.toString())?.toLocal() ?? DateTime.now());
   double _double(dynamic value, [double fallback = 0]) =>
       value == null ? fallback : (value as num).toDouble();
   bool _bool(dynamic value, [bool fallback = true]) => value is bool
@@ -1591,14 +1627,14 @@ class SyncRepository {
       'caja_id': r.cajaId,
       'usuario_apertura_id': r.usuarioAperturaId,
       'usuario_cierre_id': r.usuarioCierreId,
-      'fecha_apertura': r.fechaApertura.toIso8601String(),
-      'fecha_cierre': r.fechaCierre?.toIso8601String(),
+      'fecha_apertura': r.fechaApertura.toUtc().toIso8601String(),
+      'fecha_cierre': r.fechaCierre?.toUtc().toIso8601String(),
       'monto_inicial': r.montoInicial,
       'total_ventas_sistema': r.totalVentasSistema,
       'total_efectivo_real': r.totalEfectivoReal,
       'diferencia': r.diferencia,
       'estado_sesion': r.estadoSesion,
-      'fecha_eliminacion': r.fechaEliminacion?.toIso8601String(),
+      'fecha_eliminacion': r.fechaEliminacion?.toUtc().toIso8601String(),
     };
     map.remove('fecha_registro');
     return map;
@@ -1783,10 +1819,10 @@ class SyncRepository {
       'total_venta': r.totalVenta,
       'total_pagado': r.totalPagado,
       'saldo_pendiente': r.saldoPendiente,
-      'fecha_venta': r.fechaVenta.toIso8601String(),
-      'fecha_vencimiento': r.fechaVencimiento?.toIso8601String(),
+      'fecha_venta': r.fechaVenta.toUtc().toIso8601String(),
+      'fecha_vencimiento': r.fechaVencimiento?.toUtc().toIso8601String(),
       'estado': r.estado,
-      'fecha_eliminacion': r.fechaEliminacion?.toIso8601String(),
+      'fecha_eliminacion': r.fechaEliminacion?.toUtc().toIso8601String(),
     };
     map.remove('fecha_registro');
     return map;
@@ -1816,8 +1852,8 @@ class SyncRepository {
     'referencia': r.referencia,
     'usuario_registro_id': r.usuarioRegistroId,
     'estado': r.estado,
-    'fecha_eliminacion': r.fechaEliminacion?.toIso8601String(),
-    'fecha_registro_pago': r.fechaRegistro.toIso8601String(),
+    'fecha_eliminacion': r.fechaEliminacion?.toUtc().toIso8601String(),
+    'fecha_registro_pago': r.fechaRegistro.toUtc().toIso8601String(),
   };
 
   EmpresasCompanion _empresaFromJson(Map<String, dynamic> j) =>

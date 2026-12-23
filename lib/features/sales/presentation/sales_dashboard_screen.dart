@@ -380,6 +380,9 @@ class _SaleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tone = _toneFor(sale.status);
     final anulada = sale.status == 'Anulado';
+    final badgeText = sale.status == 'Pendiente' && sale.pendingAmount > 0
+        ? 'Pendiente ${money.format(sale.pendingAmount)}'
+        : _badgeLabel(sale.status);
     return DsListRow(
       key: Key('sale_${sale.fullId}'),
       leading: DsIconTile(
@@ -392,7 +395,7 @@ class _SaleRow extends StatelessWidget {
       trailing: DsAmount(
         money.format(sale.total),
         color: anulada ? AppColors.textMuted : AppColors.textPrimary,
-        badge: DsBadge(_badgeLabel(sale.status), tone: tone),
+        badge: DsBadge(badgeText, tone: tone),
       ),
       showChevron: false,
       onTap: () => context.push('/sales-detail/${sale.fullId}'),

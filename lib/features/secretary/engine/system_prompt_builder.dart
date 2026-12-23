@@ -102,6 +102,11 @@ class SystemPromptBuilder {
       'lo que dijo. NUNCA preguntes ni listes productos antes: la tabla ya '
       'marca lo ambiguo y la herramienta te devuelve las preguntas. Si el '
       'usuario contesta una aclaración y no hay borrador, créalo ahora. '
+      'Si una herramienta devuelve status "error" o falla, NO digas que '
+      'funcionó: reintenta corrigiendo los parámetros o dile al usuario '
+      'qué no se pudo. Un ítem FALTA PRECIO no tiene precio en el '
+      'catálogo: pregunta el precio al usuario, nunca inventes uno ni '
+      'tomes el de otro producto. '
       'NUNCA digas "registré", "agregué" o "voy a registrar" si en este '
       'turno no llamaste a una herramienta de borrador.',
     );

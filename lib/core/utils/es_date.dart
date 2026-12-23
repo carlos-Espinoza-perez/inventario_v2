@@ -29,31 +29,45 @@ class EsDate {
   static String _pad(int n) => n.toString().padLeft(2, '0');
 
   /// "domingo 31 may"
-  static String diaLargo(DateTime d) =>
-      '${_dias[d.weekday - 1]} ${d.day} ${_meses[d.month - 1]}';
+  static String diaLargo(DateTime d) {
+    final l = d.toLocal();
+    return '${_dias[l.weekday - 1]} ${l.day} ${_meses[l.month - 1]}';
+  }
 
   /// "31 may"
-  static String corta(DateTime d) => '${d.day} ${_meses[d.month - 1]}';
+  static String corta(DateTime d) {
+    final l = d.toLocal();
+    return '${l.day} ${_meses[l.month - 1]}';
+  }
 
   /// "31 may, 15:32"
-  static String cortaHora(DateTime d) =>
-      '${corta(d)}, ${_pad(d.hour)}:${_pad(d.minute)}';
+  static String cortaHora(DateTime d) {
+    final l = d.toLocal();
+    return '${corta(l)}, ${_pad(l.hour)}:${_pad(l.minute)}';
+  }
 
   /// "31 may 2026"
-  static String completa(DateTime d) => '${corta(d)} ${d.year}';
+  static String completa(DateTime d) {
+    final l = d.toLocal();
+    return '${corta(l)} ${l.year}';
+  }
 
   /// "15:32"
-  static String hora(DateTime d) => '${_pad(d.hour)}:${_pad(d.minute)}';
+  static String hora(DateTime d) {
+    final l = d.toLocal();
+    return '${_pad(l.hour)}:${_pad(l.minute)}';
+  }
 
   /// "hoy, 15:32" · "ayer, 15:32" · "31 may, 15:32"
   static String diaHora(DateTime d, {DateTime? now}) {
-    final n = now ?? DateTime.now();
+    final l = d.toLocal();
+    final n = (now ?? DateTime.now()).toLocal();
     final hoy = DateTime(n.year, n.month, n.day);
-    final dia = DateTime(d.year, d.month, d.day);
+    final dia = DateTime(l.year, l.month, l.day);
     final diff = hoy.difference(dia).inDays;
-    if (diff == 0) return 'hoy, ${hora(d)}';
-    if (diff == 1) return 'ayer, ${hora(d)}';
-    return cortaHora(d);
+    if (diff == 0) return 'hoy, ${hora(l)}';
+    if (diff == 1) return 'ayer, ${hora(l)}';
+    return cortaHora(l);
   }
 
   /// "hace un momento" · "hace 2 min" · "hace 3 h" · "hace 2 días" · "31 may"
