@@ -1,9 +1,6 @@
 {
   "releaseNotes": [
-    "Rediseño completo de la interfaz (Inicio, Inventario, Ventas, Reportes y Asistente).",
-    "Corrección de zona horaria (muestra siempre la hora local).",
-    "Sincronización Realtime automática y unificada con Supabase.",
-    "Ventas a crédito diferenciadas en ámbar y saldo pendiente real en la lista de Ventas.",
-    "Mejoras de estabilidad del asistente de voz y borradores."
+    "Corrección crítica: resuelve el crash en pantalla negra al abrir la app en release (v1.0.6).",
+    "Incluye rediseño completo, hora local UTC-6, Realtime unificado y saldo pendiente real en Ventas."
   ]
 }

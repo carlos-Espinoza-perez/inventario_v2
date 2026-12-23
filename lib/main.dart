@@ -15,8 +15,13 @@ void main() async {
   AppLogger.info('=== Aplicación Iniciada en main() ===');
 
   // Configuración: --dart-define-from-file (builds de release) o .env
-  // (desarrollo local). El .env es opcional: en release viaja vacío.
-  await dotenv.load(fileName: ".env", isOptional: true);
+  // (desarrollo local). En flutter_dotenv 5.x, isOptional no captura
+  // EmptyEnvFileError si el .env existe vacío.
+  try {
+    await dotenv.load(fileName: ".env", isOptional: true);
+  } catch (e) {
+    AppLogger.info('Sin archivo .env con valores ($e); usando dart-define.');
+  }
 
   await Supabase.initialize(
     url: AppConstants.supabaseUrl,

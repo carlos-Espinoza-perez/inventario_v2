@@ -55,7 +55,7 @@ jobs:
           ASSISTANT_MAX_REACT_ITERATIONS: ${{ secrets.ASSISTANT_MAX_REACT_ITERATIONS }}
           ASSISTANT_HISTORY_TURNS: ${{ secrets.ASSISTANT_HISTORY_TURNS }}
         run: |
-          : > .env
+          printf "# release config via dart-define\n" > .env
           python3 - <<'PYEOF'
           import json, os
           keys = ["SUPABASE_URL", "SUPABASE_ANON_KEY", "OPENAI_MODEL", "OPENAI_TEMPERATURE",
